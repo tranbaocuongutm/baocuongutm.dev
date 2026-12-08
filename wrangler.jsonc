@@ -1,0 +1,13 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "baocuongutm",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./public"
+  },
+  "routes": [
+    { "pattern": "baocuongutm.dev", "custom_domain": true },
+    { "pattern": "www.baocuongutm.dev", "custom_domain": true }
+  ],
+  "workers_dev": true
+}
