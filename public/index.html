@@ -20,9 +20,11 @@
 <style>
 :root{
   --bg:#f4ead7; --ink:#2b2118; --muted:#7a6a58; --paper:#fffaf0;
+  --thumb:rgba(43,33,24,.28); --thumb-h:rgba(43,33,24,.5);
 }
 @media (prefers-color-scheme:dark){
-  :root{--bg:#1c1712; --ink:#f4ead7; --muted:#a8977f; --paper:#fffaf0}
+  :root{--bg:#1c1712; --ink:#f4ead7; --muted:#a8977f; --paper:#fffaf0;
+    --thumb:rgba(244,234,215,.28); --thumb-h:rgba(244,234,215,.5)}
 }
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{height:100%}
@@ -33,9 +35,18 @@ body{
 .rail{
   flex:1;display:flex;align-items:center;gap:18px;overflow-x:auto;overflow-y:hidden;
   scroll-snap-type:x mandatory;scroll-padding:0 16px;padding:24px 16px;
-  scrollbar-width:none;overscroll-behavior-x:contain;
+  overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;
 }
-.rail::-webkit-scrollbar{display:none}
+/* thanh cuộn mỏng, tự ẩn — áp cho mọi vùng cuộn, ngang lẫn dọc */
+html{scroll-behavior:smooth}
+html,*{scrollbar-width:thin;scrollbar-color:transparent transparent;transition:scrollbar-color .4s}
+html.sc,.sc{scrollbar-color:var(--thumb) transparent}
+::-webkit-scrollbar{width:6px;height:6px;background:transparent}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:transparent;border-radius:99px}
+::-webkit-scrollbar-corner{background:transparent}
+.sc::-webkit-scrollbar-thumb,html.sc::-webkit-scrollbar-thumb{background:var(--thumb)}
+::-webkit-scrollbar-thumb:hover{background:var(--thumb-h)}
 .rail::after{content:"";flex:0 0 1px}
 
 .poster{
@@ -239,10 +250,25 @@ a.poster:hover .cta{transform:translateX(-50%) translateY(-.6cqw)}
     if (e.key === 'ArrowRight') go(cur + 1);
     if (e.key === 'ArrowLeft') go(cur - 1);
   });
-  // lăn chuột dọc -> cuộn ngang
+  // lăn chuột dọc -> chuyển poster mượt (mỗi cú lăn một tấm); vuốt ngang trackpad giữ nguyên
+  let lock = 0;
   rail.addEventListener('wheel', e => {
-    if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) { rail.scrollLeft += e.deltaY; e.preventDefault(); }
+    if (Math.abs(e.deltaY) <= Math.abs(e.deltaX)) return;
+    e.preventDefault();
+    const now = performance.now();
+    if (now < lock || Math.abs(e.deltaY) < 4) return;
+    lock = now + 420;
+    go(cur + (e.deltaY > 0 ? 1 : -1));
   }, {passive: false});
+  // thanh cuộn chỉ hiện khi đang cuộn, ngừng ~0,9 s thì ẩn
+  const timers = new WeakMap();
+  addEventListener('scroll', e => {
+    const el = e.target === document ? document.documentElement : e.target;
+    if (!(el instanceof Element)) return;
+    el.classList.add('sc');
+    clearTimeout(timers.get(el));
+    timers.set(el, setTimeout(() => el.classList.remove('sc'), 900));
+  }, {capture: true, passive: true});
 })();
 </script>
 </body>
