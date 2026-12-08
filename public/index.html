@@ -4,216 +4,246 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Trần Bảo Cường — baocuongutm</title>
-<meta name="description" content="Mình phát triển ứng dụng web, phần mềm đa nền tảng và game. Mình cũng vận hành True Cafe, nơi mình ứng dụng phần mềm vào công việc tại quán.">
-<meta name="theme-color" content="#0b0b10">
+<meta name="description" content="Ma Sói ở Đế Chế Vỉa Hè: rừng mới, boss mới. Vào chơi tại online.decheviahe.com.">
+<meta name="theme-color" content="#f4ead7">
 <link rel="canonical" href="https://baocuongutm.dev/">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<meta property="og:type" content="profile">
+<meta property="og:type" content="website">
 <meta property="og:url" content="https://baocuongutm.dev/">
-<meta property="og:title" content="Trần Bảo Cường — baocuongutm">
-<meta property="og:description" content="Web · Phần mềm đa nền tảng · Game · True Cafe">
+<meta property="og:title" content="Rừng mới có boss — Đế Chế Vỉa Hè">
+<meta property="og:description" content="Heo Lòi Chúa, Gấu Ngựa, Bò Tót đang đợi. Vào chơi tại online.decheviahe.com.">
 <meta property="og:image" content="https://baocuongutm.dev/og.png">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
-<script type="application/ld+json">
-{"@context":"https://schema.org","@type":"Person","name":"Trần Bảo Cường","alternateName":"baocuongutm","url":"https://baocuongutm.dev/","jobTitle":"Software developer","description":"Phát triển ứng dụng web, phần mềm đa nền tảng và game; vận hành True Cafe.","sameAs":["https://github.com/tranbaocuongutm","https://www.facebook.com/share/1DbDBTYWmv/?mibextid=wwXIfr"]}
-</script>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&display=swap" rel="stylesheet">
 <style>
 :root{
-  --bg:#f6f5f2; --bg2:#ffffff; --fg:#121216; --muted:#5d5d6a; --line:rgba(18,18,22,.09);
-  --card:rgba(255,255,255,.72); --card-h:rgba(255,255,255,.95);
-  --a1:#ff6a3d; --a2:#7b5cff; --a3:#18c3a4;
-  --shadow:0 1px 2px rgba(0,0,0,.04),0 8px 24px -12px rgba(20,20,40,.18);
+  --bg:#f4ead7; --ink:#2b2118; --muted:#7a6a58; --paper:#fffaf0;
 }
 @media (prefers-color-scheme:dark){
-  :root{
-    --bg:#0b0b10; --bg2:#12121a; --fg:#f2f2f5; --muted:#9a9aab; --line:rgba(255,255,255,.08);
-    --card:rgba(255,255,255,.04); --card-h:rgba(255,255,255,.08);
-    --shadow:0 1px 0 rgba(255,255,255,.04) inset,0 10px 30px -14px rgba(0,0,0,.7);
-  }
+  :root{--bg:#1c1712; --ink:#f4ead7; --muted:#a8977f; --paper:#fffaf0}
 }
 *{box-sizing:border-box;margin:0;padding:0}
-html{-webkit-text-size-adjust:100%}
+html,body{height:100%}
 body{
-  font-family:"Be Vietnam Pro",system-ui,-apple-system,sans-serif;
-  background:var(--bg); color:var(--fg); min-height:100dvh;
-  line-height:1.5; -webkit-font-smoothing:antialiased; overflow-x:hidden;
+  font-family:"Baloo 2",system-ui,sans-serif;background:var(--bg);color:var(--ink);
+  display:flex;flex-direction:column;min-height:100dvh;overflow-x:hidden;-webkit-font-smoothing:antialiased;
 }
-/* ambient blobs */
-.bg{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none}
-.bg i{position:absolute;border-radius:50%;filter:blur(80px);opacity:.45;animation:float 22s ease-in-out infinite alternate}
-.bg i:nth-child(1){width:420px;height:420px;background:var(--a1);top:-140px;left:-120px}
-.bg i:nth-child(2){width:380px;height:380px;background:var(--a2);top:30%;right:-160px;animation-delay:-7s}
-.bg i:nth-child(3){width:320px;height:320px;background:var(--a3);bottom:-160px;left:20%;animation-delay:-14s;opacity:.3}
-.bg::after{content:"";position:absolute;inset:0;
-  background-image:radial-gradient(var(--line) 1px,transparent 1px);background-size:22px 22px;
-  mask-image:radial-gradient(ellipse at 50% 30%,#000 30%,transparent 75%)}
-@keyframes float{to{transform:translate(40px,60px) scale(1.15)}}
-
-main{max-width:560px;margin:0 auto;padding:56px 16px 40px}
-.reveal{opacity:0;transform:translateY(14px);animation:in .7s cubic-bezier(.2,.7,.2,1) forwards}
-@keyframes in{to{opacity:1;transform:none}}
-
-/* header */
-header{text-align:center}
-.avatar{
-  width:104px;height:104px;margin:0 auto 18px;border-radius:30px;position:relative;
-  display:grid;place-items:center;font-weight:800;font-size:38px;letter-spacing:-1px;color:#fff;
-  background:conic-gradient(from 210deg,var(--a1),var(--a2),var(--a3),var(--a1));
-  box-shadow:0 18px 40px -16px var(--a2);
+.rail{
+  flex:1;display:flex;align-items:center;gap:18px;overflow-x:auto;overflow-y:hidden;
+  scroll-snap-type:x mandatory;scroll-padding:0 16px;padding:24px 16px;
+  scrollbar-width:none;overscroll-behavior-x:contain;
 }
-.avatar::after{content:"";position:absolute;inset:3px;border-radius:27px;background:linear-gradient(160deg,rgba(0,0,0,.08),rgba(0,0,0,.32))}
-.avatar span{position:relative;z-index:1}
-.status{
-  position:absolute;right:-6px;bottom:-6px;z-index:2;width:26px;height:26px;border-radius:50%;
-  background:var(--bg);display:grid;place-items:center
+.rail::-webkit-scrollbar{display:none}
+.rail::after{content:"";flex:0 0 1px}
+
+.poster{
+  --h:min(calc(100dvh - 110px), 125vw);
+  flex:0 0 auto;height:var(--h);aspect-ratio:4/5;max-width:calc(100vw - 48px);
+  scroll-snap-align:center;position:relative;overflow:hidden;border-radius:22px;
+  background:#ddd center/cover no-repeat;container-type:inline-size;
+  box-shadow:0 2px 0 rgba(0,0,0,.06),0 18px 40px -18px rgba(60,40,20,.45);
+  color:#2b2118;text-decoration:none;display:block;
 }
-.status::before{content:"";width:12px;height:12px;border-radius:50%;background:#22c55e;box-shadow:0 0 0 0 #22c55e;animation:pulse 2.4s infinite}
-@keyframes pulse{70%{box-shadow:0 0 0 8px transparent}100%{box-shadow:0 0 0 0 transparent}}
-h1{font-size:28px;font-weight:800;letter-spacing:-.6px}
-.handle{font-family:"JetBrains Mono",monospace;font-size:13px;color:var(--muted);margin-top:4px}
-.bio{color:var(--muted);font-size:15.5px;margin:16px auto 0;max-width:440px;text-wrap:pretty}
-.bio b{color:var(--fg);font-weight:600}
-.chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:18px}
-.chip{font-size:12.5px;font-weight:600;padding:6px 12px;border-radius:999px;border:1px solid var(--line);background:var(--card);backdrop-filter:blur(10px)}
-.chip em{font-style:normal;margin-right:6px}
+@supports not (height:1dvh){.poster{--h:min(calc(100vh - 110px),125vw)}}
 
-/* socials */
-.socials{display:flex;gap:10px;justify-content:center;margin-top:22px}
-.socials a{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;color:var(--fg);
-  border:1px solid var(--line);background:var(--card);backdrop-filter:blur(10px);transition:.2s}
-.socials a:hover{transform:translateY(-2px);background:var(--card-h)}
-.socials svg{width:20px;height:20px}
-
-/* sections */
-h2{font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin:38px 4px 12px}
-.links{display:grid;gap:12px}
-.link{
-  display:flex;align-items:center;gap:14px;padding:14px 16px;border-radius:18px;text-decoration:none;color:inherit;
-  background:var(--card);border:1px solid var(--line);backdrop-filter:blur(14px);box-shadow:var(--shadow);
-  transition:transform .2s,background .2s,border-color .2s;position:relative;overflow:hidden
+/* speech bubbles */
+.b{
+  position:absolute;background:var(--paper);border:.9cqw solid #2b2118;border-radius:6cqw;
+  padding:3.2cqw 4.6cqw 3.4cqw;font-weight:800;line-height:1.08;letter-spacing:-.01em;
+  box-shadow:1.2cqw 1.2cqw 0 #2b2118;max-width:78cqw;
+  animation:pop .5s cubic-bezier(.3,1.6,.5,1) both;
 }
-.link:hover{transform:translateY(-2px);background:var(--card-h);border-color:color-mix(in srgb,var(--c,var(--a2)) 45%,transparent)}
-.link:active{transform:scale(.985)}
-.ic{flex:none;width:44px;height:44px;border-radius:13px;display:grid;place-items:center;color:#fff;background:var(--c,var(--a2))}
-.ic svg{width:22px;height:22px}
-.txt{flex:1;min-width:0}
-.txt strong{display:block;font-size:15.5px;font-weight:700;letter-spacing:-.2px}
-.txt small{display:block;font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.arrow{flex:none;color:var(--muted);transition:transform .2s}
-.link:hover .arrow{transform:translateX(3px);color:var(--fg)}
-.link.feature{padding:18px}
-.link.feature::before{content:"";position:absolute;inset:0;z-index:-1;opacity:.14;
-  background:linear-gradient(120deg,var(--a1),var(--a2) 60%,transparent)}
+.b.big{font-size:9.4cqw}
+.b.mid{font-size:6.6cqw}
+.b.sm{font-size:5cqw;font-weight:700;border-radius:5cqw;padding:2.4cqw 3.8cqw 2.6cqw}
+.b::after{ /* tail */
+  content:"";position:absolute;width:5cqw;height:5cqw;background:var(--paper);
+  border:solid #2b2118;border-width:0 .9cqw .9cqw 0;transform:rotate(45deg);
+}
+.t-bl::after{left:12cqw;bottom:-3.3cqw}
+.t-br::after{right:12cqw;bottom:-3.3cqw}
+.t-bc::after{left:calc(50% - 2.5cqw);bottom:-3.3cqw}
+.t-tl::after{left:12cqw;top:-3.3cqw;transform:rotate(225deg)}
+.t-tr::after{right:12cqw;top:-3.3cqw;transform:rotate(225deg)}
+.b.think{border-style:dashed}
+.b em{font-style:normal;color:#d2462b}
+@keyframes pop{from{transform:scale(.6) rotate(-4deg);opacity:0}}
 
-/* projects */
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.proj{padding:16px;border-radius:18px;background:var(--card);border:1px solid var(--line);backdrop-filter:blur(14px);
-  box-shadow:var(--shadow);text-decoration:none;color:inherit;display:flex;flex-direction:column;gap:8px;transition:.2s}
-a.proj:hover{transform:translateY(-2px);background:var(--card-h)}
-.proj .tag{align-self:flex-start;font-size:11px;font-weight:700;padding:3px 8px;border-radius:7px;
-  color:var(--c);background:color-mix(in srgb,var(--c) 14%,transparent)}
-.proj strong{font-size:15px;font-weight:700;letter-spacing:-.2px}
-.proj p{font-size:12.5px;color:var(--muted);line-height:1.45}
-.proj .stack{margin-top:auto;font-family:"JetBrains Mono",monospace;font-size:10.5px;color:var(--muted);opacity:.85}
+.sticker{
+  position:absolute;font-weight:800;font-size:5.4cqw;letter-spacing:.06em;color:#fff;background:#d2462b;
+  padding:1.2cqw 3.6cqw .8cqw;border-radius:2.4cqw;border:.8cqw solid #2b2118;transform:rotate(-8deg);
+  box-shadow:.9cqw .9cqw 0 #2b2118;
+}
+.num{
+  position:absolute;right:4cqw;bottom:3.4cqw;font-size:4cqw;font-weight:700;color:rgba(43,33,24,.55);
+  background:rgba(255,250,240,.7);padding:.4cqw 2.4cqw 0;border-radius:99px
+}
+.num.light{color:rgba(255,255,255,.75);background:rgba(0,0,0,.25)}
+.critter{position:absolute;filter:drop-shadow(0 2.2cqw 0 rgba(43,33,24,.18))}
+.burst{position:absolute;inset:0;background:repeating-conic-gradient(from 0deg at 50% 62%,rgba(255,255,255,.35) 0 6deg,transparent 6deg 14deg)}
+.ground{position:absolute;left:0;right:0;bottom:0;height:24%;background:#c9a877;border-top:.9cqw solid #2b2118}
+.wobble{animation:wob 2.6s ease-in-out infinite}
+@keyframes wob{50%{transform:translateY(-1.4cqw) rotate(-1.5deg)}}
+.cta{
+  position:absolute;left:50%;bottom:9cqw;transform:translateX(-50%);white-space:nowrap;
+  background:#d2462b;color:#fff;font-weight:800;font-size:6cqw;padding:2.6cqw 6cqw 2cqw;border-radius:99px;
+  border:.9cqw solid #2b2118;box-shadow:1.2cqw 1.2cqw 0 #2b2118;transition:transform .15s
+}
+a.poster:hover .cta{transform:translateX(-50%) translateY(-.6cqw)}
 
-footer{text-align:center;color:var(--muted);font-size:12.5px;margin-top:44px}
-footer code{font-family:"JetBrains Mono",monospace}
-@media (max-width:420px){.grid{grid-template-columns:1fr}h1{font-size:25px}}
-@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.reveal{opacity:1;transform:none}}
+/* nav */
+.bar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 16px 18px;max-width:1100px;width:100%;margin:0 auto}
+.dots{display:flex;gap:6px;flex-wrap:wrap}
+.dots button{width:8px;height:8px;border-radius:99px;border:0;background:var(--muted);opacity:.35;cursor:pointer;transition:.25s;padding:0}
+.dots button.on{width:22px;opacity:1;background:var(--ink)}
+.arrows{display:flex;gap:8px}
+.arrows button{width:42px;height:42px;border-radius:50%;border:2px solid var(--ink);background:transparent;color:var(--ink);
+  font:800 20px/1 "Baloo 2",sans-serif;cursor:pointer;display:grid;place-items:center}
+.arrows button:hover{background:var(--ink);color:var(--bg)}
+.me{font-size:14px;color:var(--muted);font-weight:600;text-decoration:none}
+.me:hover{color:var(--ink)}
+@media (hover:none){.arrows{display:none}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;scroll-behavior:auto!important}}
 </style>
 </head>
 <body>
-<div class="bg" aria-hidden="true"><i></i><i></i><i></i></div>
 
-<main>
-  <header class="reveal">
-    <div class="avatar"><span>BC</span><div class="status" title="Đang hoạt động"></div></div>
-    <h1>Trần Bảo Cường</h1>
-    <div class="handle">@baocuongutm</div>
-    <p class="bio">Mình phát triển <b>ứng dụng web</b>, <b>phần mềm đa nền tảng</b> và <b>game</b>. Mình cũng vận hành <b>True Cafe</b>, nơi mình ứng dụng phần mềm vào công việc tại quán.</p>
-    <div class="chips">
-      <span class="chip"><em>⌘</em>Web</span>
-      <span class="chip"><em>◧</em>Đa nền tảng</span>
-      <span class="chip"><em>◆</em>Game</span>
-      <span class="chip"><em>☕</em>True Cafe</span>
-    </div>
-    <nav class="socials" aria-label="Mạng xã hội">
-      <a href="https://github.com/tranbaocuongutm" target="_blank" rel="noopener" aria-label="GitHub">
-        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.87-1.37-3.87-1.37-.53-1.33-1.28-1.69-1.28-1.69-1.05-.71.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.7 0-1.26.45-2.29 1.19-3.1-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.84 1.19 3.1 0 4.43-2.7 5.4-5.26 5.69.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5Z"/></svg>
-      </a>
-      <a href="https://www.facebook.com/share/1DbDBTYWmv/?mibextid=wwXIfr" target="_blank" rel="noopener" aria-label="Facebook">
-        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M13.5 21.9v-7.4h2.5l.4-2.9h-2.9V9.8c0-.84.24-1.4 1.44-1.4h1.54V5.8a20 20 0 0 0-2.24-.12c-2.22 0-3.74 1.36-3.74 3.85v2.1H8v2.9h2.5v7.4a10 10 0 1 1 3 0Z"/></svg>
-      </a>
-      <a href="https://zalo.me/0333605955" target="_blank" rel="noopener" aria-label="Zalo">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 9 9 0 0 1-3.9-.9L3 20l1.3-3.9A8.4 8.4 0 1 1 21 11.5Z"/><path d="M8 9h4l-4 5h4M14.5 9v5M17 11v3"/></svg>
-      </a>
-    </nav>
-  </header>
+<main class="rail" id="rail" aria-label="Poster Ma Sói — rừng mới và boss">
 
-  <h2 class="reveal" style="animation-delay:.08s">Liên kết</h2>
-  <div class="links">
-    <a class="link feature reveal" style="--c:#24292f;animation-delay:.12s" href="https://github.com/tranbaocuongutm" target="_blank" rel="noopener">
-      <span class="ic"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.87-1.37-3.87-1.37-.53-1.33-1.28-1.69-1.28-1.69-1.05-.71.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.7 0-1.26.45-2.29 1.19-3.1-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.84 1.19 3.1 0 4.43-2.7 5.4-5.26 5.69.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5Z"/></svg></span>
-      <span class="txt"><strong>GitHub</strong><small>github.com/tranbaocuongutm</small></span>
-      <svg class="arrow" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 17 17 7M8 7h9v9"/></svg>
-    </a>
-    <a class="link reveal" style="--c:#8b5a2b;animation-delay:.16s" href="https://fnb.truefood.vn" target="_blank" rel="noopener">
-      <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M17 8h1a4 4 0 1 1 0 8h-1"/><path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"/><path d="M6 2v2M10 2v2M14 2v2"/></svg></span>
-      <span class="txt"><strong>True Cafe</strong><small>Quán cà phê vận hành bằng phần mềm tự viết</small></span>
-      <svg class="arrow" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 17 17 7M8 7h9v9"/></svg>
-    </a>
-    <a class="link reveal" style="--c:#e8590c;animation-delay:.2s" href="https://decheviahe.com" target="_blank" rel="noopener">
-      <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="4"/><path d="M6 12h4M8 10v4M15 11h.01M18 13h.01"/></svg></span>
-      <span class="txt"><strong>Đế Chế Vỉa Hè</strong><small>Game bán hàng vỉa hè Sài Gòn — chơi miễn phí</small></span>
-      <svg class="arrow" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 17 17 7M8 7h9v9"/></svg>
-    </a>
-    <a class="link reveal" style="--c:#1877f2;animation-delay:.24s" href="https://www.facebook.com/share/1DbDBTYWmv/?mibextid=wwXIfr" target="_blank" rel="noopener">
-      <span class="ic"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M13.5 21.9v-7.4h2.5l.4-2.9h-2.9V9.8c0-.84.24-1.4 1.44-1.4h1.54V5.8a20 20 0 0 0-2.24-.12c-2.22 0-3.74 1.36-3.74 3.85v2.1H8v2.9h2.5v7.4a10 10 0 1 1 3 0Z"/></svg></span>
-      <span class="txt"><strong>Facebook</strong><small>Trần Bảo Cường</small></span>
-      <svg class="arrow" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 17 17 7M8 7h9v9"/></svg>
-    </a>
-    <a class="link reveal" style="--c:#0068ff;animation-delay:.28s" href="https://zalo.me/0333605955" target="_blank" rel="noopener">
-      <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 9 9 0 0 1-3.9-.9L3 20l1.3-3.9A8.4 8.4 0 1 1 21 11.5Z"/></svg></span>
-      <span class="txt"><strong>Nhắn Zalo</strong><small>Hợp tác, làm phần mềm cho quán</small></span>
-      <svg class="arrow" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 17 17 7M8 7h9v9"/></svg>
-    </a>
-  </div>
+  <!-- 1 -->
+  <section class="poster" style="background-image:url(p/dem-lang.webp)">
+    <div class="b big t-bl" style="left:6cqw;top:7cqw">Đêm nay<br>ai là sói?</div>
+    <div class="b sm t-tr" style="right:6cqw;bottom:16cqw">Không phải tui.<br>Tui đang ngủ.</div>
+    <span class="num light">1/10</span>
+  </section>
 
-  <h2 class="reveal" style="animation-delay:.3s">Đang làm</h2>
-  <div class="grid">
-    <a class="proj reveal" style="--c:#e8590c;animation-delay:.34s" href="https://decheviahe.com" target="_blank" rel="noopener">
-      <span class="tag">Game</span>
-      <strong>Đế Chế Vỉa Hè</strong>
-      <p>Game kinh doanh vỉa hè, có bản offline và online.</p>
-      <span class="stack">Godot · Rust · Web</span>
-    </a>
-    <div class="proj reveal" style="--c:#7b5cff;animation-delay:.38s">
-      <span class="tag">Ngôn ngữ</span>
-      <strong>CEE</strong>
-      <p>Ngôn ngữ lập trình — mạnh nhờ thiết kế, rõ ràng tự nhiên.</p>
-      <span class="stack">Compiler · Rust</span>
-    </div>
-    <div class="proj reveal" style="--c:#18a589;animation-delay:.42s">
-      <span class="tag">Đa nền tảng</span>
-      <strong>Cee Studio</strong>
-      <p>IDE AI-first đa nền tảng, lõi Rust, có chế độ Code và Agent.</p>
-      <span class="stack">Rust · Desktop</span>
-    </div>
-    <div class="proj reveal" style="--c:#b7791f;animation-delay:.46s">
-      <span class="tag">Web app</span>
-      <strong>True Cafe Member</strong>
-      <p>Hệ thống thành viên &amp; tích điểm dùng thật tại quán.</p>
-      <span class="stack">Web · Cloudflare</span>
-    </div>
-  </div>
+  <!-- 2 -->
+  <section class="poster" style="background-image:url(p/ghe-boss.webp)">
+    <div class="b mid t-bc" style="left:50%;top:6cqw;translate:-50% 0;white-space:nowrap">Ghế này có người<br>ngồi rồi nha.</div>
+    <div class="b sm think t-tl" style="left:6cqw;bottom:10cqw">…ngồi <em>bên trong</em> á?</div>
+    <span class="num light">2/10</span>
+  </section>
 
-  <footer class="reveal" style="animation-delay:.5s">
-    <p>© <span id="y">2026</span> Trần Bảo Cường · <code>baocuongutm.dev</code></p>
-  </footer>
+  <!-- 3 -->
+  <section class="poster" style="background-image:url(p/rung.webp)">
+    <div class="b mid t-bl" style="left:6cqw;top:8cqw">Nghe nói rừng mới<br>có <em>boss</em>?</div>
+    <div class="b sm t-br" style="right:6cqw;bottom:32cqw">Gâu.<br><small style="font-size:.75em;opacity:.7">(dịch: về đi anh)</small></div>
+    <span class="num">3/10</span>
+  </section>
+
+  <!-- 4 boss: heo lòi chúa -->
+  <section class="poster" style="background:#f6c445">
+    <div class="burst"></div>
+    <div class="ground"></div>
+    <img class="critter wobble" src="p/heo-chua.webp" alt="Heo Lòi Chúa" style="width:70cqw;left:8cqw;bottom:15cqw">
+    <img class="critter" src="p/heo-rung.webp" alt="Heo rừng" style="width:30cqw;right:4cqw;bottom:6cqw;transform:scaleX(-1)">
+    <div class="b big t-br" style="left:6cqw;top:7cqw">Ta là<br><em>Heo Lòi Chúa.</em></div>
+    <div class="b sm t-bl" style="right:5cqw;top:47cqw">4 dây mới trói nổi ta.<br>Mấy chú có 1.</div>
+    <span class="sticker" style="left:6cqw;bottom:7cqw">BOSS</span>
+  </section>
+
+  <!-- 5 boss: gấu ngựa -->
+  <section class="poster" style="background:#a9d8b8">
+    <div class="burst"></div>
+    <div class="ground" style="background:#8fb77a"></div>
+    <img class="critter wobble" src="p/gau.webp" alt="Gấu ngựa" style="width:74cqw;left:13cqw;bottom:16cqw">
+    <div class="b big t-br" style="left:6cqw;top:8cqw">Đứng sát<br>là <em>ăn vả</em>.</div>
+    <div class="b sm t-tl" style="right:6cqw;bottom:6cqw">Không phải doạ đâu.</div>
+    <span class="sticker" style="left:6cqw;bottom:7cqw;background:#2b2118">BOSS</span>
+  </section>
+
+  <!-- 6 boss: bò tót -->
+  <section class="poster" style="background:#f2a98a">
+    <div class="burst"></div>
+    <div class="ground" style="background:#d9a46c"></div>
+    <img class="critter" src="p/bo-tot.webp" alt="Bò tót" style="width:70cqw;left:15cqw;bottom:16cqw;transform:scaleX(-1)">
+    <div class="b mid t-br" style="left:6cqw;top:7cqw">Kéo tui hả?<br>Thiếu người là<br>tui <em>không nhích</em>.</div>
+    <div class="b sm t-tl" style="right:6cqw;bottom:6cqw">…rồi hất văng luôn.</div>
+    <span class="sticker" style="left:6cqw;bottom:7cqw">BOSS</span>
+  </section>
+
+  <!-- 7 nai -->
+  <section class="poster" style="background:#9fd1ea">
+    <div class="ground" style="background:#a6c98a"></div>
+    <img class="critter wobble" src="p/nai.webp" alt="Hươu sao" style="width:54cqw;right:10cqw;bottom:16cqw">
+    <div class="b big t-br" style="left:6cqw;top:8cqw">Bắt được<br>thì <em>bắt</em>.</div>
+    <div class="b sm t-tr" style="left:6cqw;bottom:6cqw">Tui chạy nhanh nhất rừng.</div>
+    <span class="num">7/10</span>
+  </section>
+
+  <!-- 8 chia công -->
+  <section class="poster" style="background-image:url(p/chia-cong.webp)">
+    <div class="b mid t-bl" style="right:5cqw;bottom:22cqw;rotate:-3deg">Ủa sao tui<br>có <em>30%</em>?</div>
+    <div class="b sm t-tr" style="left:5cqw;bottom:5cqw">Tại ông đứng nhìn.</div>
+    <span class="num">8/10</span>
+  </section>
+
+  <!-- 9 cà phê -->
+  <section class="poster" style="background-image:url(p/ca-phe.webp)">
+    <div class="b mid t-bl" style="right:5cqw;top:40cqw">Săn xong<br>làm ly cà phê<br>không?</div>
+    <div class="b sm t-tr" style="left:5cqw;bottom:6cqw">Ly này tui đãi. Heo thì không.</div>
+    <span class="num">9/10</span>
+  </section>
+
+  <!-- 10 CTA -->
+  <a class="poster" style="background-image:url(p/ngay-lang.webp)" href="https://online.decheviahe.com" target="_blank" rel="noopener">
+    <div class="b big t-bc" style="left:50%;top:6cqw;translate:-50% 0;white-space:nowrap">Vào chơi đi!</div>
+    <div class="b sm t-bl" style="left:6cqw;top:34cqw">Thiếu đúng 1 người<br>là đủ kéo boss.</div>
+    <span class="cta">online.decheviahe.com</span>
+  </a>
+
 </main>
-<script>document.getElementById('y').textContent=new Date().getFullYear()</script>
+
+<nav class="bar">
+  <a class="me" href="https://github.com/tranbaocuongutm" target="_blank" rel="noopener">Trần Bảo Cường</a>
+  <div class="dots" id="dots" aria-label="Chọn poster"></div>
+  <div class="arrows">
+    <button id="prev" aria-label="Poster trước">‹</button>
+    <button id="next" aria-label="Poster sau">›</button>
+  </div>
+</nav>
+
+<script>
+(() => {
+  const rail = document.getElementById('rail');
+  const cards = [...rail.querySelectorAll('.poster')];
+  const dots = document.getElementById('dots');
+  cards.forEach((c, i) => {
+    const b = document.createElement('button');
+    b.setAttribute('aria-label', 'Poster ' + (i + 1));
+    b.onclick = () => go(i);
+    dots.appendChild(b);
+  });
+  let cur = 0;
+  const go = i => {
+    i = Math.max(0, Math.min(cards.length - 1, i));
+    cards[i].scrollIntoView({behavior: 'smooth', inline: 'center', block: 'nearest'});
+  };
+  const mark = () => {
+    const mid = rail.scrollLeft + rail.clientWidth / 2;
+    let best = 0, d = Infinity;
+    cards.forEach((c, i) => {
+      const x = Math.abs(c.offsetLeft + c.offsetWidth / 2 - mid);
+      if (x < d) { d = x; best = i; }
+    });
+    cur = best;
+    [...dots.children].forEach((b, i) => b.classList.toggle('on', i === best));
+  };
+  rail.addEventListener('scroll', () => requestAnimationFrame(mark), {passive: true});
+  mark();
+  document.getElementById('prev').onclick = () => go(cur - 1);
+  document.getElementById('next').onclick = () => go(cur + 1);
+  addEventListener('keydown', e => {
+    if (e.key === 'ArrowRight') go(cur + 1);
+    if (e.key === 'ArrowLeft') go(cur - 1);
+  });
+  // lăn chuột dọc -> cuộn ngang
+  rail.addEventListener('wheel', e => {
+    if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) { rail.scrollLeft += e.deltaY; e.preventDefault(); }
+  }, {passive: false});
+})();
+</script>
 </body>
 </html>
