@@ -32,9 +32,12 @@ body{
   font-family:"Baloo 2",system-ui,sans-serif;background:var(--bg);color:var(--ink);
   display:flex;flex-direction:column;min-height:100dvh;overflow-x:hidden;-webkit-font-smoothing:antialiased;
 }
+.wrap{flex:1;display:flex;flex-direction:column;justify-content:center;width:100%;max-width:1100px;margin:0 auto}
 .rail{
-  flex:1;display:flex;align-items:center;gap:18px;overflow-x:auto;overflow-y:hidden;
-  scroll-snap-type:x mandatory;scroll-padding:0 16px;padding:24px 16px;
+  display:flex;align-items:center;gap:18px;overflow-x:auto;overflow-y:hidden;
+  -webkit-mask-image:linear-gradient(90deg,transparent,#000 12px,#000 calc(100% - 12px),transparent);
+          mask-image:linear-gradient(90deg,transparent,#000 12px,#000 calc(100% - 12px),transparent);
+  scroll-snap-type:x mandatory;scroll-padding:0 24px;padding:24px 24px 44px;
   overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;
 }
 /* thanh cuộn mỏng, tự ẩn — áp cho mọi vùng cuộn, ngang lẫn dọc */
@@ -50,14 +53,14 @@ html.sc,.sc{scrollbar-color:var(--thumb) transparent}
 .rail::after{content:"";flex:0 0 1px}
 
 .poster{
-  --h:min(calc(100dvh - 110px), 125vw);
+  --h:min(calc(100dvh - 130px), 125vw, 640px);
   flex:0 0 auto;height:var(--h);aspect-ratio:4/5;max-width:calc(100vw - 48px);
   scroll-snap-align:center;position:relative;overflow:hidden;border-radius:22px;
   background:#ddd center/cover no-repeat;container-type:inline-size;
   box-shadow:0 2px 0 rgba(0,0,0,.06),0 18px 40px -18px rgba(60,40,20,.45);
   color:#2b2118;text-decoration:none;display:block;
 }
-@supports not (height:1dvh){.poster{--h:min(calc(100vh - 110px),125vw)}}
+@supports not (height:1dvh){.poster{--h:min(calc(100vh - 130px),125vw,640px)}}
 
 /* speech bubbles */
 .b{
@@ -105,7 +108,7 @@ html.sc,.sc{scrollbar-color:var(--thumb) transparent}
 a.poster:hover .cta{transform:translateX(-50%) translateY(-.6cqw)}
 
 /* nav */
-.bar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 16px 18px;max-width:1100px;width:100%;margin:0 auto}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 24px 18px;max-width:1100px;width:100%;margin:0 auto}
 .dots{display:flex;gap:6px;flex-wrap:wrap}
 .dots button{width:8px;height:8px;border-radius:99px;border:0;background:var(--muted);opacity:.35;cursor:pointer;transition:.25s;padding:0}
 .dots button.on{width:22px;opacity:1;background:var(--ink)}
@@ -121,6 +124,7 @@ a.poster:hover .cta{transform:translateX(-50%) translateY(-.6cqw)}
 </head>
 <body>
 
+<div class="wrap">
 <main class="rail" id="rail" aria-label="Poster Ma Sói — rừng mới và boss">
 
   <!-- 1 -->
@@ -215,6 +219,7 @@ a.poster:hover .cta{transform:translateX(-50%) translateY(-.6cqw)}
     <button id="next" aria-label="Poster sau">›</button>
   </div>
 </nav>
+</div>
 
 <script>
 (() => {
