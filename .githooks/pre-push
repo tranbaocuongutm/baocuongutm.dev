@@ -1,0 +1,13 @@
+#!/bin/sh
+# Deploy lên Cloudflare (baocuongutm.dev) trước khi đẩy nhánh main.
+# Bỏ qua một lần: SKIP_DEPLOY=1 git push
+while read local_ref local_sha remote_ref remote_sha; do
+  case "$remote_ref" in refs/heads/main) MAIN=1 ;; esac
+done
+[ -z "$MAIN" ] && exit 0
+[ -n "$SKIP_DEPLOY" ] && { echo "Bỏ qua deploy (SKIP_DEPLOY)"; exit 0; }
+if ! git diff --quiet HEAD -- public wrangler.jsonc; then
+  echo "public/ còn thay đổi chưa commit — commit trước rồi push lại."; exit 1
+fi
+echo "Đang deploy lên baocuongutm.dev…"
+npx --yes wrangler deploy || { echo "Deploy lỗi — không push."; exit 1; }

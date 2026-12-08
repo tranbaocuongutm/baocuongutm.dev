@@ -1,0 +1,9 @@
+{
+  "name": "baocuongutm-dev",
+  "private": true,
+  "scripts": {
+    "dev": "npx --yes wrangler dev",
+    "deploy": "npx --yes wrangler deploy",
+    "setup": "git config core.hooksPath .githooks"
+  }
+}
