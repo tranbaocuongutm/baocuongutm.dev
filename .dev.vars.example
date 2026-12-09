@@ -1,0 +1,2 @@
+# Chuỗi ngẫu nhiên dài để ký cookie phiên (wrangler secret put SESSION_SECRET khi deploy)
+SESSION_SECRET=thay-bang-chuoi-ngau-nhien-dai

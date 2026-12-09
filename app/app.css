@@ -1,0 +1,140 @@
+@import "tailwindcss";
+
+/* Màu lấy từ theme đang bật (CSS vars do server chèn) */
+@theme inline {
+  --color-bg: var(--bg);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-paper: var(--paper);
+  --color-accent: var(--accent);
+  --color-accent2: var(--accent2);
+  --font-sans: var(--font), "Baloo 2", system-ui, sans-serif;
+  --radius-theme: var(--radius);
+}
+
+@layer base {
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: var(--font), "Baloo 2", system-ui, sans-serif;
+    background: var(--bg); color: var(--ink);
+    min-height: 100dvh; -webkit-font-smoothing: antialiased; line-height: 1.5;
+  }
+  :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
+}
+
+/* Thanh cuộn mỏng, tự ẩn */
+html, * { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--ink) 25%, transparent) transparent; }
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--ink) 25%, transparent); border-radius: 99px; }
+
+/* ───────── Nút & ô nhập dùng chung ───────── */
+@layer components {
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: .4rem;
+    font-weight: 700; padding: .45rem 1rem .35rem; border-radius: 999px; border: 2px solid var(--ink);
+    background: var(--paper); color: var(--ink); box-shadow: 3px 3px 0 var(--ink); transition: transform .12s, box-shadow .12s;
+    cursor: pointer; white-space: nowrap;
+  }
+  .btn:hover { transform: translate(-1px, -1px); box-shadow: 4px 4px 0 var(--ink); }
+  .btn:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--ink); }
+  .btn:disabled { opacity: .5; cursor: not-allowed; transform: none; }
+  .btn-primary { background: var(--accent); color: #fff; }
+  .btn-sm { padding: .2rem .7rem .1rem; font-size: .85rem; box-shadow: 2px 2px 0 var(--ink); }
+  .btn-danger { background: #dc2626; color: #fff; }
+  .btn-ghost { box-shadow: none; border-color: transparent; background: transparent; }
+  .btn-ghost:hover { box-shadow: none; background: color-mix(in srgb, var(--ink) 8%, transparent); }
+
+  .field { display: grid; gap: .3rem; font-weight: 700; font-size: .9rem; }
+  .input {
+    width: 100%; font: inherit; font-weight: 500; padding: .5rem .75rem; border-radius: 12px;
+    border: 2px solid color-mix(in srgb, var(--ink) 35%, transparent); background: var(--paper); color: var(--ink);
+  }
+  .input:focus { border-color: var(--ink); outline: none; }
+  textarea.input { min-height: 6rem; line-height: 1.55; }
+  .card { background: var(--paper); border-radius: var(--radius); border: 2px solid var(--ink); }
+  .badge {
+    display: inline-block; font-size: .72rem; font-weight: 800; letter-spacing: .04em; text-transform: uppercase;
+    padding: .1rem .55rem 0; border-radius: 999px; border: 1.5px solid currentColor;
+  }
+  .table { width: 100%; border-collapse: collapse; }
+  .table th { text-align: left; font-size: .75rem; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); padding: .5rem .75rem; }
+  .table td { padding: .6rem .75rem; border-top: 1px dashed color-mix(in srgb, var(--ink) 25%, transparent); vertical-align: top; }
+}
+
+/* ───────── Nội dung bài viết (Markdown) ───────── */
+.prose-cms { font-size: 1.1rem; line-height: 1.75; font-weight: 500; }
+.prose-cms > * + * { margin-top: 1em; }
+.prose-cms h2 { font-size: 1.6rem; font-weight: 800; line-height: 1.2; margin-top: 1.6em; }
+.prose-cms h3 { font-size: 1.25rem; font-weight: 800; margin-top: 1.3em; }
+.prose-cms a { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
+.prose-cms ul { list-style: disc; padding-left: 1.4em; }
+.prose-cms ol { list-style: decimal; padding-left: 1.4em; }
+.prose-cms blockquote { border-left: 4px solid var(--accent); padding-left: 1em; color: var(--muted); font-style: italic; }
+.prose-cms code { font-family: ui-monospace, Menlo, monospace; font-size: .88em; background: color-mix(in srgb, var(--ink) 8%, transparent); padding: .1em .35em; border-radius: 6px; }
+.prose-cms pre { background: #1e1a16; color: #f4ead7; padding: 1em; border-radius: 14px; overflow-x: auto; }
+.prose-cms pre code { background: none; padding: 0; }
+.prose-cms img { border-radius: var(--radius); border: 2px solid var(--ink); }
+.prose-cms table { border-collapse: collapse; width: 100%; }
+.prose-cms th, .prose-cms td { border: 1px solid color-mix(in srgb, var(--ink) 30%, transparent); padding: .4em .6em; }
+
+/* ───────── Poster (bảng truyện tranh) — chuyển từ trang cũ ───────── */
+.rail {
+  display: flex; align-items: center; gap: 18px; overflow-x: auto; overflow-y: hidden;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 12px, #000 calc(100% - 12px), transparent);
+          mask-image: linear-gradient(90deg, transparent, #000 12px, #000 calc(100% - 12px), transparent);
+  scroll-snap-type: x mandatory; scroll-padding: 0 24px; padding: 16px 24px 40px; overscroll-behavior-x: contain;
+}
+.rail::after { content: ""; flex: 0 0 1px; }
+.poster {
+  --h: min(calc(100dvh - 140px), 125vw, 600px);
+  flex: 0 0 auto; height: var(--h); aspect-ratio: 4/5; max-width: calc(100vw - 48px);
+  scroll-snap-align: center; position: relative; overflow: hidden; border-radius: 22px;
+  background: #ddd center/cover no-repeat; container-type: inline-size;
+  box-shadow: 0 2px 0 rgba(0,0,0,.06), 0 18px 40px -18px rgba(60,40,20,.45);
+  color: #2b2118; text-decoration: none; display: block;
+}
+.poster.mini { --h: 300px; }
+.poster .b {
+  position: absolute; background: #fffaf0; border: .9cqw solid #2b2118; border-radius: 6cqw;
+  padding: 3.2cqw 4.6cqw 3.4cqw; font-weight: 800; line-height: 1.08; letter-spacing: -.01em;
+  box-shadow: 1.2cqw 1.2cqw 0 #2b2118; max-width: 78cqw; animation: pop .5s cubic-bezier(.3,1.6,.5,1) both;
+}
+.poster .b.big { font-size: 9.4cqw; }
+.poster .b.mid { font-size: 6.6cqw; }
+.poster .b.sm { font-size: 5cqw; font-weight: 700; border-radius: 5cqw; padding: 2.4cqw 3.8cqw 2.6cqw; }
+.poster .b::after {
+  content: ""; position: absolute; width: 5cqw; height: 5cqw; background: #fffaf0;
+  border: solid #2b2118; border-width: 0 .9cqw .9cqw 0; transform: rotate(45deg);
+}
+.poster .t-bl::after { left: 12cqw; bottom: -3.3cqw; }
+.poster .t-br::after { right: 12cqw; bottom: -3.3cqw; }
+.poster .t-bc::after { left: calc(50% - 2.5cqw); bottom: -3.3cqw; }
+.poster .t-tl::after { left: 12cqw; top: -3.3cqw; transform: rotate(225deg); }
+.poster .t-tr::after { right: 12cqw; top: -3.3cqw; transform: rotate(225deg); }
+.poster .t-none::after { display: none; }
+.poster .b.think { border-style: dashed; }
+.poster .b em { font-style: normal; color: #d2462b; }
+@keyframes pop { from { transform: scale(.6) rotate(-4deg); opacity: 0; } }
+.poster .sticker {
+  position: absolute; font-weight: 800; font-size: 5.4cqw; letter-spacing: .06em; color: #fff; background: #d2462b;
+  padding: 1.2cqw 3.6cqw .8cqw; border-radius: 2.4cqw; border: .8cqw solid #2b2118; transform: rotate(-8deg);
+  box-shadow: .9cqw .9cqw 0 #2b2118;
+}
+.poster .num {
+  position: absolute; right: 4cqw; bottom: 3.4cqw; font-size: 4cqw; font-weight: 700; color: rgba(43,33,24,.55);
+  background: rgba(255,250,240,.7); padding: .4cqw 2.4cqw 0; border-radius: 99px;
+}
+.poster .num.light { color: rgba(255,255,255,.75); background: rgba(0,0,0,.25); }
+.poster .critter { position: absolute; filter: drop-shadow(0 2.2cqw 0 rgba(43,33,24,.18)); }
+.poster .burst { position: absolute; inset: 0; background: repeating-conic-gradient(from 0deg at 50% 62%, rgba(255,255,255,.35) 0 6deg, transparent 6deg 14deg); }
+.poster .ground { position: absolute; left: 0; right: 0; bottom: 0; height: 24%; background: #c9a877; border-top: .9cqw solid #2b2118; }
+.poster .wobble { animation: wob 2.6s ease-in-out infinite; }
+@keyframes wob { 50% { transform: translateY(-1.4cqw) rotate(-1.5deg); } }
+.poster .cta {
+  position: absolute; left: 50%; bottom: 9cqw; transform: translateX(-50%); white-space: nowrap;
+  background: #d2462b; color: #fff; font-weight: 800; font-size: 6cqw; padding: 2.6cqw 6cqw 2cqw; border-radius: 99px;
+  border: .9cqw solid #2b2118; box-shadow: 1.2cqw 1.2cqw 0 #2b2118; transition: transform .15s;
+}
+a.poster:hover .cta { transform: translateX(-50%) translateY(-.6cqw); }
+
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; scroll-behavior: auto !important; } }

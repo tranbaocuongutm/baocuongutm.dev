@@ -1,0 +1,51 @@
+// Đa ngôn ngữ: URL công khai có tiền tố /en (vi là mặc định, không tiền tố).
+export const LANGS = ["vi", "en"] as const;
+export type Lang = (typeof LANGS)[number];
+export const DEFAULT_LANG: Lang = "vi";
+export const LANG_NAMES: Record<Lang, string> = { vi: "Tiếng Việt", en: "English" };
+
+export const isLang = (s: unknown): s is Lang => LANGS.includes(s as Lang);
+
+export function resolveLang(param: string | undefined): Lang {
+  if (param === undefined) return DEFAULT_LANG;
+  if (param === DEFAULT_LANG) throw new Response(null, { status: 301, headers: { Location: "/" } });
+  if (!isLang(param)) throw new Response("Not found", { status: 404 });
+  return param;
+}
+
+export const localePath = (lang: Lang, path = "/") =>
+  lang === DEFAULT_LANG ? path : `/${lang}${path === "/" ? "" : path}`;
+
+export type L10n = Partial<Record<Lang, string>>;
+export const pick = (v: L10n | string | null | undefined, lang: Lang) =>
+  v == null ? "" : typeof v === "string" ? v : v[lang] ?? v[DEFAULT_LANG] ?? Object.values(v)[0] ?? "";
+
+const dict = {
+  vi: {
+    "nav.home": "Trang chủ", "nav.blog": "Blog", "nav.contact": "Liên hệ",
+    "home.doing": "Đang làm", "home.try": "chơi thử", "home.swipe": "Kéo ngang để xem tiếp",
+    "home.latest": "Bài viết mới", "home.allPosts": "Xem tất cả bài viết",
+    "blog.title": "Blog", "blog.empty": "Chưa có bài viết nào.", "blog.read": "Đọc tiếp",
+    "blog.minutes": "phút đọc", "blog.back": "← Tất cả bài viết", "blog.otherLang": "Đọc bản tiếng Anh",
+    "contact.title": "Gửi lời nhắn cho mình", "contact.name": "Tên của bạn", "contact.email": "Email",
+    "contact.phone": "Số điện thoại (không bắt buộc)", "contact.message": "Bạn cần gì?",
+    "contact.send": "Gửi lời nhắn", "contact.sent": "Đã nhận! Mình sẽ phản hồi sớm.",
+    "contact.error": "Thiếu tên hoặc cách liên lạc.", "footer.rights": "baocuongutm.dev",
+    "poster.prev": "Poster trước", "poster.next": "Poster sau",
+  },
+  en: {
+    "nav.home": "Home", "nav.blog": "Blog", "nav.contact": "Contact",
+    "home.doing": "Now building", "home.try": "play it", "home.swipe": "Swipe to see more",
+    "home.latest": "Latest posts", "home.allPosts": "See all posts",
+    "blog.title": "Blog", "blog.empty": "No posts yet.", "blog.read": "Read more",
+    "blog.minutes": "min read", "blog.back": "← All posts", "blog.otherLang": "Đọc bản tiếng Việt",
+    "contact.title": "Drop me a message", "contact.name": "Your name", "contact.email": "Email",
+    "contact.phone": "Phone (optional)", "contact.message": "What do you need?",
+    "contact.send": "Send message", "contact.sent": "Got it! I'll get back to you soon.",
+    "contact.error": "Please add your name and a way to reach you.", "footer.rights": "baocuongutm.dev",
+    "poster.prev": "Previous poster", "poster.next": "Next poster",
+  },
+} satisfies Record<Lang, Record<string, string>>;
+
+export type TKey = keyof (typeof dict)["vi"];
+export const t = (lang: Lang, key: TKey) => dict[lang][key] ?? dict.vi[key];

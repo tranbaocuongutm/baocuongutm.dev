@@ -1,0 +1,241 @@
+import { Form, Link, redirect, useLoaderData, useNavigation, data, useBeforeUnload } from "react-router";
+import { useMemo, useState } from "react";
+import { z } from "zod";
+import type { Route } from "./+types/post-edit";
+import { requirePerm, requireUser } from "~/lib/auth.server";
+import { all, audit, db, json, now, one, run, slugify, uid } from "~/lib/db.server";
+import { can } from "~/lib/perms";
+import { LANGS, LANG_NAMES, localePath, type Lang } from "~/lib/i18n";
+import { renderMarkdown } from "~/lib/markdown";
+import { mediaUrl } from "~/lib/media.server";
+import { PageHead, Status, fmtDate, useActionToast } from "~/components/admin/ui";
+import { AiPanel } from "~/components/admin/AiPanel";
+import { MediaPicker } from "~/components/admin/MediaPicker";
+import { actions, useAppDispatch, useAppSelector } from "~/store";
+import type { PostRow, PostTr } from "~/lib/posts.server";
+
+type Tr = Pick<PostTr, "title" | "slug" | "excerpt" | "body" | "seo_title" | "seo_desc">;
+const EMPTY: Tr = { title: "", slug: "", excerpt: "", body: "", seo_title: "", seo_desc: "" };
+
+export async function loader({ params, request, context }: Route.LoaderArgs) {
+  const u = requirePerm(context, "posts.read");
+  const d = db(context);
+  const categories = await all<{ id: string; name: string }>(d, "SELECT id, name FROM categories ORDER BY slug");
+  const cats = categories.map((c) => ({ id: c.id, name: json<Record<string, string>>(c.name, {}).vi ?? c.id }));
+  if (params.id === "new") {
+    if (!can(u.role, "posts.write") && !can(u.role, "posts.write_own")) throw new Response("Forbidden", { status: 403 });
+    const type = new URL(request.url).searchParams.get("type") === "page" ? "page" : "post";
+    return { post: null, type, trs: {} as Record<string, Tr>, tags: "", cats, cover: null as { id: string; url: string | null } | null, revisions: [] as { id: number; lang: string; title: string; at: number; user: string | null }[], canPublish: can(u.role, "posts.publish") };
+  }
+  const post = await one<PostRow>(d, "SELECT * FROM posts WHERE id = ?", params.id);
+  if (!post) throw new Response("Not found", { status: 404 });
+  const trs = Object.fromEntries((await all<PostTr>(d, "SELECT * FROM post_translations WHERE post_id = ?", post.id)).map((t) => [t.lang, t]));
+  const tags = (await all<{ name: string }>(d, "SELECT g.name FROM post_tags pt JOIN tags g ON g.id = pt.tag_id WHERE pt.post_id = ?", post.id)).map((t) => t.name).join(", ");
+  const coverRow = post.cover_media ? await one<{ id: string; key: string }>(d, "SELECT id, key FROM media WHERE id = ?", post.cover_media) : null;
+  const revisions = await all<{ id: number; lang: string; title: string; at: number; user: string | null }>(d,
+    "SELECT r.id, r.lang, r.title, r.at, u.name user FROM post_revisions r LEFT JOIN users u ON u.id = r.user_id WHERE post_id = ? ORDER BY r.at DESC LIMIT 15", post.id);
+  return { post, type: post.type, trs, tags, cats, cover: coverRow ? { id: coverRow.id, url: mediaUrl(coverRow.key) } : null, revisions, canPublish: can(u.role, "posts.publish") };
+}
+
+const TrSchema = z.object({
+  title: z.string().trim().max(200), slug: z.string().trim().max(100), excerpt: z.string().trim().max(500),
+  body: z.string().max(200_000), seo_title: z.string().trim().max(120), seo_desc: z.string().trim().max(300),
+});
+
+export async function action({ params, request, context }: Route.ActionArgs) {
+  const u = requireUser(context);
+  const d = db(context);
+  const f = await request.formData();
+  const intent = String(f.get("intent"));
+  const existing = params.id === "new" ? null : await one<PostRow>(d, "SELECT * FROM posts WHERE id = ?", params.id);
+  if (params.id !== "new" && !existing) throw new Response("Not found", { status: 404 });
+
+  const mayEdit = can(u.role, "posts.write") || (can(u.role, "posts.write_own") && (!existing || existing.author_id === u.id));
+  if (!mayEdit) return data({ error: "Bạn không có quyền sửa bài này." }, { status: 403 });
+
+  if (intent === "delete") {
+    if (!can(u.role, "posts.delete") || !existing) return data({ error: "Không có quyền xoá." }, { status: 403 });
+    await run(d, "DELETE FROM posts WHERE id = ?", existing.id);
+    await audit(context, request, u.id, "post.delete", "post", existing.id);
+    throw redirect("/admin/posts");
+  }
+
+  // Trạng thái: tác giả không có quyền đăng chỉ được nháp/chờ duyệt
+  let status = String(f.get("status") ?? "draft");
+  if (!["draft", "review", "scheduled", "published", "archived"].includes(status)) status = "draft";
+  if (!can(u.role, "posts.publish") && !["draft", "review"].includes(status)) status = existing && ["draft", "review"].includes(existing.status) ? "review" : existing?.status ?? "draft";
+  const when = String(f.get("published_at") ?? "");
+  let publishedAt = when ? Math.floor(new Date(when + ":00+07:00").getTime() / 1000) : existing?.published_at ?? null;
+  if (status === "published" && (!publishedAt || publishedAt > now())) publishedAt = publishedAt && publishedAt > now() ? publishedAt : now();
+  if (status === "scheduled" && (!publishedAt || publishedAt <= now())) return data({ error: "Hẹn giờ cần thời điểm trong tương lai." }, { status: 400 });
+  if (status === "published" && publishedAt! > now()) status = "scheduled";
+
+  const id = existing?.id ?? uid("p_");
+  const type = existing?.type ?? (String(f.get("type")) === "page" ? "page" : "post");
+  const cover = String(f.get("cover_media") ?? "") || null;
+  const category = String(f.get("category_id") ?? "") || null;
+
+  const trs: { lang: Lang; tr: z.infer<typeof TrSchema> }[] = [];
+  for (const lang of LANGS) {
+    const parsed = TrSchema.safeParse(Object.fromEntries(["title", "slug", "excerpt", "body", "seo_title", "seo_desc"].map((k) => [k, String(f.get(`${lang}.${k}`) ?? "")])));
+    if (!parsed.success) return data({ error: `Dữ liệu ${lang} không hợp lệ.` }, { status: 400 });
+    if (parsed.data.title) trs.push({ lang, tr: { ...parsed.data, slug: slugify(parsed.data.slug || parsed.data.title) } });
+  }
+  if (!trs.length) return data({ error: "Cần ít nhất một tiêu đề." }, { status: 400 });
+  for (const { lang, tr } of trs) {
+    const clash = await one(d, "SELECT 1 FROM post_translations WHERE lang = ? AND slug = ? AND post_id != ?", lang, tr.slug, id);
+    if (clash) return data({ error: `Slug "${tr.slug}" (${lang}) đã được dùng.` }, { status: 400 });
+  }
+
+  const old = Object.fromEntries((await all<PostTr>(d, "SELECT * FROM post_translations WHERE post_id = ?", id)).map((t) => [t.lang, t]));
+  const stmts: D1PreparedStatement[] = [];
+  stmts.push(existing
+    ? d.prepare("UPDATE posts SET status=?, cover_media=?, category_id=?, published_at=?, updated_at=? WHERE id=?").bind(status, cover, category, publishedAt, now(), id)
+    : d.prepare("INSERT INTO posts (id, type, status, author_id, cover_media, category_id, published_at) VALUES (?,?,?,?,?,?,?)").bind(id, type, status, u.id, cover, category, publishedAt));
+  const keep = trs.map((t) => t.lang);
+  stmts.push(d.prepare(`DELETE FROM post_translations WHERE post_id = ? AND lang NOT IN (${keep.map(() => "?").join(",")})`).bind(id, ...keep));
+  for (const { lang, tr } of trs) {
+    stmts.push(d.prepare(`INSERT INTO post_translations (post_id, lang, slug, title, excerpt, body, seo_title, seo_desc, updated_at) VALUES (?,?,?,?,?,?,?,?,?)
+      ON CONFLICT(post_id, lang) DO UPDATE SET slug=excluded.slug, title=excluded.title, excerpt=excluded.excerpt, body=excluded.body, seo_title=excluded.seo_title, seo_desc=excluded.seo_desc, updated_at=excluded.updated_at`)
+      .bind(id, lang, tr.slug, tr.title, tr.excerpt || null, tr.body, tr.seo_title || null, tr.seo_desc || null, now()));
+    if (old[lang] && (old[lang].body !== tr.body || old[lang].title !== tr.title))
+      stmts.push(d.prepare("INSERT INTO post_revisions (post_id, lang, title, body, user_id) VALUES (?,?,?,?,?)").bind(id, lang, old[lang].title, old[lang].body, u.id));
+  }
+  // tag
+  const tagNames = [...new Set(String(f.get("tags") ?? "").split(",").map((s) => s.trim().toLowerCase()).filter(Boolean))].slice(0, 12);
+  stmts.push(d.prepare("DELETE FROM post_tags WHERE post_id = ?").bind(id));
+  for (const name of tagNames) {
+    const slug = slugify(name);
+    stmts.push(d.prepare("INSERT OR IGNORE INTO tags (id, slug, name) VALUES (?,?,?)").bind(uid("tg_"), slug, name));
+    stmts.push(d.prepare("INSERT OR IGNORE INTO post_tags (post_id, tag_id) SELECT ?, id FROM tags WHERE slug = ?").bind(id, slug));
+  }
+  await d.batch(stmts);
+  await audit(context, request, u.id, existing ? "post.update" : "post.create", "post", id, { status });
+  if (!existing) throw redirect(`/admin/posts/${id}`);
+  return { ok: true, message: status === "published" ? "Đã lưu & đăng" : status === "scheduled" ? "Đã hẹn giờ đăng" : "Đã lưu" };
+}
+
+export const meta = () => [{ title: "Soạn bài — CMS" }];
+
+const toLocalInput = (ts: number | null | undefined) =>
+  ts ? new Date((ts + 7 * 3600) * 1000).toISOString().slice(0, 16) : "";
+
+export default function PostEdit() {
+  const { post, type, trs: initial, tags, cats, cover: initialCover, revisions, canPublish } = useLoaderData<typeof loader>();
+  useActionToast();
+  const nav = useNavigation();
+  const dispatch = useAppDispatch();
+  const activeLang = useAppSelector((s) => s.editor.activeLang) as Lang;
+  const aiOpen = useAppSelector((s) => s.editor.aiOpen);
+  const preview = useAppSelector((s) => s.editor.preview);
+  const dirty = useAppSelector((s) => s.editor.dirty);
+  const [trs, setTrs] = useState<Record<string, Tr>>(() => Object.fromEntries(LANGS.map((l) => [l, { ...EMPTY, ...(initial[l] ?? {}) }])));
+  const [cover, setCover] = useState(initialCover);
+  const [picking, setPicking] = useState(false);
+  const cur = trs[activeLang];
+  const set = (lang: Lang, patch: Partial<Tr>) => { setTrs((s) => ({ ...s, [lang]: { ...s[lang], ...patch } })); dispatch(actions.setDirty(true)); };
+  const html = useMemo(() => (preview ? renderMarkdown(cur.body) : ""), [preview, cur.body]);
+  useBeforeUnload((e) => { if (dirty) e.preventDefault(); });
+
+  const live = post && post.status === "published" && cur.slug ? localePath(activeLang, `/${type === "page" ? "p" : "blog"}/${cur.slug}`) : null;
+
+  return (
+    <Form method="post" onSubmit={() => dispatch(actions.setDirty(false))}>
+      <input type="hidden" name="type" value={type} />
+      <PageHead title={post ? (cur.title || "Sửa bài") : type === "page" ? "Trang mới" : "Bài viết mới"}>
+        {post && <Status s={post.status} />}
+        {live && <a className="btn btn-ghost btn-sm" href={live} target="_blank">↗ Xem</a>}
+        <button type="button" className="btn btn-sm" onClick={() => dispatch(actions.togglePreview())}>{preview ? "Soạn" : "Xem trước"}</button>
+        <button type="button" className="btn btn-sm" onClick={() => dispatch(actions.toggleAi())}>✦ AI</button>
+        <button className="btn btn-primary" name="intent" value="save" disabled={nav.state !== "idle"}>{nav.state !== "idle" ? "Đang lưu…" : "Lưu"}</button>
+      </PageHead>
+
+      <div className={`grid gap-6 ${aiOpen ? "xl:grid-cols-[1fr_340px]" : "xl:grid-cols-[1fr_300px]"}`}>
+        <div className="grid gap-4 min-w-0">
+          <div className="flex gap-1">
+            {LANGS.map((l) => (
+              <button key={l} type="button" onClick={() => dispatch(actions.setActiveLang(l))}
+                className={`btn btn-sm ${activeLang === l ? "!bg-ink !text-bg" : ""}`}>{LANG_NAMES[l]}{trs[l].title ? "" : " (trống)"}</button>
+            ))}
+          </div>
+          {LANGS.map((l) => (
+            <div key={l} className={l === activeLang ? "grid gap-4" : "hidden"}>
+              <input className="input !text-2xl !font-extrabold" name={`${l}.title`} placeholder="Tiêu đề" value={trs[l].title} onChange={(e) => set(l, { title: e.target.value })} />
+              <label className="field">Slug (đường dẫn)
+                <input className="input font-mono text-sm" name={`${l}.slug`} placeholder={trs[l].title ? `tự tạo: ${trs[l].title.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/đ/g, "d").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")}` : "tự tạo từ tiêu đề"} value={trs[l].slug ?? ""} onChange={(e) => set(l, { slug: e.target.value })} />
+              </label>
+              <label className="field">Tóm tắt
+                <textarea className="input !min-h-16" name={`${l}.excerpt`} value={trs[l].excerpt ?? ""} onChange={(e) => set(l, { excerpt: e.target.value })} />
+              </label>
+              <div className={preview && l === activeLang ? "hidden" : "field"}>
+                <span>Nội dung (Markdown)</span>
+                <textarea className="input font-mono text-[15px] !min-h-[55dvh]" name={`${l}.body`} value={trs[l].body} onChange={(e) => set(l, { body: e.target.value })} />
+              </div>
+              {preview && l === activeLang && <div className="card p-6 prose-cms" dangerouslySetInnerHTML={{ __html: html }} />}
+              <details className="card p-4">
+                <summary className="font-bold cursor-pointer">SEO</summary>
+                <div className="grid gap-3 mt-3">
+                  <label className="field">Tiêu đề SEO <input className="input" name={`${l}.seo_title`} maxLength={120} value={trs[l].seo_title ?? ""} onChange={(e) => set(l, { seo_title: e.target.value })} /></label>
+                  <label className="field">Mô tả SEO <textarea className="input !min-h-16" name={`${l}.seo_desc`} maxLength={300} value={trs[l].seo_desc ?? ""} onChange={(e) => set(l, { seo_desc: e.target.value })} /></label>
+                </div>
+              </details>
+            </div>
+          ))}
+        </div>
+
+        <aside className="grid gap-4 content-start">
+          {aiOpen && (
+            <AiPanel ctx={{ lang: activeLang, title: cur.title, body: cur.body }} onApply={(a) => {
+              if (a.body !== undefined) set(activeLang, { body: a.body });
+              if (a.append) set(activeLang, { body: `${cur.body}\n\n${a.append}`.trim() });
+              if (a.excerpt) set(activeLang, { excerpt: a.excerpt });
+              if (a.seoTitle || a.seoDesc) set(activeLang, { seo_title: a.seoTitle ?? cur.seo_title, seo_desc: a.seoDesc ?? cur.seo_desc });
+              if (a.translate) { const o = activeLang === "vi" ? "en" : "vi"; set(o, { title: a.translate.title, body: a.translate.body, slug: "" }); dispatch(actions.setActiveLang(o)); }
+            }} />
+          )}
+          <div className="card p-4 grid gap-3">
+            <label className="field">Trạng thái
+              <select className="input" name="status" defaultValue={post?.status ?? "draft"}>
+                <option value="draft">Nháp</option>
+                <option value="review">Chờ duyệt</option>
+                {canPublish && <><option value="scheduled">Hẹn giờ</option><option value="published">Đăng</option><option value="archived">Lưu trữ</option></>}
+              </select>
+            </label>
+            {canPublish && <label className="field">Thời điểm đăng (giờ VN)<input className="input" type="datetime-local" name="published_at" defaultValue={toLocalInput(post?.published_at)} /></label>}
+            {type === "post" && (
+              <label className="field">Chuyên mục
+                <select className="input" name="category_id" defaultValue={post?.category_id ?? ""}>
+                  <option value="">—</option>
+                  {cats.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+                </select>
+              </label>
+            )}
+            {type === "post" && <label className="field">Tag (phẩy để ngăn cách)<input className="input" name="tags" defaultValue={tags} /></label>}
+          </div>
+          <div className="card p-4 grid gap-2">
+            <span className="font-bold text-sm">Ảnh bìa</span>
+            <input type="hidden" name="cover_media" value={cover?.id ?? ""} />
+            {cover?.url ? <img src={cover.url} alt="" className="rounded-xl aspect-video object-cover" /> : <div className="rounded-xl aspect-video bg-bg grid place-items-center text-muted text-sm font-bold">Chưa có</div>}
+            <div className="flex gap-2">
+              <button type="button" className="btn btn-sm" onClick={() => setPicking(true)}>Chọn ảnh</button>
+              {cover && <button type="button" className="btn btn-sm btn-ghost" onClick={() => { setCover(null); dispatch(actions.setDirty(true)); }}>Bỏ</button>}
+            </div>
+          </div>
+          {!!revisions.length && (
+            <details className="card p-4">
+              <summary className="font-bold text-sm cursor-pointer">Lịch sử sửa ({revisions.length})</summary>
+              <ul className="text-sm mt-2 grid gap-1">
+                {revisions.map((r) => <li key={r.id}><span className="uppercase font-bold">{r.lang}</span> · {fmtDate(r.at)} · {r.user ?? "?"}</li>)}
+              </ul>
+            </details>
+          )}
+          {post && (
+            <button className="btn btn-sm btn-danger justify-self-start" name="intent" value="delete" onClick={(e) => { if (!confirm("Xoá vĩnh viễn bài này?")) e.preventDefault(); }}>Xoá bài</button>
+          )}
+          <Link to="/admin/posts" className="text-sm font-bold text-muted">← Danh sách</Link>
+        </aside>
+      </div>
+      {picking && <MediaPicker onClose={() => setPicking(false)} onPick={(m) => { setCover({ id: m.id, url: m.url }); setPicking(false); dispatch(actions.setDirty(true)); }} />}
+    </Form>
+  );
+}

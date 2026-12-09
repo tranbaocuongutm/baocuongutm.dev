@@ -1,9 +1,42 @@
 {
   "name": "baocuongutm-dev",
   "private": true,
+  "type": "module",
   "scripts": {
-    "dev": "npx --yes wrangler dev",
-    "deploy": "npx --yes wrangler deploy",
+    "dev": "react-router dev",
+    "build": "react-router build",
+    "preview": "npm run build && vite preview",
+    "deploy": "npm run build && wrangler deploy",
+    "typegen": "wrangler types && react-router typegen",
+    "typecheck": "npm run typegen && tsc -b",
+    "db:migrate:local": "wrangler d1 migrations apply baocuongutm_cms --local",
+    "db:migrate:remote": "wrangler d1 migrations apply baocuongutm_cms --remote",
+    "admin:create": "node scripts/create-admin.mjs",
+    "seed:posters": "node scripts/seed-posters.mjs",
     "setup": "git config core.hooksPath .githooks"
+  },
+  "dependencies": {
+    "@reduxjs/toolkit": "^2.16.0",
+    "@tanstack/react-query": "^5.108.7",
+    "isbot": "^5.2.5",
+    "marked": "^18.4.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-redux": "^9.3.1",
+    "react-router": "^8.5.3",
+    "roughjs": "^4.6.6",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@cloudflare/vite-plugin": "^1.72.1",
+    "@react-router/dev": "^8.5.3",
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/node": "^26.6.11",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.2",
+    "wrangler": "^4.172.1"
   }
 }

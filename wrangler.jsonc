@@ -1,13 +1,23 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "baocuongutm",
+  "main": "./workers/app.ts",
   "compatibility_date": "2026-12-01",
-  "assets": {
-    "directory": "./public"
-  },
+  "compatibility_flags": ["nodejs_compat"],
+  "observability": { "enabled": true },
+  "upload_source_maps": true,
   "routes": [
     { "pattern": "baocuongutm.dev", "custom_domain": true },
     { "pattern": "www.baocuongutm.dev", "custom_domain": true }
   ],
-  "workers_dev": true
+  "workers_dev": true,
+  "d1_databases": [
+    { "binding": "DB", "database_name": "baocuongutm_cms", "database_id": "e5c57a13-1195-4fad-b25b-49c9a755943e", "migrations_dir": "migrations" }
+  ],
+  "r2_buckets": [{ "binding": "MEDIA", "bucket_name": "baocuongutm-media" }],
+  "ai": { "binding": "AI" },
+  "vars": {
+    "SITE_URL": "https://baocuongutm.dev",
+    "DEFAULT_LANG": "vi"
+  }
 }

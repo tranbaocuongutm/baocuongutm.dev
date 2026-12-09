@@ -1,0 +1,154 @@
+import { Form, Link, redirect, useLoaderData, data, useFetcher } from "react-router";
+import { useMemo, useState } from "react";
+import type { Route } from "./+types/poster-edit";
+import { requirePerm } from "~/lib/auth.server";
+import { audit, db, now, one, run, slugify, uid } from "~/lib/db.server";
+import { getCollection } from "~/lib/posters.server";
+import { LayersSchema, assetUrl, type PosterData } from "~/lib/poster";
+import { Poster } from "~/components/site/Poster";
+import { PageHead, useActionToast } from "~/components/admin/ui";
+import { MediaPicker } from "~/components/admin/MediaPicker";
+import { LANGS, type Lang } from "~/lib/i18n";
+
+export async function loader({ params, context }: Route.LoaderArgs) {
+  requirePerm(context, "posters.write");
+  const c = await getCollection(context, { id: params.id }, true);
+  if (!c) throw new Response("Not found", { status: 404 });
+  return { collection: c.collection, posters: c.raw };
+}
+
+export async function action({ params, request, context }: Route.ActionArgs) {
+  const u = requirePerm(context, "posters.write");
+  const d = db(context);
+  const f = await request.formData();
+  const intent = String(f.get("intent") ?? "poster");
+  const cid = params.id;
+  switch (intent) {
+    case "collection": {
+      const featured = f.get("is_featured") === "on";
+      const slug = slugify(String(f.get("slug") || f.get("title.vi") || "poster"));
+      if (await one(d, "SELECT 1 FROM poster_collections WHERE slug = ? AND id != ?", slug, cid)) return data({ error: "Slug đã tồn tại" }, { status: 400 });
+      const l = (k: string) => JSON.stringify(Object.fromEntries(LANGS.map((g) => [g, String(f.get(`${k}.${g}`) ?? "").trim()])));
+      const stmts = [];
+      if (featured) stmts.push(d.prepare("UPDATE poster_collections SET is_featured = 0"));
+      stmts.push(d.prepare("UPDATE poster_collections SET slug=?, title=?, link_url=?, link_label=?, status=?, is_featured=? WHERE id=?")
+        .bind(slug, l("title"), String(f.get("link_url") ?? "").trim() || null, l("link_label"), f.get("status") === "published" ? "published" : "draft", featured ? 1 : 0, cid));
+      await d.batch(stmts);
+      break;
+    }
+    case "poster": {
+      const id = String(f.get("id"));
+      let layers: unknown;
+      try { layers = JSON.parse(String(f.get("layers") ?? "[]")); } catch { return data({ error: "JSON lớp không hợp lệ" }, { status: 400 }); }
+      const parsed = LayersSchema.safeParse(layers);
+      if (!parsed.success) return data({ error: `Lớp sai cấu trúc: ${parsed.error.issues[0]?.path.join(".")} — ${parsed.error.issues[0]?.message}` }, { status: 400 });
+      await run(d, "UPDATE posters SET bg_color=?, bg_media=?, href=?, layers=?, status=?, updated_at=? WHERE id=? AND collection_id=?",
+        String(f.get("bg_color") ?? "") || null, String(f.get("bg_media") ?? "") || null, String(f.get("href") ?? "").trim() || null,
+        JSON.stringify(parsed.data), f.get("status") === "draft" ? "draft" : "published", now(), id, cid);
+      break;
+    }
+    case "add": {
+      const max = await one<{ m: number }>(d, "SELECT COALESCE(MAX(sort), 0) m FROM posters WHERE collection_id = ?", cid);
+      await run(d, "INSERT INTO posters (id, collection_id, sort, bg_color, layers) VALUES (?,?,?,?,?)", uid("ps_"), cid, (max?.m ?? 0) + 10, "#f6c445",
+        JSON.stringify([{ type: "burst" }, { type: "bubble", size: "big", tail: "bl", text: { vi: "Chữ mới", en: "New text" }, style: { left: "6cqw", top: "8cqw" } }, { type: "num" }]));
+      break;
+    }
+    case "move": {
+      const id = String(f.get("id")); const dir = Number(f.get("dir"));
+      const rows = (await d.prepare("SELECT id FROM posters WHERE collection_id = ? ORDER BY sort, id").bind(cid).all<{ id: string }>()).results;
+      const i = rows.findIndex((r) => r.id === id); const j = i + dir;
+      if (i < 0 || j < 0 || j >= rows.length) break;
+      [rows[i], rows[j]] = [rows[j], rows[i]];
+      await d.batch(rows.map((r, k) => d.prepare("UPDATE posters SET sort = ? WHERE id = ?").bind((k + 1) * 10, r.id)));
+      break;
+    }
+    case "delete-poster":
+      await run(d, "DELETE FROM posters WHERE id = ? AND collection_id = ?", String(f.get("id")), cid);
+      break;
+    case "delete":
+      await run(d, "DELETE FROM poster_collections WHERE id = ?", cid);
+      await audit(context, request, u.id, "posters.delete", "poster_collection", cid);
+      throw redirect("/admin/posters");
+  }
+  await audit(context, request, u.id, `posters.${intent}`, "poster_collection", cid);
+  return { ok: true };
+}
+
+export const meta = () => [{ title: "Sửa poster — CMS" }];
+
+type Raw = { id: string; bg_color: string | null; bg_media: string | null; href: string | null; layers: string; status: string };
+
+function PosterEditor({ p, index, total }: { p: Raw; index: number; total: number }) {
+  const f = useFetcher<{ ok?: boolean; error?: string }>();
+  const [layers, setLayers] = useState(() => JSON.stringify(JSON.parse(p.layers), null, 2));
+  const [bg, setBg] = useState({ color: p.bg_color ?? "", media: p.bg_media ?? "" });
+  const [href, setHref] = useState(p.href ?? "");
+  const [lang, setLang] = useState<Lang>("vi");
+  const [pick, setPick] = useState(false);
+  const preview: PosterData | null = useMemo(() => {
+    try {
+      const parsed = LayersSchema.safeParse(JSON.parse(layers));
+      return parsed.success ? { id: p.id, bg_color: bg.color || null, bg_url: bg.media ? assetUrl(bg.media) : null, href: null, layers: parsed.data } : null;
+    } catch { return null; }
+  }, [layers, bg, p.id]);
+  return (
+    <div className="card p-4 grid gap-4 lg:grid-cols-[auto_1fr]">
+      <div className="grid gap-2 justify-items-center">
+        {preview ? <Poster poster={preview} lang={lang} index={index} total={total} mini /> : <div className="poster mini grid place-items-center !bg-red-100 text-red-700 font-bold p-4 text-center">JSON lỗi — chưa xem trước được</div>}
+        <div className="flex gap-1">{LANGS.map((l) => <button key={l} type="button" onClick={() => setLang(l)} className={`btn btn-sm ${l === lang ? "!bg-ink !text-bg" : ""}`}>{l}</button>)}</div>
+      </div>
+      <f.Form method="post" className="grid gap-3 content-start">
+        <input type="hidden" name="id" value={p.id} />
+        <div className="flex flex-wrap gap-2 items-end">
+          <span className="font-extrabold text-lg mr-auto">#{index + 1}</span>
+          <label className="field">Màu nền<input className="input !w-28" name="bg_color" value={bg.color} onChange={(e) => setBg({ ...bg, color: e.target.value })} placeholder="#f6c445" /></label>
+          <label className="field">Ảnh nền (khoá R2)<input className="input !w-56" name="bg_media" value={bg.media} onChange={(e) => setBg({ ...bg, media: e.target.value })} /></label>
+          <button type="button" className="btn btn-sm" onClick={() => setPick(true)}>Chọn ảnh</button>
+          <label className="field">Link khi bấm<input className="input !w-56" name="href" value={href} onChange={(e) => setHref(e.target.value)} placeholder="https://…" /></label>
+          <label className="field">Trạng thái<select className="input" name="status" defaultValue={p.status}><option value="published">Hiện</option><option value="draft">Ẩn</option></select></label>
+        </div>
+        <label className="field">Các lớp (JSON) — <span className="text-muted font-semibold">bubble · image · sticker · cta · num · burst · ground; chữ {"{vi,en}"}; *nhấn*, ~nhỏ~</span>
+          <textarea className="input font-mono text-xs !min-h-72" name="layers" value={layers} onChange={(e) => setLayers(e.target.value)} spellCheck={false} />
+        </label>
+        {f.data?.error && <p className="text-red-600 font-bold text-sm">{f.data.error}</p>}
+        <div className="flex gap-2">
+          <button className="btn btn-primary btn-sm" name="intent" value="poster" disabled={!preview || f.state !== "idle"}>{f.state !== "idle" ? "Đang lưu…" : f.data?.ok ? "Đã lưu ✓" : "Lưu poster"}</button>
+          <button className="btn btn-sm" name="intent" value="move" onClick={(e) => { (e.currentTarget.form!.elements.namedItem("dir") as HTMLInputElement).value = "-1"; }}>↑</button>
+          <button className="btn btn-sm" name="intent" value="move" onClick={(e) => { (e.currentTarget.form!.elements.namedItem("dir") as HTMLInputElement).value = "1"; }}>↓</button>
+          <input type="hidden" name="dir" defaultValue="0" />
+          <button className="btn btn-sm btn-danger ml-auto" name="intent" value="delete-poster" onClick={(e) => { if (!confirm("Xoá poster này?")) e.preventDefault(); }}>Xoá</button>
+        </div>
+      </f.Form>
+      {pick && <MediaPicker onClose={() => setPick(false)} onPick={(m) => { setBg({ ...bg, media: m.key }); setPick(false); }} />}
+    </div>
+  );
+}
+
+export default function PosterEdit() {
+  const { collection: c, posters } = useLoaderData<typeof loader>();
+  useActionToast();
+  return (
+    <>
+      <PageHead title={c.title.vi || c.slug}>
+        {c.status === "published" && <a className="btn btn-ghost btn-sm" href={`/posters/${c.slug}`} target="_blank">↗ Xem</a>}
+        <Form method="post"><button className="btn btn-sm btn-danger" name="intent" value="delete" onClick={(e) => { if (!confirm("Xoá cả bộ poster?")) e.preventDefault(); }}>Xoá bộ</button></Form>
+      </PageHead>
+      <Form method="post" className="card p-4 grid gap-3 sm:grid-cols-2 mb-6">
+        <input type="hidden" name="intent" value="collection" />
+        {LANGS.map((l) => <label key={l} className="field">Tên ({l})<input className="input" name={`title.${l}`} defaultValue={c.title[l] ?? ""} /></label>)}
+        <label className="field">Slug<input className="input font-mono" name="slug" defaultValue={c.slug} /></label>
+        <label className="field">Link chính (chơi thử…)<input className="input" name="link_url" defaultValue={c.link_url ?? ""} /></label>
+        {LANGS.map((l) => <label key={l} className="field">Nhãn link ({l})<input className="input" name={`link_label.${l}`} defaultValue={c.link_label[l] ?? ""} /></label>)}
+        <div className="flex gap-4 items-center sm:col-span-2">
+          <select className="input !w-auto" name="status" defaultValue={c.status}><option value="published">Công khai</option><option value="draft">Nháp</option></select>
+          <label className="font-bold flex gap-2 items-center"><input type="checkbox" name="is_featured" defaultChecked={!!c.is_featured} /> Hiện ở trang chủ</label>
+          <button className="btn btn-primary ml-auto">Lưu thông tin bộ</button>
+        </div>
+      </Form>
+      <div className="grid gap-5">
+        {posters.map((p, i) => <PosterEditor key={p.id + p.layers + p.status} p={p} index={i} total={posters.length} />)}
+      </div>
+      <Form method="post" className="mt-5 flex gap-3"><button className="btn" name="intent" value="add">+ Thêm poster</button><Link to="/admin/posters" className="btn btn-ghost">← Tất cả bộ</Link></Form>
+    </>
+  );
+}

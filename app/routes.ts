@@ -1,0 +1,50 @@
+import { type RouteConfig, index, layout, prefix, route } from "@react-router/dev/routes";
+
+export default [
+  // ── Trang công khai (vi không tiền tố, /en/... cho tiếng Anh) ──
+  layout("routes/site/layout.tsx", [
+    route(":lang?", "routes/site/home.tsx"),
+    route(":lang?/blog", "routes/site/blog.tsx"),
+    route(":lang?/blog/:slug", "routes/site/post.tsx"),
+    route(":lang?/posters/:slug", "routes/site/posters.tsx"),
+    route(":lang?/p/:slug", "routes/site/page.tsx"),
+  ]),
+  route("contact", "routes/site/contact.ts"),
+  route("set-mode", "routes/site/set-mode.ts"),
+
+  // ── Tài nguyên máy chủ ──
+  route("sitemap.xml", "routes/feeds/sitemap.ts"),
+  route("rss.xml", "routes/feeds/rss.ts"),
+  route("llms.txt", "routes/feeds/llms.ts"),
+
+  // ── Quản trị (bảo vệ bằng middleware phía máy chủ) ──
+  route("admin/login", "routes/admin/login.tsx"),
+  route("admin/logout", "routes/admin/logout.ts"),
+  route("admin", "routes/admin/layout.tsx", [
+    index("routes/admin/dashboard.tsx"),
+    route("posts", "routes/admin/posts.tsx"),
+    route("posts/:id", "routes/admin/post-edit.tsx"),
+    route("posters", "routes/admin/posters.tsx"),
+    route("posters/:id", "routes/admin/poster-edit.tsx"),
+    route("media", "routes/admin/media.tsx"),
+    route("crm", "routes/admin/crm.tsx"),
+    route("crm/:id", "routes/admin/crm-contact.tsx"),
+    route("themes", "routes/admin/themes.tsx"),
+    route("modules", "routes/admin/modules.tsx"),
+    route("users", "routes/admin/users.tsx"),
+    route("settings", "routes/admin/settings.tsx"),
+    route("audit", "routes/admin/audit.tsx"),
+    route("account", "routes/admin/account.tsx"),
+  ]),
+
+  // ── API ──
+  ...prefix("api", [
+    route("admin/stats", "routes/api/stats.ts"),
+    route("admin/media", "routes/api/media.ts"),
+    route("ai/:task", "routes/api/ai.ts"),
+    route("v1", "routes/api/v1-index.ts"),
+    route("v1/posts", "routes/api/v1-posts.ts"),
+    route("v1/posts/:id", "routes/api/v1-post.ts"),
+    route("v1/contacts", "routes/api/v1-contacts.ts"),
+  ]),
+] satisfies RouteConfig;

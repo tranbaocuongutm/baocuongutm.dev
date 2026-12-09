@@ -1,0 +1,56 @@
+import { useQueryClient, useMutation } from "@tanstack/react-query";
+import { useRef, useState } from "react";
+import { api } from "~/lib/api-client";
+import type { Route } from "./+types/media";
+import { requirePerm } from "~/lib/auth.server";
+import { PageHead } from "~/components/admin/ui";
+import { useMedia, useUpload } from "~/components/admin/MediaPicker";
+import { actions, useAppDispatch } from "~/store";
+
+export function loader({ context }: Route.LoaderArgs) { requirePerm(context, "media.write"); return null; }
+export const meta = () => [{ title: "Media — CMS" }];
+
+export default function Media() {
+  const [q, setQ] = useState("");
+  const { data, isLoading } = useMedia(q);
+  const up = useUpload();
+  const qc = useQueryClient();
+  const dispatch = useAppDispatch();
+  const del = useMutation({ mutationFn: (id: string) => api(`/api/admin/media?id=${id}`, { method: "DELETE" }), onSuccess: () => qc.invalidateQueries({ queryKey: ["media"] }) });
+  const input = useRef<HTMLInputElement>(null);
+  const [drag, setDrag] = useState(false);
+  const uploadAll = async (files: FileList | File[]) => {
+    for (const f of Array.from(files)) {
+      try { await up.mutateAsync(f); dispatch(actions.toast("ok", `Đã tải ${f.name}`)); }
+      catch (e) { dispatch(actions.toast("error", `${f.name}: ${(e as Error).message}`)); }
+    }
+  };
+  return (
+    <>
+      <PageHead title="Thư viện media">
+        <input className="input max-w-xs" placeholder="Tìm…" value={q} onChange={(e) => setQ(e.target.value)} />
+        <input ref={input} type="file" multiple hidden onChange={(e) => e.target.files && uploadAll(e.target.files)} />
+        <button className="btn btn-primary" onClick={() => input.current?.click()} disabled={up.isPending}>{up.isPending ? "Đang tải…" : "Tải lên"}</button>
+      </PageHead>
+      <div onDragOver={(e) => { e.preventDefault(); setDrag(true); }} onDragLeave={() => setDrag(false)}
+        onDrop={(e) => { e.preventDefault(); setDrag(false); uploadAll(e.dataTransfer.files); }}
+        className={`rounded-[var(--radius)] border-2 border-dashed p-4 min-h-60 ${drag ? "border-accent bg-paper" : "border-muted/50"}`}>
+        {isLoading && <p className="text-muted">Đang tải…</p>}
+        {!isLoading && !data?.items.length && <p className="text-center text-muted font-bold py-16">Kéo thả ảnh vào đây để tải lên R2.</p>}
+        <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 gap-4">
+          {data?.items.map((m) => (
+            <figure key={m.id} className="card p-2 grid gap-1">
+              {m.mime.startsWith("image/") ? <img src={m.url} alt={m.alt ?? ""} className="aspect-square object-cover rounded-lg" loading="lazy" /> : <div className="aspect-square grid place-items-center bg-bg rounded-lg font-bold">{m.mime.split("/")[1]}</div>}
+              <figcaption className="text-xs truncate font-semibold" title={m.filename}>{m.filename}</figcaption>
+              <div className="flex gap-1">
+                <button className="btn btn-sm btn-ghost !px-2" onClick={() => { navigator.clipboard.writeText(location.origin + m.url); dispatch(actions.toast("info", "Đã chép link")); }}>Link</button>
+                <button className="btn btn-sm btn-ghost !px-2" onClick={() => { navigator.clipboard.writeText(`![${m.alt ?? ""}](${m.url})`); dispatch(actions.toast("info", "Đã chép Markdown")); }}>MD</button>
+                <button className="btn btn-sm btn-ghost !px-2 text-red-600 ml-auto" onClick={() => confirm("Xoá tệp này khỏi R2?") && del.mutate(m.id)}>✕</button>
+              </div>
+            </figure>
+          ))}
+        </div>
+      </div>
+    </>
+  );
+}
