@@ -136,7 +136,7 @@ export function Select({ options: raw, name, value, defaultValue = "", onChange,
           </li>
         );
       })}
-      {!shown.length && <li className="px-3 py-6 text-center text-sm text-muted">Không có kết quả cho “{q}”</li>}
+      {!shown.length && <li className="px-3 py-4 sm:py-6 text-center text-sm text-muted">Không có kết quả cho “{q}”</li>}
     </ul>
   );
 

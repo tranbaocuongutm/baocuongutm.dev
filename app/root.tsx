@@ -64,12 +64,12 @@ export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
     details = error.status === 404 ? "Không tìm thấy trang này." : typeof error.data === "string" ? error.data : error.statusText || details;
   } else if (import.meta.env.DEV && error instanceof Error) details = error.message;
   return (
-    <main className="grid min-h-dvh place-items-center px-6 text-center">
+    <main className="grid min-h-dvh place-items-center px-4 sm:px-6 text-center">
       <div>
         <p className="eyebrow">{title === "404" ? "Lỗi 404" : "Lỗi"}</p>
         <h1 className="mt-2 text-6xl font-semibold tracking-tight">{title}</h1>
-        <p className="mt-4 text-muted">{details}</p>
-        <a href="/" className="btn btn-primary mt-8"><ArrowLeft size={16} aria-hidden /> Về trang chủ</a>
+        <p className="mt-3 sm:mt-4 text-muted">{details}</p>
+        <a href="/" className="btn btn-primary mt-5 sm:mt-8"><ArrowLeft size={16} aria-hidden /> Về trang chủ</a>
       </div>
     </main>
   );

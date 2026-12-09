@@ -67,7 +67,7 @@ function Pipeline({ deals, canWrite }: { deals: { id: string; title: string; val
   const pending = f.formData ? { id: String(f.formData.get("id")), stage: String(f.formData.get("stage")) } : null;
   const list = deals.map((d) => (pending && d.id === pending.id ? { ...d, stage: pending.stage } : d));
   return (
-    <div className="grid gap-4 grid-cols-1 md:grid-cols-5 overflow-x-auto">
+    <div className="grid gap-3 sm:gap-4 grid-cols-1 md:grid-cols-5 overflow-x-auto">
       {DEAL_STAGES.map((s) => {
         const col = list.filter((d) => d.stage === s);
         return (
@@ -110,7 +110,7 @@ export default function Crm() {
         {canWrite && <button className="btn btn-primary" onClick={() => setAdding(!adding)}><Icon name="plus" size={16} /> Khách mới</button>}
       </PageHead>
       {adding && (
-        <Form method="post" className="card p-4 grid gap-3 sm:grid-cols-3 mb-5">
+        <Form method="post" className="card p-3 sm:p-4 grid gap-3 sm:grid-cols-3 mb-3.5 sm:mb-5">
           <input type="hidden" name="intent" value="create" />
           <label className="field">Tên *<input className="input" name="name" required /></label>
           <label className="field">Email<input className="input" name="email" type="email" /></label>
@@ -122,7 +122,7 @@ export default function Crm() {
       )}
       {view === "pipeline" ? <Pipeline deals={deals} canWrite={canWrite} /> : (
         <>
-          <Form className="flex flex-wrap gap-2 mb-4">
+          <Form className="flex flex-wrap gap-2 mb-3 sm:mb-4">
             <input type="hidden" name="view" value="contacts" />
             <input className="input basis-full sm:basis-auto sm:max-w-xs" type="search" enterKeyHint="search" name="q" placeholder="Tên, email, SĐT, công ty…" defaultValue={sp.get("q") ?? ""} />
             <Select label="Giai đoạn" name="stage" defaultValue={sp.get("stage") ?? ""} wrapClassName="flex-1 sm:w-44 sm:flex-none" options={[{ value: "", label: "Mọi giai đoạn" }, ...STAGES]} />
@@ -143,7 +143,7 @@ export default function Crm() {
                     <td data-label="Cập nhật" className="text-sm text-muted">{fmtDate(c.updated_at)}</td>
                   </tr>
                 ))}
-                {!contacts.length && <tr><td colSpan={7} className="text-center text-muted font-bold py-10">Chưa có khách nào. Form liên hệ trên trang chủ sẽ tự tạo lead ở đây.</td></tr>}
+                {!contacts.length && <tr><td colSpan={7} className="text-center text-muted font-bold py-6 sm:py-10">Chưa có khách nào. Form liên hệ trên trang chủ sẽ tự tạo lead ở đây.</td></tr>}
               </tbody>
             </table>
           </div>

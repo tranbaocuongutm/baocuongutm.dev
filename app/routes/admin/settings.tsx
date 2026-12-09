@@ -75,7 +75,7 @@ export default function Settings() {
   return (
     <>
       <PageHead title="Cài đặt" />
-      <Form method="post" className="card p-4 grid gap-3 sm:grid-cols-2 mb-8">
+      <Form method="post" className="card p-3 sm:p-4 grid gap-3 sm:grid-cols-2 mb-5 sm:mb-8">
         <input type="hidden" name="intent" value="site" />
         <h2 className="font-semibold text-lg sm:col-span-2">Hồ sơ trang</h2>
         <label className="field">Tên<input className="input" name="name" defaultValue={site.name} /></label>
@@ -90,11 +90,11 @@ export default function Settings() {
         <button className="btn btn-primary justify-self-start">Lưu hồ sơ</button>
       </Form>
 
-      <section className="card p-4 mb-8">
+      <section className="card p-3 sm:p-4 mb-5 sm:mb-8">
         <h2 className="font-semibold text-lg">API token cho AI agent & tích hợp</h2>
         <p className="text-sm text-muted mb-3">Dùng header <code>Authorization: Bearer bc_…</code> với <code>/api/v1</code>. Chỉ lưu bản băm; token chỉ hiện một lần.</p>
         {a?.token && <div className="card !border-accent p-3 mb-3 font-mono text-sm break-all select-all">{a.token}</div>}
-        <Form method="post" className="flex flex-wrap gap-3 items-end mb-4">
+        <Form method="post" className="flex flex-wrap gap-3 items-end mb-3 sm:mb-4">
           <input type="hidden" name="intent" value="token" />
           <label className="field">Tên<input className="input" name="name" placeholder="vd: Claude agent" /></label>
           <label className="field">Hết hạn sau (ngày, trống = không)<input className="input !w-28" name="days" inputMode="numeric" /></label>
@@ -110,7 +110,7 @@ export default function Settings() {
         </table>
       </section>
 
-      <section className="card p-4">
+      <section className="card p-3 sm:p-4">
         <h2 className="font-semibold text-lg mb-2">Chuyên mục blog</h2>
         <ul className="flex flex-wrap gap-2 mb-3">{cats.map((c) => <li key={c.id} className="badge">{c.name.vi} / {c.name.en}</li>)}</ul>
         <Form method="post" className="flex gap-2"><input type="hidden" name="intent" value="category" /><input className="input" name="vi" placeholder="Tên (vi)" /><input className="input" name="en" placeholder="Name (en)" /><button className="btn">Thêm</button></Form>

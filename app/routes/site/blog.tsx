@@ -29,24 +29,24 @@ export default function Blog() {
   const { lang, posts, page, hasNext } = useLoaderData<typeof loader>();
   const fmt = new Intl.DateTimeFormat(lang === "vi" ? "vi-VN" : "en-US", { dateStyle: "long", timeZone: "Asia/Ho_Chi_Minh" });
   return (
-    <div className="mx-auto max-w-[1100px] px-4 py-8 sm:px-6 sm:py-20">
+    <div className="mx-auto max-w-[1100px] px-4 py-5 sm:px-6 sm:py-20">
       <header className="mb-6 max-w-2xl sm:mb-12">
         <p className="eyebrow">Blog</p>
         <h1 className="mt-1 text-3xl font-semibold tracking-tight sm:mt-2 sm:text-5xl">{t(lang, "blog.title")}</h1>
       </header>
       {posts.length === 0 && (
-        <div className="card grid place-items-center gap-4 p-12 text-center">
+        <div className="card grid place-items-center gap-3 sm:gap-4 p-7 sm:p-12 text-center">
           <Illustration preset="workspace" className="w-64" />
           <p className="text-muted">{t(lang, "blog.empty")}</p>
         </div>
       )}
-      <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="grid gap-4 sm:gap-6 sm:grid-cols-2 lg:grid-cols-3">
         {posts.map((p, i) => (
           <Link key={p.post_id} to={localePath(lang, `/blog/${p.slug}`)}
             className={`card card-hover group flex flex-col overflow-hidden ${i === 0 && page === 1 ? "sm:col-span-2 lg:col-span-3 lg:flex-row" : ""}`}>
             {p.cover ? <img src={p.cover} alt="" loading="lazy" className={`aspect-[16/9] w-full object-cover ${i === 0 && page === 1 ? "lg:aspect-auto lg:w-3/5" : ""}`} />
               : <div className={`aspect-[16/9] w-full bg-linear-to-br from-accent/15 to-accent2/15 ${i === 0 && page === 1 ? "lg:aspect-auto lg:w-3/5" : ""}`} />}
-            <div className="flex flex-1 flex-col p-6">
+            <div className="flex flex-1 flex-col p-4 sm:p-6">
               <div className="flex items-center gap-2 text-xs text-muted">
                 <time>{fmt.format(p.published_at * 1000)}</time>{p.category && <span className="badge">{p.category}</span>}
               </div>
@@ -56,7 +56,7 @@ export default function Blog() {
           </Link>
         ))}
       </div>
-      <nav className="mt-12 flex justify-between">
+      <nav className="mt-7 sm:mt-12 flex justify-between">
         {page > 1 ? <Link className="btn btn-outline" to={`?page=${page - 1}`}><ArrowLeft size={16} aria-hidden />{page - 1}</Link> : <span />}
         {hasNext && <Link className="btn btn-outline" to={`?page=${page + 1}`}>{page + 1}<ArrowRight size={16} aria-hidden /></Link>}
       </nav>

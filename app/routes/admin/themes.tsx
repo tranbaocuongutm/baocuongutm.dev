@@ -59,10 +59,10 @@ function Preview({ t, mode }: { t: ThemeTokens; mode: "light" | "dark" }) {
   } as React.CSSProperties;
   return (
     <RoughProvider value={t.rough}>
-      <div style={style} className="rounded-2xl border border-line bg-bg p-4 font-sans text-ink">
+      <div style={style} className="rounded-2xl border border-line bg-bg p-3 sm:p-4 font-sans text-ink">
         <div className="flex items-center justify-between text-xs text-muted"><span>{mode === "light" ? "Sáng" : "Tối"}</span><span className="flex gap-1"><i className="size-2 rounded-full bg-accent" /><i className="size-2 rounded-full bg-accent2" /></span></div>
         <div className="mt-3 grid grid-cols-[1fr_120px] items-center gap-3">
-          <div className="border border-line bg-paper p-4" style={{ borderRadius: t.radius }}>
+          <div className="border border-line bg-paper p-3 sm:p-4" style={{ borderRadius: t.radius }}>
             <div className="text-lg font-semibold tracking-tight">Xin chào 👋</div>
             <p className="text-sm text-muted">Chữ phụ trên thẻ</p>
             <div className="mt-3 flex gap-2">
@@ -83,10 +83,10 @@ function ThemeCard({ t }: { t: { id: string; name: string; is_active: number; to
   const setColor = (mode: "light" | "dark", k: string, v: string) => setTk({ ...tk, [mode]: { ...tk[mode], [k]: v } });
   const setRough = (k: string, v: number | string) => setTk({ ...tk, rough: { ...tk.rough, [k]: v } });
   return (
-    <Form method="post" className="card grid gap-6 p-5 lg:grid-cols-[1fr_1fr]">
+    <Form method="post" className="card grid gap-4 sm:gap-6 p-3.5 sm:p-5 lg:grid-cols-[1fr_1fr]">
       <input type="hidden" name="id" value={t.id} />
       <input type="hidden" name="tokens" value={JSON.stringify(tk)} />
-      <div className="grid content-start gap-5">
+      <div className="grid content-start gap-3.5 sm:gap-5">
         <div className="flex items-center gap-2">
           <input className="input !font-semibold" name="name" defaultValue={t.name} aria-label="Tên theme" />
           {t.is_active ? <span className="badge shrink-0 !text-success">Đang dùng</span> : null}
@@ -104,7 +104,7 @@ function ThemeCard({ t }: { t: { id: string; name: string; is_active: number; to
             </div>
           </div>
         ))}
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid gap-3 sm:gap-4 sm:grid-cols-2">
           <label className="field">Phông chữ
             <Select label="Phông chữ" value={tk.font} onChange={(v) => setTk({ ...tk, font: v })} options={FONTS} />
           </label>
@@ -112,9 +112,9 @@ function ThemeCard({ t }: { t: { id: string; name: string; is_active: number; to
             <input type="range" min={0} max={32} value={tk.radius} onChange={(e) => setTk({ ...tk, radius: Number(e.target.value) })} className="accent-accent" />
           </label>
         </div>
-        <div className="rounded-xl bg-fill/60 p-4">
+        <div className="rounded-xl bg-fill/60 p-3 sm:p-4">
           <div className="mb-3 text-[13px] font-semibold">Nét vẽ minh hoạ (rough.js)</div>
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid gap-3 sm:gap-4 sm:grid-cols-2">
             <label className="field">Độ run tay: {tk.rough.roughness}<input type="range" min={0} max={4} step={0.1} value={tk.rough.roughness} onChange={(e) => setRough("roughness", Number(e.target.value))} className="accent-accent" /></label>
             <label className="field">Độ cong: {tk.rough.bowing}<input type="range" min={0} max={6} step={0.1} value={tk.rough.bowing} onChange={(e) => setRough("bowing", Number(e.target.value))} className="accent-accent" /></label>
             <label className="field">Độ dày nét: {tk.rough.strokeWidth}<input type="range" min={0.5} max={5} step={0.1} value={tk.rough.strokeWidth} onChange={(e) => setRough("strokeWidth", Number(e.target.value))} className="accent-accent" /></label>
@@ -141,8 +141,8 @@ export default function Themes() {
   return (
     <>
       <PageHead title="Giao diện" />
-      <p className="-mt-3 mb-5 text-muted">Màu, phông và bo góc của trang công khai; thông số nét vẽ cho các hình minh hoạ rough.js. Theme được chèn phía máy chủ nên không nháy màu.</p>
-      <div className="grid gap-5">{themes.map((t) => <ThemeCard key={t.id + t.is_active} t={t} />)}</div>
+      <p className="-mt-3 mb-3.5 sm:mb-5 text-muted">Màu, phông và bo góc của trang công khai; thông số nét vẽ cho các hình minh hoạ rough.js. Theme được chèn phía máy chủ nên không nháy màu.</p>
+      <div className="grid gap-3.5 sm:gap-5">{themes.map((t) => <ThemeCard key={t.id + t.is_active} t={t} />)}</div>
     </>
   );
 }

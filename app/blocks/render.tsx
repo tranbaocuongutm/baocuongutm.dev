@@ -101,7 +101,7 @@ function Cards({ b, lang }: P) {
   const srcs = (b.$?.srcs as (string | null)[]) ?? [];
   const cols = { "2": "sm:grid-cols-2", "3": "sm:grid-cols-2 lg:grid-cols-3", "4": "sm:grid-cols-2 lg:grid-cols-4" }[String(b.data.columns)] ?? "sm:grid-cols-3";
   return (
-    <div className={`grid gap-5 ${cols}`}>
+    <div className={`grid gap-3.5 sm:gap-5 ${cols}`}>
       {items.map((it, i) => {
         const card = (
           <div className={`card h-full overflow-hidden ${it.url ? "card-hover" : ""}`}>
@@ -123,8 +123,8 @@ function Faq({ b, lang }: P) {
   return (
     <div className="card divide-y divide-line">
       {items.map((it, i) => (
-        <details key={i} className="group px-6 py-5">
-          <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-[17px] font-medium [&::-webkit-details-marker]:hidden">
+        <details key={i} className="group px-4 sm:px-6 py-3.5 sm:py-5">
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-3 sm:gap-4 text-[17px] font-medium [&::-webkit-details-marker]:hidden">
             {pick(it.q, lang)}
             <span className="grid size-7 shrink-0 place-items-center rounded-full bg-fill text-muted transition group-open:rotate-45"><Plus size={16} aria-hidden /></span>
           </summary>
@@ -138,11 +138,11 @@ function Faq({ b, lang }: P) {
 function ChildPages({ b, lang }: P) {
   const pages = (b.$?.pages as { path: string; title: string; desc: string }[]) ?? [];
   if (!pages.length) return null;
-  if (b.data.style === "list") return <ul className="card divide-y divide-line">{pages.map((p) => <li key={p.path}><Link className="flex items-center justify-between gap-4 px-6 py-4 hover:bg-fill/50" to={localePath(lang, p.path)}><span><span className="font-medium">{p.title}</span>{p.desc && <span className="block text-sm text-muted">{p.desc}</span>}</span><ChevronRight size={18} className="shrink-0 text-muted" aria-hidden /></Link></li>)}</ul>;
+  if (b.data.style === "list") return <ul className="card divide-y divide-line">{pages.map((p) => <li key={p.path}><Link className="flex items-center justify-between gap-3 sm:gap-4 px-4 sm:px-6 py-3 sm:py-4 hover:bg-fill/50" to={localePath(lang, p.path)}><span><span className="font-medium">{p.title}</span>{p.desc && <span className="block text-sm text-muted">{p.desc}</span>}</span><ChevronRight size={18} className="shrink-0 text-muted" aria-hidden /></Link></li>)}</ul>;
   return (
-    <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+    <div className="grid gap-3.5 sm:gap-5 sm:grid-cols-2 lg:grid-cols-3">
       {pages.map((p) => (
-        <Link key={p.path} to={localePath(lang, p.path)} className="card card-hover block p-6">
+        <Link key={p.path} to={localePath(lang, p.path)} className="card card-hover block p-4 sm:p-6">
           <h3 className="text-lg font-semibold tracking-tight">{p.title} <ArrowRight size={18} className="inline text-accent" aria-hidden /></h3>
           {p.desc && <p className="mt-2 text-muted">{p.desc}</p>}
         </Link>
@@ -162,7 +162,7 @@ function PosterBlock({ b, lang }: P) {
     <PosterRail posters={c.posters} lang={lang} label={pick(c.collection.title, lang)}
       labels={{ prev: t(lang, "poster.prev"), next: t(lang, "poster.next"), swipe: t(lang, "home.swipe") }}>
       {b.data.showTitle !== false && (
-        <h2 className="eyebrow px-6">
+        <h2 className="eyebrow px-4 sm:px-6">
           {t(lang, "home.doing")}: {pick(c.collection.title, lang)}
           {c.collection.link_url && <> · <a className="text-accent hover:underline" href={c.collection.link_url} target="_blank" rel="noopener">{pick(c.collection.link_label, lang) || t(lang, "home.try")}</a></>}
         </h2>
@@ -178,15 +178,15 @@ function LatestPosts({ b, lang }: P) {
   const title = L(b.data.title, lang);
   return (
     <section>
-      <div className="mb-6 flex items-end justify-between gap-4">
+      <div className="mb-4 sm:mb-6 flex items-end justify-between gap-3 sm:gap-4">
         {title ? <h2 className="text-2xl font-semibold tracking-tight">{title}</h2> : <span />}
         <Link className="text-sm font-medium text-accent hover:underline" to={localePath(lang, "/blog")}>{t(lang, "home.allPosts")} <ArrowRight size={15} className="inline" aria-hidden /></Link>
       </div>
-      <div className={`grid gap-5 ${b.data.layout === "list" ? "" : "sm:grid-cols-2"}`}>
+      <div className={`grid gap-3.5 sm:gap-5 ${b.data.layout === "list" ? "" : "sm:grid-cols-2"}`}>
         {posts.map((p) => (
           <Link key={p.id} to={localePath(lang, `/blog/${p.slug}`)} className="card card-hover group block overflow-hidden">
             {p.cover && b.data.layout !== "list" && <img src={p.cover} alt="" className="aspect-[16/9] w-full object-cover" loading="lazy" />}
-            <div className="p-6">
+            <div className="p-4 sm:p-6">
               <time className="text-xs text-muted">{fmt.format(p.published_at * 1000)}</time>
               <h3 className="mt-1 text-lg font-semibold leading-snug tracking-tight group-hover:text-accent">{p.title}</h3>
               {p.excerpt && <p className="mt-2 line-clamp-2 text-muted">{p.excerpt}</p>}
@@ -226,7 +226,7 @@ function Gallery({ b, lang }: P) {
         ))}
       </div>
       {open !== null && srcs[open] && (
-        <div className="fixed inset-0 z-50 grid place-items-center bg-black/85 p-4 backdrop-blur-sm" onClick={() => setOpen(null)} role="dialog">
+        <div className="fixed inset-0 z-50 grid place-items-center bg-black/85 p-3 sm:p-4 backdrop-blur-sm" onClick={() => setOpen(null)} role="dialog">
           <figure className="max-w-5xl">
             <img src={srcs[open]!} alt="" className="max-h-[85dvh] mx-auto rounded-xl" />
             <figcaption className="mt-3 text-center text-white/90">{pick(items[open].caption, lang)}</figcaption>
@@ -244,11 +244,11 @@ function IllustrationBlock({ b, lang }: P) {
   const art = <Illustration preset={String(d.preset ?? "workspace")} className={`mx-auto w-full ${size}`} label={title || undefined} />;
   if (d.side === "none" || (!title && !body)) return art;
   return (
-    <div className={`grid items-center gap-10 md:grid-cols-2 ${d.side === "left" ? "md:[&>*:first-child]:order-2" : ""}`}>
+    <div className={`grid items-center gap-6 sm:gap-10 md:grid-cols-2 ${d.side === "left" ? "md:[&>*:first-child]:order-2" : ""}`}>
       {art}
       <div>
         {title && <h2 className="text-3xl font-semibold tracking-tight text-balance">{title}</h2>}
-        {body && <div className="prose-cms mt-4 text-muted" dangerouslySetInnerHTML={{ __html: String(b.$?.html ?? "") }} />}
+        {body && <div className="prose-cms mt-3 sm:mt-4 text-muted" dangerouslySetInnerHTML={{ __html: String(b.$?.html ?? "") }} />}
       </div>
     </div>
   );
@@ -263,7 +263,7 @@ const RENDER: Record<string, (p: P) => ReactNode> = {
 };
 
 const WIDTH: Record<string, string> = { narrow: "max-w-[720px]", normal: "max-w-[1100px]", full: "max-w-none" };
-const SPACE: Record<string, string> = { none: "", sm: "mt-4 sm:mt-6", md: "mt-10 sm:mt-16", lg: "mt-14 sm:mt-28" };
+const SPACE: Record<string, string> = { none: "", sm: "mt-3 sm:mt-6", md: "mt-7 sm:mt-16", lg: "mt-10 sm:mt-28" };
 const BG: Record<string, string> = {
   none: "", paper: "bg-paper border-y border-line", subtle: "bg-fill/60",
   accent: "bg-accent text-white [--ink:#fff] [--muted:rgb(255_255_255/.8)] [--line:rgb(255_255_255/.2)] [--paper:rgb(255_255_255/.1)] [--fill:rgb(255_255_255/.12)]",
@@ -278,7 +278,7 @@ export function BlockView({ b, lang }: P) {
   const fullBleed = b.type === "poster_rail";
   return (
     <section id={d._anchor ? String(d._anchor).replace(/^#/, "") : undefined} data-block={b.type}
-      className={`scroll-mt-24 ${SPACE[String(d._space ?? "md")] ?? "mt-16"} ${bg !== "none" ? `py-10 sm:py-20 ${BG[bg] ?? ""}` : ""}`}>
+      className={`scroll-mt-24 ${SPACE[String(d._space ?? "md")] ?? "mt-16"} ${bg !== "none" ? `py-7 sm:py-20 ${BG[bg] ?? ""}` : ""}`}>
       <div className={`mx-auto w-full ${WIDTH[String(d._width ?? "normal")] ?? WIDTH.normal} ${fullBleed ? "" : "px-5 sm:px-6"}`}>
         <R b={b} lang={lang} />
       </div>
@@ -287,5 +287,5 @@ export function BlockView({ b, lang }: P) {
 }
 
 export function PageBlocks({ blocks, lang }: { blocks: ResolvedBlock[]; lang: Lang }) {
-  return <div className="pb-20">{blocks.map((b) => <BlockView key={b.id} b={b} lang={lang} />)}</div>;
+  return <div className="pb-12 sm:pb-20">{blocks.map((b) => <BlockView key={b.id} b={b} lang={lang} />)}</div>;
 }

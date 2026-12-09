@@ -193,8 +193,8 @@ function Palette({ enabled, library, onClose }: { enabled: string[]; library: Li
   return (
     <div className="fixed inset-0 z-50 bg-black/30 flex items-end justify-center sm:items-center sm:p-4" onClick={onClose}>
       <div className="card w-full max-w-2xl max-h-[85dvh] overflow-hidden flex flex-col !shadow-2xl max-sm:!rounded-b-none max-sm:animate-[sheet_.28s_cubic-bezier(.2,.8,.2,1)]" style={{ paddingBottom: "env(safe-area-inset-bottom)" }} onClick={(e) => e.stopPropagation()}>
-        <div className="p-4 border-b border-line"><input autoFocus className="input" placeholder="Tìm khối…" value={q} onChange={(e) => setQ(e.target.value)} /></div>
-        <div className="overflow-y-auto p-4 grid gap-5">
+        <div className="p-3 sm:p-4 border-b border-line"><input autoFocus className="input" placeholder="Tìm khối…" value={q} onChange={(e) => setQ(e.target.value)} /></div>
+        <div className="overflow-y-auto p-3 sm:p-4 grid gap-3.5 sm:gap-5">
           {groups.map((g) => g.items.filter((b) => match(b.name + b.description)).length > 0 && (
             <div key={g.name}>
               <div className="text-xs font-semibold text-muted mb-2">{g.name}</div>
@@ -266,12 +266,12 @@ function BlockForm({ library, collections }: { library: Lib[]; collections: { va
   const idx = doc.blocks.findIndex((b) => b.id === selectedId);
   const b = doc.blocks[idx];
   useEffect(() => { if (lf.data?.message) dispatch(actions.toast("ok", lf.data.message)); if (lf.data?.error) dispatch(actions.toast("error", lf.data.error)); }, [lf.data, dispatch]);
-  if (!b) return <div className="text-center text-muted py-20">Chọn một khối bên trái để sửa, hoặc thêm khối mới.</div>;
+  if (!b) return <div className="text-center text-muted py-12 sm:py-20">Chọn một khối bên trái để sửa, hoặc thêm khối mới.</div>;
   const lib = b.type === "library" ? library.find((l) => l.id === (b as { ref: string }).ref) : null;
   const def = BLOCK_MAP[lib?.type ?? b.type];
   const set = (key: string, value: unknown) => dispatch(pe.updateBlock({ id: b.id, key, value }));
   return (
-    <div className="grid gap-5">
+    <div className="grid gap-3.5 sm:gap-5">
       <div className="flex items-center gap-2">
         <span className="w-9 h-9 rounded-lg grid place-items-center bg-fill text-accent"><Icon name={lib ? "library" : def?.icon ?? "pages"} /></span>
         <div className="flex-1"><div className="font-semibold">{lib ? lib.name : def?.name}</div><div className="text-xs text-muted max-sm:hidden">{def?.description}</div></div>
@@ -281,7 +281,7 @@ function BlockForm({ library, collections }: { library: Lib[]; collections: { va
         <button className="icon-btn hover:!text-danger" title="Xoá khối" onClick={() => dispatch(pe.removeBlock(b.id))}><Icon name="trash" size={16} /></button>
       </div>
       {lib ? (
-        <div className="rounded-xl bg-fill p-4 text-sm grid gap-2">
+        <div className="rounded-xl bg-fill p-3 sm:p-4 text-sm grid gap-2">
           <p>Khối dùng chung từ thư viện (phiên bản {lib.version}). Nội dung sửa ở thư viện sẽ cập nhật trên mọi trang dùng nó.</p>
           <div className="flex gap-2">
             <Link className="btn btn-sm" to={`/admin/library/${lib.id}`}>Sửa trong thư viện</Link>
@@ -289,11 +289,11 @@ function BlockForm({ library, collections }: { library: Lib[]; collections: { va
           </div>
         </div>
       ) : def ? (
-        <div className="grid gap-4">{def.fields.map((f) => <FieldRow key={f.key} f={f} value={b.data?.[f.key]} onChange={(v) => set(f.key, v)} opts={{ collections }} />)}</div>
+        <div className="grid gap-3 sm:gap-4">{def.fields.map((f) => <FieldRow key={f.key} f={f} value={b.data?.[f.key]} onChange={(v) => set(f.key, v)} opts={{ collections }} />)}</div>
       ) : <p className="text-danger">Loại khối không còn tồn tại (extension đã gỡ?). Hãy xoá khối này.</p>}
       <details className="rounded-xl border border-line">
-        <summary className="px-4 py-3 cursor-pointer text-sm font-semibold">Bố cục khối</summary>
-        <div className="grid gap-4 px-4 pb-4">{COMMON_FIELDS.map((f) => <FieldRow key={f.key} f={f} value={b.data?.[f.key]} onChange={(v) => set(f.key, v)} />)}</div>
+        <summary className="px-3 sm:px-4 py-3 cursor-pointer text-sm font-semibold">Bố cục khối</summary>
+        <div className="grid gap-3 sm:gap-4 px-3 sm:px-4 pb-3 sm:pb-4">{COMMON_FIELDS.map((f) => <FieldRow key={f.key} f={f} value={b.data?.[f.key]} onChange={(v) => set(f.key, v)} />)}</div>
       </details>
       {!lib && def && (
         <button className="btn btn-plain justify-self-start" onClick={() => {
@@ -309,7 +309,7 @@ function PageSettings({ parents, isHome, path }: { parents: LoaderData["parents"
   const dispatch = useAppDispatch();
   const { doc, meta } = useAppSelector((s) => s.pageEditor);
   return (
-    <div className="grid gap-5">
+    <div className="grid gap-3.5 sm:gap-5">
       <div className="grid gap-1.5">
         <div className="text-[13px] font-semibold">Tên trang</div>
         {(["vi", "en"] as const).map((l) => (
@@ -417,7 +417,7 @@ export default function PageEdit() {
   const publishedHere = d.page.status === "published";
 
   return (
-    <div className="-mx-4 -my-5 sm:-mx-6 lg:-mx-10 lg:-my-8 flex flex-col h-[calc(100dvh-3.5rem)] lg:h-dvh">
+    <div className="-mx-3 -my-3 sm:-mx-6 sm:-my-5 lg:-mx-10 lg:-my-8 flex flex-col h-[calc(100dvh-3rem)] lg:h-dvh">
       {/* thanh trên */}
       <header className="glass sticky top-0 z-10 flex items-center gap-1.5 sm:gap-3 px-2 sm:px-5 py-2 sm:py-3 border-b border-line">
         <Link to="/admin/pages" className="icon-btn" title="Tất cả trang"><Icon name="chevron" className="rotate-180" /></Link>
@@ -480,7 +480,7 @@ export default function PageEdit() {
       {ready && (
         <nav className="lg:hidden shrink-0 grid grid-cols-3 border-t border-line bg-paper" style={{ paddingBottom: "env(safe-area-inset-bottom)" }}>
           {([["outline", "tree", `Khối (${st.doc.blocks.length})`], ["edit", "text", "Chỉnh sửa"], ["preview", "eye", "Xem trước"]] as const).map(([k, ic, l]) => (
-            <button key={k} onClick={() => setPane(k)} className={`flex h-14 flex-col items-center justify-center gap-0.5 text-[11px] font-medium ${pane === k ? "text-accent" : "text-muted"}`}>
+            <button key={k} onClick={() => setPane(k)} className={`flex h-12 flex-col items-center justify-center gap-0 text-[10px] font-medium ${pane === k ? "text-accent" : "text-muted"}`}>
               <Icon name={ic} size={20} />{l}
             </button>
           ))}

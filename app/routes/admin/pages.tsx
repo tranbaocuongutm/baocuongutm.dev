@@ -98,7 +98,7 @@ function PageRowView({ p, depth, home, isFirst, isLast }: { p: Row; depth: numbe
   const f = useFetcher();
   const act = (intent: string, extra: Record<string, string> = {}) => f.submit({ intent, id: p.id, ...extra }, { method: "post" });
   return (
-    <div className="group flex items-center gap-3 px-4 py-3 border-t border-line first:border-t-0 hover:bg-fill/50" style={{ paddingLeft: 16 + depth * 28 }}>
+    <div className="group flex items-center gap-3 px-3 sm:px-4 py-3 border-t border-line first:border-t-0 hover:bg-fill/50" style={{ paddingLeft: 16 + depth * 28 }}>
       {depth > 0 && <span className="text-muted">↳</span>}
       <Icon name={p.id === home ? "home" : "pages"} className={p.id === home ? "text-accent" : "text-muted"} />
       <div className="flex-1 min-w-0">
@@ -135,9 +135,9 @@ export default function Pages() {
       <PageHead title="Trang">
         <button className="btn btn-primary" onClick={() => setCreating(!creating)}><Icon name="plus" size={16} /> Trang mới</button>
       </PageHead>
-      <p className="text-muted -mt-3 mb-5">Mọi trang dựng bằng khối giao diện. Trang có biểu tượng <Icon name="home" size={14} className="inline text-accent" /> là trang chủ. Trang con nằm dưới trang cha, đường dẫn tự nối theo cha.</p>
+      <p className="text-muted -mt-3 mb-3.5 sm:mb-5">Mọi trang dựng bằng khối giao diện. Trang có biểu tượng <Icon name="home" size={14} className="inline text-accent" /> là trang chủ. Trang con nằm dưới trang cha, đường dẫn tự nối theo cha.</p>
       {creating && (
-        <Form method="post" className="card p-4 mb-5 flex flex-wrap items-end gap-3">
+        <Form method="post" className="card p-3 sm:p-4 mb-3.5 sm:mb-5 flex flex-wrap items-end gap-3">
           <input type="hidden" name="intent" value="create" />
           <label className="field flex-1 min-w-60">Tên trang<input className="input" name="title" required autoFocus placeholder="Ví dụ: Giới thiệu" /></label>
           <label className="field min-w-60">Trang cha
@@ -149,7 +149,7 @@ export default function Pages() {
       )}
       <div className="card overflow-hidden">
         {tree.map(({ p, depth, first, last }) => <PageRowView key={p.id} p={p} depth={depth} home={home} isFirst={first} isLast={last} />)}
-        {!tree.length && <p className="p-10 text-center text-muted">Chưa có trang nào.</p>}
+        {!tree.length && <p className="p-6 sm:p-10 text-center text-muted">Chưa có trang nào.</p>}
       </div>
     </>
   );

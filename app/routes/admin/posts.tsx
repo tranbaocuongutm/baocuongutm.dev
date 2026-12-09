@@ -39,7 +39,7 @@ export default function Posts() {
       <PageHead title={type === "page" ? "Trang tĩnh" : "Bài viết"}>
         <Link to={`/admin/posts/new?type=${type}`} className="btn btn-primary"><Icon name="plus" size={16} /> Tạo mới</Link>
       </PageHead>
-      <Form className="flex flex-wrap gap-2 mb-4">
+      <Form className="flex flex-wrap gap-2 mb-3 sm:mb-4">
         <input type="hidden" name="type" value={type} />
         <input className="input basis-full sm:basis-auto sm:max-w-xs" type="search" enterKeyHint="search" name="q" placeholder="Tìm theo tiêu đề…" defaultValue={sp.get("q") ?? ""} />
         <Select label="Trạng thái" name="status" defaultValue={sp.get("status") ?? ""} wrapClassName="flex-1 sm:w-44 sm:flex-none" options={[{ value: "", label: "Mọi trạng thái" }, "draft", "review", "scheduled", "published", "archived"]} />
@@ -59,7 +59,7 @@ export default function Posts() {
                 <td data-label="Sửa lúc" className="text-sm text-muted">{fmtDate(p.updated_at)}</td>
               </tr>
             ))}
-            {!posts.length && <tr><td colSpan={6} className="text-center text-muted font-bold py-10">Chưa có gì ở đây.</td></tr>}
+            {!posts.length && <tr><td colSpan={6} className="text-center text-muted font-bold py-6 sm:py-10">Chưa có gì ở đây.</td></tr>}
           </tbody>
         </table>
       </div>

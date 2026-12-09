@@ -116,9 +116,9 @@ export default function ContactPage() {
         <Status s={c.stage} />
         <Link to="/admin/crm" className="btn btn-ghost btn-sm"><Icon name="back" size={15} /> Danh bạ</Link>
       </PageHead>
-      <div className="grid gap-6 xl:grid-cols-[1fr_380px]">
-        <div className="grid gap-6 content-start">
-          <Form method="post" className="card p-4 grid gap-3 sm:grid-cols-2">
+      <div className="grid gap-4 sm:gap-6 xl:grid-cols-[1fr_380px]">
+        <div className="grid gap-4 sm:gap-6 content-start">
+          <Form method="post" className="card p-3 sm:p-4 grid gap-3 sm:grid-cols-2">
             <input type="hidden" name="intent" value="update" />
             <fieldset disabled={!canWrite} className="contents">
               <label className="field">Tên<input className="input" name="name" defaultValue={c.name} /></label>
@@ -138,7 +138,7 @@ export default function ContactPage() {
           </Form>
 
           {emailOn && (
-            <section className="card p-5">
+            <section className="card p-3.5 sm:p-5">
               <div className="mb-3 flex items-center gap-2"><h2 className="text-lg font-semibold">Email</h2><span className="text-sm text-muted">{c.email ?? "chưa có địa chỉ"}</span></div>
               {canWrite && c.email && (
                 <Form method="post" className="grid gap-2" onSubmit={(e) => setTimeout(() => { (e.target as HTMLFormElement).reset(); setReply(""); })}>
@@ -149,7 +149,7 @@ export default function ContactPage() {
                 </Form>
               )}
               {mails.length > 0 && (
-                <ol className="mt-4 grid gap-2">
+                <ol className="mt-3 sm:mt-4 grid gap-2">
                   {mails.map((m) => (
                     <li key={m.id} className={`rounded-xl p-3 text-sm ${m.direction === "in" ? "bg-fill/60" : "ml-8 bg-accent/8 ring-1 ring-accent/15"}`}>
                       <div className="flex gap-2 text-xs text-muted"><span>{m.direction === "in" ? "Khách gửi" : "Đã gửi"}</span>{m.status === "failed" && <span className="text-danger">· lỗi</span>}<span className="ml-auto">{fmtDate(m.created_at)}</span></div>
@@ -188,8 +188,8 @@ export default function ContactPage() {
           </section>
         </div>
 
-        <aside className="grid gap-5 content-start">
-          <div className="card p-4">
+        <aside className="grid gap-3.5 sm:gap-5 content-start">
+          <div className="card p-3 sm:p-4">
             <h3 className="font-semibold mb-2">Deal</h3>
             <ul className="grid gap-2 mb-3">
               {deals.map((d) => <li key={d.id} className="flex gap-2 items-center text-sm"><span className="font-bold flex-1">{d.title}</span><span>{fmtVnd(d.value)}</span><Status s={d.stage} /></li>)}
@@ -204,7 +204,7 @@ export default function ContactPage() {
             )}
           </div>
           {canAi && (
-            <div className="card p-4 grid gap-2">
+            <div className="card p-3 sm:p-4 grid gap-2">
               <h3 className="font-semibold flex items-center gap-1.5"><Icon name="ai" size={16} className="text-accent" /> AI cho khách này</h3>
               {c.ai_summary && <pre className="whitespace-pre-wrap text-sm bg-bg rounded-xl p-3 font-sans">{c.ai_summary}</pre>}
               <div className="flex flex-wrap gap-2">

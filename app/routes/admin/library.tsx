@@ -26,10 +26,10 @@ export default function Library() {
   return (
     <>
       <PageHead title="Thư viện khối" />
-      <p className="text-muted -mt-3 mb-5">Khối dùng chung giữa nhiều trang (chân trang, kêu gọi hành động, bảng giá…). Sửa ở đây — mọi trang dùng khối cập nhật theo, mỗi lần lưu tạo một phiên bản. Tạo khối mới bằng nút “Lưu vào thư viện khối” trong trình dựng trang.</p>
+      <p className="text-muted -mt-3 mb-3.5 sm:mb-5">Khối dùng chung giữa nhiều trang (chân trang, kêu gọi hành động, bảng giá…). Sửa ở đây — mọi trang dùng khối cập nhật theo, mỗi lần lưu tạo một phiên bản. Tạo khối mới bằng nút “Lưu vào thư viện khối” trong trình dựng trang.</p>
       <div className="card overflow-hidden">
         {blocks.map((b) => (
-          <Link key={b.id} to={`/admin/library/${b.id}`} className="flex items-center gap-3 px-4 py-3 border-t border-line first:border-t-0 hover:bg-fill/50">
+          <Link key={b.id} to={`/admin/library/${b.id}`} className="flex items-center gap-3 px-3 sm:px-4 py-3 border-t border-line first:border-t-0 hover:bg-fill/50">
             <span className="w-9 h-9 rounded-lg grid place-items-center bg-fill text-warning"><Icon name={BLOCK_MAP[b.type]?.icon ?? "library"} /></span>
             <span className="flex-1"><span className="font-medium block">{b.name}</span><span className="text-xs text-muted">{BLOCK_MAP[b.type]?.name ?? b.type}</span></span>
             <span className="badge">v{b.version}</span>
@@ -37,7 +37,7 @@ export default function Library() {
             <span className="text-xs text-muted w-28 text-right hidden md:block">{fmtDate(b.updated_at)}</span>
           </Link>
         ))}
-        {!blocks.length && <p className="p-10 text-center text-muted">Chưa có khối nào trong thư viện.</p>}
+        {!blocks.length && <p className="p-6 sm:p-10 text-center text-muted">Chưa có khối nào trong thư viện.</p>}
       </div>
     </>
   );

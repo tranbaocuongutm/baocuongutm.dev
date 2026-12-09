@@ -37,14 +37,14 @@ export default function Login() {
   const a = useActionData<typeof action>();
   const busy = useNavigation().state !== "idle";
   return (
-    <main className="admin min-h-dvh grid place-items-center p-5">
+    <main className="admin min-h-dvh grid place-items-center p-3.5 sm:p-5">
       <div className="w-full max-w-sm">
-        <div className="text-center mb-6">
-          <span className="inline-grid place-items-center w-14 h-14 rounded-2xl text-white text-lg font-bold mb-4" style={{ background: "linear-gradient(135deg,#ff6a3d,#7b5cff)" }}>BC</span>
+        <div className="text-center mb-4 sm:mb-6">
+          <span className="inline-grid place-items-center w-14 h-14 rounded-2xl text-white text-lg font-bold mb-3 sm:mb-4" style={{ background: "linear-gradient(135deg,#ff6a3d,#7b5cff)" }}>BC</span>
           <h1 className="text-2xl font-semibold">Đăng nhập</h1>
           <p className="text-muted">baocuongutm CMS</p>
         </div>
-        <div className="card p-6">
+        <div className="card p-4 sm:p-6">
           <Form method="post" className="grid gap-3">
             <label className="field">Email<input className="input" name="email" type="email" autoComplete="username" required autoFocus /></label>
             <label className="field">Mật khẩu<input className="input" name="password" type="password" autoComplete="current-password" required /></label>

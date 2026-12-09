@@ -8,16 +8,16 @@ export function ContactForm({ lang, title }: { lang: Lang; title?: string }) {
     <div className="card mx-auto max-w-2xl p-5 sm:p-10">
       <h2 className="text-2xl font-semibold tracking-tight sm:text-3xl">{title || t(lang, "contact.title")}</h2>
       {f.data?.ok ? (
-        <div className="mt-6 flex items-center gap-3 rounded-2xl bg-success/10 p-4 font-medium text-success">
+        <div className="mt-4 sm:mt-6 flex items-center gap-3 rounded-2xl bg-success/10 p-3 sm:p-4 font-medium text-success">
           <CircleCheck size={22} aria-hidden />
           {t(lang, "contact.sent")}
         </div>
       ) : (
-        <f.Form method="post" action="/contact" className="mt-6 grid gap-4">
+        <f.Form method="post" action="/contact" className="mt-4 sm:mt-6 grid gap-3 sm:gap-4">
           <input type="hidden" name="lang" value={lang} />
           <input type="text" name="website" tabIndex={-1} autoComplete="off" className="hidden" aria-hidden />
           <label className="field">{t(lang, "contact.name")}<input className="input" name="name" required maxLength={120} autoComplete="name" /></label>
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid gap-3 sm:gap-4 sm:grid-cols-2">
             <label className="field">{t(lang, "contact.email")}<input className="input" type="email" name="email" maxLength={160} autoComplete="email" /></label>
             <label className="field">{t(lang, "contact.phone")}<input className="input" type="tel" name="phone" maxLength={30} autoComplete="tel" /></label>
           </div>

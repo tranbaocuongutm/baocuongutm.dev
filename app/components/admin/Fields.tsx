@@ -61,7 +61,7 @@ function ListInput({ f, value, onChange, opts }: { f: Field; value: Record<strin
             <button type="button" className="icon-btn" title="Xuống" disabled={i === items.length - 1} onClick={() => { const n = [...items]; [n[i + 1], n[i]] = [n[i], n[i + 1]]; onChange(n); setOpen(i + 1); }}><Icon name="down" size={15} /></button>
             <button type="button" className="icon-btn text-danger" title="Xoá" onClick={() => onChange(items.filter((_, j) => j !== i))}><Icon name="trash" size={15} /></button>
           </div>
-          {open === i && <div className="grid gap-4 px-3 pb-3">{f.item?.map((sf) => <FieldRow key={sf.key} f={sf} value={it[sf.key]} onChange={(v) => set(i, sf.key, v)} opts={opts} />)}</div>}
+          {open === i && <div className="grid gap-3 sm:gap-4 px-3 pb-3">{f.item?.map((sf) => <FieldRow key={sf.key} f={sf} value={it[sf.key]} onChange={(v) => set(i, sf.key, v)} opts={opts} />)}</div>}
         </div>
       ))}
       {(!f.maxItems || items.length < f.maxItems) && (

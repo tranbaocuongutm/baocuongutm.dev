@@ -60,7 +60,7 @@ export default function SiteLayout() {
   return (
     <div className="flex min-h-dvh flex-col">
       <header className="glass sticky top-0 z-40 border-b border-line">
-        <div className="mx-auto flex h-14 w-full max-w-[1100px] items-center gap-2 px-4 sm:h-16 sm:px-6">
+        <div className="mx-auto flex h-12 w-full max-w-[1100px] items-center gap-1.5 px-3 sm:h-16 sm:gap-2 sm:px-6">
           <Link to={localePath(lang)} className="mr-auto flex items-center gap-2.5 font-semibold tracking-tight">
             <span className="grid size-8 place-items-center rounded-xl bg-linear-to-br from-accent to-accent2 text-xs font-bold text-white">BC</span>
             <span className="hidden sm:inline">{root?.site.name ?? "baocuongutm"}</span>
@@ -80,16 +80,16 @@ export default function SiteLayout() {
           </div>
         </div>
         {open && (
-          <nav className="grid gap-1 border-t border-line px-5 py-3 md:hidden">
+          <nav className="grid gap-1 border-t border-line px-3.5 sm:px-5 py-3 md:hidden">
             {links.map((l) => <NavLink key={l.to} to={l.to} end={l.end} className={({ isActive }) => `rounded-xl px-3 py-2.5 font-medium ${isActive ? "bg-fill" : ""}`}>{l.label}</NavLink>)}
           </nav>
         )}
       </header>
       <main className="flex-1"><Outlet /></main>
       <footer className="border-t border-line">
-        <div className="mx-auto flex w-full max-w-[1100px] flex-col items-center justify-between gap-3 px-5 py-8 text-sm text-muted sm:flex-row sm:px-6">
+        <div className="mx-auto flex w-full max-w-[1100px] flex-col items-center justify-between gap-3 px-5 py-5 sm:py-8 text-sm text-muted sm:flex-row sm:px-6">
           <span>© {new Date().getFullYear()} {root?.site.name} · {t(lang, "footer.rights")}</span>
-          <span className="flex gap-4">
+          <span className="flex gap-3 sm:gap-4">
             {blogOn && <a href="/rss.xml" className="hover:text-ink">RSS</a>}
             <a href="/llms.txt" className="hover:text-ink">llms.txt</a>
           </span>

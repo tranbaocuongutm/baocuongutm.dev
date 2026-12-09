@@ -77,7 +77,7 @@ export default function Inbox() {
       <PageHead title="Hộp thư">
         <span className="text-sm text-muted">Nhận & gửi qua <b className="font-medium text-ink">{from || "—"}</b></span>
       </PageHead>
-      <div className="mb-4 flex flex-wrap items-center gap-3">
+      <div className="mb-3 sm:mb-4 flex flex-wrap items-center gap-3">
         <div className="seg">
           {([["in", `Thư đến${unread ? ` (${unread})` : ""}`], ["out", `Đã gửi${failed ? ` · ${failed} lỗi` : ""}`], ["spam", "Thư rác"]] as const).map(([k, l]) => (
             <Link key={k} to={`?box=${k}`} className={`rounded-lg px-3 py-1 text-[13px] font-medium ${box === k ? "bg-paper shadow-sm" : "text-ink/80"}`}>{l}</Link>
@@ -85,10 +85,10 @@ export default function Inbox() {
         </div>
         <Form className="w-full sm:ml-auto sm:w-64"><input type="hidden" name="box" value={box} /><input className="input" type="search" enterKeyHint="search" name="q" defaultValue={q} placeholder="Tìm thư…" /></Form>
       </div>
-      <div className="grid gap-4 lg:grid-cols-[380px_1fr]">
+      <div className="grid gap-3 sm:gap-4 lg:grid-cols-[380px_1fr]">
         <div className={`card overflow-y-auto lg:max-h-[70dvh] ${sel ? "max-lg:hidden" : ""}`}>
           {msgs.map((m) => (
-            <Link key={m.id} to={link({ id: m.id })} className={`block border-t border-line px-4 py-3 first:border-t-0 ${sel?.id === m.id ? "bg-accent/10" : "hover:bg-fill/50"}`}>
+            <Link key={m.id} to={link({ id: m.id })} className={`block border-t border-line px-3 sm:px-4 py-3 first:border-t-0 ${sel?.id === m.id ? "bg-accent/10" : "hover:bg-fill/50"}`}>
               <div className="flex items-center gap-2">
                 {m.direction === "in" && !m.is_read && <span className="size-2 shrink-0 rounded-full bg-accent" />}
                 <span className={`flex-1 truncate text-sm ${m.is_read ? "" : "font-semibold"}`}>{m.direction === "in" ? (m.contact ?? m.from_addr) : <><Icon name="send" size={13} className="inline -mt-0.5 mr-1 text-muted" />{m.to_addr}</>}</span>
@@ -98,12 +98,12 @@ export default function Inbox() {
               <div className="truncate text-xs text-muted">{m.status === "failed" ? <span className="text-danger">Gửi lỗi: {m.error}</span> : m.text_body.slice(0, 120)}</div>
             </Link>
           ))}
-          {!msgs.length && <div className="grid place-items-center gap-2 p-12 text-center text-muted"><Icon name="mail" size={28} />Chưa có thư.</div>}
+          {!msgs.length && <div className="grid place-items-center gap-2 p-7 sm:p-12 text-center text-muted"><Icon name="mail" size={28} />Chưa có thư.</div>}
         </div>
         <div className={`card p-4 sm:p-6 lg:min-h-[50dvh] ${sel ? "" : "max-lg:hidden"}`}>
           {sel && <Link to={link({ id: null })} className="mb-3 inline-flex items-center gap-1 text-sm font-medium text-accent lg:hidden"><Icon name="chevronLeft" size={16} /> Hộp thư</Link>}
-          {!sel ? <p className="py-20 text-center text-muted">Chọn một thư để đọc.</p> : (
-            <article className="grid gap-4">
+          {!sel ? <p className="py-12 sm:py-20 text-center text-muted">Chọn một thư để đọc.</p> : (
+            <article className="grid gap-3 sm:gap-4">
               <header>
                 <h2 className="text-xl font-semibold tracking-tight">{sel.subject}</h2>
                 <div className="mt-1 text-sm text-muted">
@@ -111,7 +111,7 @@ export default function Inbox() {
                   {sel.contact_id && <> · <Link className="text-accent hover:underline" to={`/admin/crm/${sel.contact_id}`}>Hồ sơ khách: {sel.contact}</Link></>}
                 </div>
               </header>
-              <pre className="whitespace-pre-wrap rounded-xl bg-fill/50 p-4 font-sans text-[15px] leading-relaxed">{sel.text_body || "(trống)"}</pre>
+              <pre className="whitespace-pre-wrap rounded-xl bg-fill/50 p-3 sm:p-4 font-sans text-[15px] leading-relaxed">{sel.text_body || "(trống)"}</pre>
               {canWrite && (
                 <div className="flex flex-wrap gap-2">
                   {sel.direction === "in" && <Form method="post"><input type="hidden" name="id" value={sel.id} /><button className="btn btn-sm" name="intent" value={sel.status === "spam" ? "not-spam" : "spam"}>{sel.status === "spam" ? "Không phải thư rác" : "Đánh dấu rác"}</button></Form>}
@@ -119,7 +119,7 @@ export default function Inbox() {
                 </div>
               )}
               {canWrite && sel.direction === "in" && sel.status !== "spam" && (
-                <Form method="post" className="grid gap-2 border-t border-line pt-4" onSubmit={(e) => setTimeout(() => (e.target as HTMLFormElement).reset())}>
+                <Form method="post" className="grid gap-2 border-t border-line pt-3 sm:pt-4" onSubmit={(e) => setTimeout(() => (e.target as HTMLFormElement).reset())}>
                   <input type="hidden" name="id" value={sel.id} />
                   <label className="field">Trả lời {sel.from_addr}<textarea className="input" name="text" rows={6} required placeholder="Nội dung trả lời…" /></label>
                   <button className="btn btn-primary justify-self-start" name="intent" value="reply"><Icon name="mail" size={16} /> Gửi trả lời</button>

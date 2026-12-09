@@ -34,7 +34,7 @@ export function AiPanel({ ctx, onApply }: { ctx: Ctx; onApply: (a: Apply) => voi
   ];
   const seo = out?.task === "seo" ? (out.data as { title?: string; description?: string } | null) : null;
   return (
-    <div className="card p-4 grid gap-3">
+    <div className="card p-3 sm:p-4 grid gap-3">
       <h3 className="font-semibold flex items-center gap-1.5"><Icon name="ai" size={16} className="text-accent" /> Trợ lý AI <span className="text-xs text-muted font-bold">Workers AI</span></h3>
       <textarea className="input !min-h-16 text-sm" placeholder="Chủ đề / ghi chú cho AI…" value={topic} onChange={(e) => setTopic(e.target.value)} />
       <div className="flex flex-wrap gap-1.5">

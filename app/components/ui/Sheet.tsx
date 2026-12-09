@@ -30,7 +30,7 @@ export function Sheet({ open, onClose, title, children, footer, initialFocus, ta
         className={`relative flex ${tall ? "h-[75dvh]" : ""} max-h-[88dvh] w-full max-w-lg flex-col rounded-t-[22px] bg-paper text-ink shadow-2xl outline-none animate-[sheet_.28s_cubic-bezier(.2,.8,.2,1)]`}
         style={{ transform: dy ? `translateY(${dy}px)` : undefined, transition: start.current === null ? "transform .2s" : "none" }}>
         {/* tay nắm: kéo xuống để đóng */}
-        <div className="shrink-0 touch-none cursor-grab px-5 pt-2.5 pb-1"
+        <div className="shrink-0 touch-none cursor-grab px-3.5 sm:px-5 pt-2.5 pb-1"
           onPointerDown={(e) => { start.current = e.clientY; (e.target as HTMLElement).setPointerCapture(e.pointerId); }}
           onPointerMove={(e) => { if (start.current !== null) setDy(Math.max(0, e.clientY - start.current)); }}
           onPointerUp={() => { const d = dy; start.current = null; if (d > 90) onClose(); else setDy(0); }}>

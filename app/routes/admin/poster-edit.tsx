@@ -94,9 +94,9 @@ function PosterEditor({ p, index, total }: { p: Raw; index: number; total: numbe
     } catch { return null; }
   }, [layers, bg, p.id]);
   return (
-    <div className="card p-4 grid gap-4 lg:grid-cols-[auto_1fr]">
+    <div className="card p-3 sm:p-4 grid gap-3 sm:gap-4 lg:grid-cols-[auto_1fr]">
       <div className="grid gap-2 justify-items-center">
-        {preview ? <Poster poster={preview} lang={lang} index={index} total={total} mini /> : <div className="poster mini grid place-items-center !bg-red-100 text-danger font-bold p-4 text-center">JSON lỗi — chưa xem trước được</div>}
+        {preview ? <Poster poster={preview} lang={lang} index={index} total={total} mini /> : <div className="poster mini grid place-items-center !bg-red-100 text-danger font-bold p-3 sm:p-4 text-center">JSON lỗi — chưa xem trước được</div>}
         <div className="flex gap-1">{LANGS.map((l) => <button key={l} type="button" onClick={() => setLang(l)} className={`btn btn-sm ${l === lang ? "!bg-ink !text-bg" : ""}`}>{l}</button>)}</div>
       </div>
       <f.Form method="post" className="grid gap-3 content-start">
@@ -135,22 +135,22 @@ export default function PosterEdit() {
         {c.status === "published" && <a className="btn btn-ghost btn-sm" href={`/posters/${c.slug}`} target="_blank"><Icon name="external" size={15} /> Xem</a>}
         <Form method="post"><button className="btn btn-sm btn-danger" name="intent" value="delete" onClick={(e) => { if (!confirm("Xoá cả bộ poster?")) e.preventDefault(); }}>Xoá bộ</button></Form>
       </PageHead>
-      <Form method="post" className="card p-4 grid gap-3 sm:grid-cols-2 mb-6">
+      <Form method="post" className="card p-3 sm:p-4 grid gap-3 sm:grid-cols-2 mb-4 sm:mb-6">
         <input type="hidden" name="intent" value="collection" />
         {LANGS.map((l) => <label key={l} className="field">Tên ({l})<input className="input" name={`title.${l}`} defaultValue={c.title[l] ?? ""} /></label>)}
         <label className="field">Slug<input className="input font-mono" name="slug" defaultValue={c.slug} /></label>
         <label className="field">Link chính (chơi thử…)<input className="input" name="link_url" defaultValue={c.link_url ?? ""} /></label>
         {LANGS.map((l) => <label key={l} className="field">Nhãn link ({l})<input className="input" name={`link_label.${l}`} defaultValue={c.link_label[l] ?? ""} /></label>)}
-        <div className="flex gap-4 items-center sm:col-span-2">
+        <div className="flex gap-3 sm:gap-4 items-center sm:col-span-2">
           <Select label="Trạng thái bộ" name="status" defaultValue={c.status} wrapClassName="w-40" options={[{ value: "published", label: "Công khai" }, { value: "draft", label: "Nháp" }]} />
           <label className="font-bold flex gap-2 items-center"><input type="checkbox" name="is_featured" defaultChecked={!!c.is_featured} /> Hiện ở trang chủ</label>
           <button className="btn btn-primary ml-auto">Lưu thông tin bộ</button>
         </div>
       </Form>
-      <div className="grid gap-5">
+      <div className="grid gap-3.5 sm:gap-5">
         {posters.map((p, i) => <PosterEditor key={p.id + p.layers + p.status} p={p} index={i} total={posters.length} />)}
       </div>
-      <Form method="post" className="mt-5 flex gap-3"><button className="btn" name="intent" value="add"><Icon name="plus" size={16} /> Thêm poster</button><Link to="/admin/posters" className="btn btn-ghost"><Icon name="back" size={15} /> Tất cả bộ</Link></Form>
+      <Form method="post" className="mt-3.5 sm:mt-5 flex gap-3"><button className="btn" name="intent" value="add"><Icon name="plus" size={16} /> Thêm poster</button><Link to="/admin/posters" className="btn btn-ghost"><Icon name="back" size={15} /> Tất cả bộ</Link></Form>
     </>
   );
 }

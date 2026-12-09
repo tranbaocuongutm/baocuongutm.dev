@@ -28,7 +28,7 @@ export default function Audit() {
           ))}</tbody>
         </table>
       </div>
-      <div className="flex gap-2 mt-4">
+      <div className="flex gap-2 mt-3 sm:mt-4">
         {page > 1 && <button className="btn btn-sm" onClick={() => setSp({ page: String(page - 1) })}><Icon name="back" size={15} /> Mới hơn</button>}
         {rows.length === 100 && <button className="btn btn-sm" onClick={() => setSp({ page: String(page + 1) })}>Cũ hơn <Icon name="next" size={15} /></button>}
       </div>

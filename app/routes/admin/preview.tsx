@@ -35,5 +35,5 @@ export const meta: Route.MetaFunction = ({ loaderData }) => [{ title: `Xem tr∆∞·
 
 export default function Preview() {
   const d = useLoaderData<typeof loader>();
-  return <div className="pt-4 min-h-dvh"><PageBlocks blocks={d.blocks} lang={d.lang} /></div>;
+  return <div className="pt-3 sm:pt-4 min-h-dvh"><PageBlocks blocks={d.blocks} lang={d.lang} /></div>;
 }

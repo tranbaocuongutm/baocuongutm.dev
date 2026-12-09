@@ -4,8 +4,8 @@ import { actions, useAppDispatch, useAppSelector } from "~/store";
 
 export function PageHead({ title, children }: { title: string; children?: ReactNode }) {
   return (
-    <div className="flex flex-wrap items-center gap-3 mb-6">
-      <h1 className="mr-auto text-[28px] font-semibold tracking-tight">{title}</h1>
+    <div className="flex flex-wrap items-center gap-2 mb-3 sm:gap-3 sm:mb-6">
+      <h1 className="mr-auto text-[22px] font-semibold tracking-tight sm:text-[28px]">{title}</h1>
       {children}
     </div>
   );
@@ -23,7 +23,7 @@ export function Toasts() {
     <div className="fixed right-4 bottom-4 z-50 grid gap-2" aria-live="polite">
       {list.map((t) => (
         <button key={t.id} onClick={() => dispatch(actions.dismissToast(t.id))}
-          className={`flex items-center gap-2 rounded-2xl px-4 py-3 text-left text-sm font-medium shadow-xl backdrop-blur-xl animate-rise ${t.kind === "error" ? "bg-danger text-white" : t.kind === "ok" ? "bg-ink text-bg" : "bg-paper text-ink ring-1 ring-line"}`}>
+          className={`flex items-center gap-2 rounded-2xl px-3 sm:px-4 py-3 text-left text-sm font-medium shadow-xl backdrop-blur-xl animate-rise ${t.kind === "error" ? "bg-danger text-white" : t.kind === "ok" ? "bg-ink text-bg" : "bg-paper text-ink ring-1 ring-line"}`}>
           {t.text}
         </button>
       ))}

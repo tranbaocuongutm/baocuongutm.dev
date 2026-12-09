@@ -130,7 +130,7 @@ function ExtCard({ e }: { e: Ext }) {
   const go = (intent: string, extra: object = {}) => f.submit({ intent, key: e.key, ...extra } as never, { method: "post", encType: "application/json" });
   const busy = f.state !== "idle";
   return (
-    <div className="card p-5 grid gap-3">
+    <div className="card p-3.5 sm:p-5 grid gap-3">
       <div className="flex items-start gap-3">
         <span className={`w-11 h-11 rounded-xl grid place-items-center ${e.enabled ? "bg-accent text-white" : "bg-fill text-muted"}`}><Icon name="ext" /></span>
         <div className="flex-1 min-w-0">
@@ -156,7 +156,7 @@ function ExtCard({ e }: { e: Ext }) {
         {e.installed && !e.locked && <button className="btn btn-sm btn-danger ml-auto" disabled={busy} onClick={() => confirm(`Gỡ ${e.name}? Dữ liệu (bài, khách…) vẫn giữ trong D1.`) && go("uninstall")}>Gỡ</button>}
       </div>
       {showSettings && (
-        <div className="grid gap-4 pt-3 border-t border-line">
+        <div className="grid gap-3 sm:gap-4 pt-3 border-t border-line">
           {e.settings.map((fd) => <FieldRow key={fd.key} f={fd} value={vals[fd.key]} onChange={(v) => setVals({ ...vals, [fd.key]: v })} />)}
           <button className="btn btn-primary btn-sm justify-self-start" disabled={busy} onClick={() => go("settings", { settings: vals })}>Lưu cài đặt</button>
         </div>
@@ -170,20 +170,20 @@ export default function Extensions() {
   return (
     <>
       <PageHead title="Extensions" />
-      <p className="text-muted -mt-3 mb-5">Bật/tắt tính năng và loại khối giao diện. Hệ thống kiểm tra phụ thuộc, phiên bản và khối đang dùng trước mọi thay đổi; mọi thao tác đều ghi nhật ký.</p>
-      <div className="grid gap-4 md:grid-cols-2">{extensions.map((e) => <ExtCard key={e.key + e.installedVersion + e.enabled} e={e} />)}</div>
-      <div className="grid gap-4 lg:grid-cols-3 mt-8">
-        <div className="card p-5">
+      <p className="text-sm sm:text-base text-muted -mt-1 sm:-mt-3 mb-3 sm:mb-5">Bật/tắt tính năng và loại khối giao diện. Hệ thống kiểm tra phụ thuộc, phiên bản và khối đang dùng trước mọi thay đổi; mọi thao tác đều ghi nhật ký.</p>
+      <div className="grid gap-3 sm:gap-4 md:grid-cols-2">{extensions.map((e) => <ExtCard key={e.key + e.installedVersion + e.enabled} e={e} />)}</div>
+      <div className="grid gap-3 sm:gap-4 lg:grid-cols-3 mt-5 sm:mt-8">
+        <div className="card p-3.5 sm:p-5">
           <h2 className="font-semibold mb-3">Phiên bản hệ thống</h2>
           <div className="flex justify-between text-sm py-1"><span>Lõi CMS</span><span className="font-mono">{core}</span></div>
           {libs.map((l) => <div key={l.name} className="flex justify-between text-sm py-1 border-t border-line"><span>{l.name}</span><span className="font-mono text-muted">{l.range}</span></div>)}
         </div>
-        <div className="card p-5">
+        <div className="card p-3.5 sm:p-5">
           <h2 className="font-semibold mb-3">Migration D1 đã áp</h2>
           {migrations.map((m) => <div key={m.name} className="flex justify-between text-sm py-1 border-t first:border-t-0 border-line"><span className="font-mono">{m.name}</span><span className="text-muted">{m.applied_at?.slice(0, 16)}</span></div>)}
           {!migrations.length && <p className="text-sm text-muted">Không đọc được bảng migration.</p>}
         </div>
-        <div className="card p-5">
+        <div className="card p-3.5 sm:p-5">
           <h2 className="font-semibold mb-3">Nhật ký extension</h2>
           {log.map((l, i) => <div key={i} className="text-sm py-1 border-t first:border-t-0 border-line"><b>{EXT_MAP[l.key]?.name ?? l.key}</b> · {l.action}{l.to_version && <> <Icon name="next" size={13} className="inline -mt-0.5" /> v{l.to_version}</>}<div className="text-xs text-muted">{fmtDate(l.at)} · {l.user ?? "hệ thống"}</div></div>)}
           {!log.length && <p className="text-sm text-muted">Chưa có thay đổi.</p>}

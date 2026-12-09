@@ -68,7 +68,7 @@ export default function Users() {
   return (
     <>
       <PageHead title="Người dùng & phân quyền" />
-      <div className="card overflow-x-auto mb-6">
+      <div className="card overflow-x-auto mb-4 sm:mb-6">
         <table className="table">
           <thead><tr><th>Người dùng</th><th>Vai trò</th><th>Trạng thái</th><th>Đăng nhập cuối</th><th></th></tr></thead>
           <tbody>
@@ -101,7 +101,7 @@ export default function Users() {
           </tbody>
         </table>
       </div>
-      <Form method="post" className="card p-4 grid gap-3 sm:grid-cols-5 items-end">
+      <Form method="post" className="card p-3 sm:p-4 grid gap-3 sm:grid-cols-5 items-end">
         <input type="hidden" name="intent" value="create" />
         <label className="field">Tên<input className="input" name="name" required /></label>
         <label className="field">Email<input className="input" name="email" type="email" required /></label>
@@ -109,7 +109,7 @@ export default function Users() {
         <label className="field">Vai trò<Select label="Vai trò" name="role" defaultValue="author" options={ROLES.filter((r) => r !== "owner" || me.role === "owner")} /></label>
         <button className="btn btn-primary"><Icon name="plus" size={16} /> Thêm người</button>
       </Form>
-      <div className="mt-6 text-sm text-muted grid gap-1">
+      <div className="mt-4 sm:mt-6 text-sm text-muted grid gap-1">
         <p><b>owner/admin</b>: toàn quyền · <b>editor</b>: nội dung, poster, media, xem CRM · <b>author</b>: viết bài của mình (gửi duyệt) · <b>sales</b>: CRM · <b>viewer</b>: chỉ xem.</p>
       </div>
     </>

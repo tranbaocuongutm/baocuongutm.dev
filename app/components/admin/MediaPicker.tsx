@@ -28,9 +28,9 @@ export function MediaPicker({ onPick, onClose, accept = "image/" }: { onPick: (m
   const up = useUpload();
   const file = useRef<HTMLInputElement>(null);
   return (
-    <div className="fixed inset-0 z-50 bg-black/40 grid place-items-center p-4" onClick={onClose}>
-      <div className="card w-full max-w-3xl max-h-[85dvh] flex flex-col p-5" onClick={(e) => e.stopPropagation()}>
-        <div className="flex gap-2 mb-4">
+    <div className="fixed inset-0 z-50 bg-black/40 grid place-items-center p-3 sm:p-4" onClick={onClose}>
+      <div className="card w-full max-w-3xl max-h-[85dvh] flex flex-col p-3.5 sm:p-5" onClick={(e) => e.stopPropagation()}>
+        <div className="flex gap-2 mb-3 sm:mb-4">
           <input className="input" placeholder="Tìm tệp…" value={q} onChange={(e) => setQ(e.target.value)} autoFocus />
           <input ref={file} type="file" hidden accept={`${accept}*`} onChange={async (e) => { const f = e.target.files?.[0]; if (f) onPick(await up.mutateAsync(f)); }} />
           <button className="btn" type="button" onClick={() => file.current?.click()} disabled={up.isPending}>{up.isPending ? "Đang tải…" : "Tải lên"}</button>

@@ -96,7 +96,7 @@ export function PosterRail({ posters, lang, label, labels, children }: {
       <main className="rail" ref={rail} aria-label={label}>
         {posters.map((p, i) => <Poster key={p.id} poster={p} lang={lang} index={i} total={posters.length} />)}
       </main>
-      <nav className="flex items-center justify-between gap-3 px-6 -mt-4">
+      <nav className="flex items-center justify-between gap-3 px-4 sm:px-6 -mt-4">
         <span className="text-sm text-muted">{labels.swipe}</span>
         <div className="flex flex-wrap gap-1.5">
           {posters.map((p, i) => (

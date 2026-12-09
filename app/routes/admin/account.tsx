@@ -43,15 +43,15 @@ export default function Account() {
   return (
     <>
       <PageHead title="Tài khoản của tôi" />
-      <div className="grid gap-6 lg:grid-cols-2">
-        <Form method="post" className="card p-4 grid gap-3">
+      <div className="grid gap-4 sm:gap-6 lg:grid-cols-2">
+        <Form method="post" className="card p-3 sm:p-4 grid gap-3">
           <input type="hidden" name="intent" value="profile" />
           <div className="text-sm text-muted font-bold">{u.email} · {u.role}</div>
           <label className="field">Tên hiển thị<input className="input" name="name" defaultValue={u.name} /></label>
           <label className="field">Ngôn ngữ giao diện<Select label="Ngôn ngữ giao diện" name="locale" defaultValue={u.locale} options={[{ value: "vi", label: "Tiếng Việt" }, { value: "en", label: "English" }]} /></label>
           <button className="btn btn-primary justify-self-start">Lưu</button>
         </Form>
-        <Form method="post" className="card p-4 grid gap-3">
+        <Form method="post" className="card p-3 sm:p-4 grid gap-3">
           <input type="hidden" name="intent" value="password" />
           <label className="field">Mật khẩu hiện tại<input className="input" type="password" name="current" autoComplete="current-password" required /></label>
           <label className="field">Mật khẩu mới<input className="input" type="password" name="next" autoComplete="new-password" required minLength={10} /></label>
@@ -59,7 +59,7 @@ export default function Account() {
           <button className="btn btn-primary justify-self-start">Đổi mật khẩu</button>
         </Form>
       </div>
-      <h2 className="font-semibold text-lg mt-8 mb-2">Phiên đăng nhập đang hoạt động</h2>
+      <h2 className="font-semibold text-lg mt-5 sm:mt-8 mb-2">Phiên đăng nhập đang hoạt động</h2>
       <ul className="card divide-y divide-dashed text-sm">{sessions.map((s, i) => <li key={i} className="p-3">{fmtDate(s.created_at)} · {s.ip ?? "?"} · <span className="text-muted">{s.user_agent}</span></li>)}</ul>
     </>
   );

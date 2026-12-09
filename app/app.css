@@ -130,16 +130,19 @@
 
 /* Điện thoại: chữ ô nhập 16px để iOS không tự phóng to; vùng chạm ≥ 44px */
 @media (max-width: 639px) {
-  .input { font-size: 16px; min-height: 44px; }
-  .btn { min-height: 44px; }
-  .btn-sm { min-height: 36px; }
-  .icon-btn { width: 40px; height: 40px; }
+  .input { font-size: 16px; min-height: 40px; padding: .4rem .7rem; }
+  .btn { height: 2.375rem; padding-inline: .875rem; }
+  .btn-sm { height: 2rem; padding-inline: .7rem; }
+  .icon-btn { width: 36px; height: 36px; }
+  .card { border-radius: 16px; }
+  .field { gap: .25rem; }
+  .table th { padding: .5rem .75rem; }
 }
 /* Bảng → thẻ gọn 2 cột trên điện thoại (ô có data-label hiện nhãn nhỏ phía trên giá trị) */
 @media (max-width: 639px) {
   .table thead { display: none; }
   .table, .table tbody { display: block; width: 100%; }
-  .table tr { display: grid; grid-template-columns: 1fr 1fr; gap: .45rem 1rem; padding: .8rem 1rem; border-top: 1px solid var(--line); }
+  .table tr { display: grid; grid-template-columns: 1fr 1fr; gap: .3rem .75rem; padding: .6rem .75rem; border-top: 1px solid var(--line); }
   .table tbody tr:first-child { border-top: 0; }
   .table td { display: flex; flex-direction: column; align-items: flex-start; border: 0; padding: 0; min-width: 0; overflow-wrap: anywhere; }
   .table td:first-child, .table td[colspan] { grid-column: 1 / -1; font-size: 15px; }

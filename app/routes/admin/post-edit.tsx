@@ -152,8 +152,8 @@ export default function PostEdit() {
         <button className="btn btn-primary" name="intent" value="save" disabled={nav.state !== "idle"}>{nav.state !== "idle" ? "Đang lưu…" : "Lưu"}</button>
       </PageHead>
 
-      <div className={`grid gap-6 ${aiOpen ? "xl:grid-cols-[1fr_340px]" : "xl:grid-cols-[1fr_300px]"}`}>
-        <div className="grid gap-4 min-w-0">
+      <div className={`grid gap-4 sm:gap-6 ${aiOpen ? "xl:grid-cols-[1fr_340px]" : "xl:grid-cols-[1fr_300px]"}`}>
+        <div className="grid gap-3 sm:gap-4 min-w-0">
           <div className="flex gap-1">
             {LANGS.map((l) => (
               <button key={l} type="button" onClick={() => dispatch(actions.setActiveLang(l))}
@@ -173,8 +173,8 @@ export default function PostEdit() {
                 <span>Nội dung (Markdown)</span>
                 <textarea className="input font-mono text-[15px] !min-h-[55dvh]" name={`${l}.body`} value={trs[l].body} onChange={(e) => set(l, { body: e.target.value })} />
               </div>
-              {preview && l === activeLang && <div className="card p-6 prose-cms" dangerouslySetInnerHTML={{ __html: html }} />}
-              <details className="card p-4">
+              {preview && l === activeLang && <div className="card p-4 sm:p-6 prose-cms" dangerouslySetInnerHTML={{ __html: html }} />}
+              <details className="card p-3 sm:p-4">
                 <summary className="font-bold cursor-pointer">SEO</summary>
                 <div className="grid gap-3 mt-3">
                   <label className="field">Tiêu đề SEO <input className="input" name={`${l}.seo_title`} maxLength={120} value={trs[l].seo_title ?? ""} onChange={(e) => set(l, { seo_title: e.target.value })} /></label>
@@ -185,7 +185,7 @@ export default function PostEdit() {
           ))}
         </div>
 
-        <aside className="grid gap-4 content-start">
+        <aside className="grid gap-3 sm:gap-4 content-start">
           {aiOpen && (
             <AiPanel ctx={{ lang: activeLang, title: cur.title, body: cur.body }} onApply={(a) => {
               if (a.body !== undefined) set(activeLang, { body: a.body });
@@ -195,7 +195,7 @@ export default function PostEdit() {
               if (a.translate) { const o = activeLang === "vi" ? "en" : "vi"; set(o, { title: a.translate.title, body: a.translate.body, slug: "" }); dispatch(actions.setActiveLang(o)); }
             }} />
           )}
-          <div className="card p-4 grid gap-3">
+          <div className="card p-3 sm:p-4 grid gap-3">
             <label className="field">Trạng thái
               <Select label="Trạng thái" name="status" defaultValue={post?.status ?? "draft"} options={[
                 { value: "draft", label: "Nháp" }, { value: "review", label: "Chờ duyệt" },
@@ -210,7 +210,7 @@ export default function PostEdit() {
             )}
             {type === "post" && <label className="field">Tag (phẩy để ngăn cách)<input className="input" name="tags" defaultValue={tags} /></label>}
           </div>
-          <div className="card p-4 grid gap-2">
+          <div className="card p-3 sm:p-4 grid gap-2">
             <span className="font-bold text-sm">Ảnh bìa</span>
             <input type="hidden" name="cover_media" value={cover?.id ?? ""} />
             {cover?.url ? <img src={cover.url} alt="" className="rounded-xl aspect-video object-cover" /> : <div className="rounded-xl aspect-video bg-bg grid place-items-center text-muted text-sm font-bold">Chưa có</div>}
@@ -220,7 +220,7 @@ export default function PostEdit() {
             </div>
           </div>
           {!!revisions.length && (
-            <details className="card p-4">
+            <details className="card p-3 sm:p-4">
               <summary className="font-bold text-sm cursor-pointer">Lịch sử sửa ({revisions.length})</summary>
               <ul className="text-sm mt-2 grid gap-1">
                 {revisions.map((r) => <li key={r.id}><span className="uppercase font-bold">{r.lang}</span> · {fmtDate(r.at)} · {r.user ?? "?"}</li>)}

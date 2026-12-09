@@ -51,7 +51,7 @@ export default function AdminLayout() {
   return (
     <QueryClientProvider client={qc}>
     <div className="admin min-h-dvh lg:grid lg:grid-cols-[248px_1fr]">
-      <aside className={`glass fixed lg:sticky top-0 z-40 h-dvh w-[248px] border-r border-line px-3 py-4 flex flex-col transition-transform ${open ? "translate-x-0" : "-translate-x-full lg:translate-x-0"}`}>
+      <aside className={`glass fixed lg:sticky top-0 z-40 h-dvh w-[248px] border-r border-line px-3 py-3 sm:py-4 flex flex-col transition-transform ${open ? "translate-x-0" : "-translate-x-full lg:translate-x-0"}`}>
         <Link to="/admin" className="flex items-center gap-2 px-2 mb-3">
           <span className="w-7 h-7 rounded-lg grid place-items-center text-white text-xs font-bold" style={{ background: "linear-gradient(135deg,#ff6a3d,#7b5cff)" }}>BC</span>
           <span className="font-semibold">baocuongutm</span>
@@ -72,11 +72,11 @@ export default function AdminLayout() {
       </aside>
       {open && <div className="fixed inset-0 z-30 bg-black/30 lg:hidden" onClick={() => dispatch(actions.toggleSidebar(false))} />}
       <div className="min-w-0">
-        <div className="glass lg:hidden sticky top-0 z-20 flex h-14 items-center gap-3 px-3 border-b border-line">
+        <div className="glass lg:hidden sticky top-0 z-20 flex h-12 items-center gap-2 px-2 border-b border-line">
           <button className="icon-btn" onClick={() => dispatch(actions.toggleSidebar())} aria-label="Menu"><Icon name="menu" /></button>
           <span className="font-semibold">baocuongutm</span>
         </div>
-        <main className="px-4 py-5 sm:px-6 lg:px-10 lg:py-8 max-w-[1280px] pb-[max(1.25rem,env(safe-area-inset-bottom))]"><Outlet /></main>
+        <main className="px-3 py-3 sm:px-6 sm:py-5 lg:px-10 lg:py-8 max-w-[1280px] pb-[max(1.25rem,env(safe-area-inset-bottom))]"><Outlet /></main>
       </div>
       <Toasts />
     </div>

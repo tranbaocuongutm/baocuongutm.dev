@@ -70,16 +70,16 @@ export default function LibraryEdit() {
         <span className="badge">v{b.version}</span>
         <button className="btn btn-primary" disabled={f.state !== "idle"} onClick={() => submit({ intent: "save", name, data: val, version: b.version })}>{f.state !== "idle" ? "Đang lưu…" : "Lưu phiên bản mới"}</button>
       </PageHead>
-      {f.data?.error && <p className="mb-4 text-danger">{f.data.error}</p>}
-      {f.data?.message && <p className="mb-4 text-success">{f.data.message}</p>}
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,460px)_1fr]">
-        <div className="card p-5 grid gap-4 content-start">
+      {f.data?.error && <p className="mb-3 sm:mb-4 text-danger">{f.data.error}</p>}
+      {f.data?.message && <p className="mb-3 sm:mb-4 text-success">{f.data.message}</p>}
+      <div className="grid gap-4 sm:gap-6 lg:grid-cols-[minmax(0,460px)_1fr]">
+        <div className="card p-3.5 sm:p-5 grid gap-3 sm:gap-4 content-start">
           <label className="grid gap-1.5"><span className="text-[13px] font-semibold">Tên trong thư viện</span><input className="input" value={name} onChange={(e) => setName(e.target.value)} /></label>
           {def?.fields.map((fd) => <FieldRow key={fd.key} f={fd} value={val[fd.key]} onChange={(v) => setVal({ ...val, [fd.key]: v })} opts={{ collections }} />)}
         </div>
-        <div className="grid gap-4 content-start">
+        <div className="grid gap-3 sm:gap-4 content-start">
           <iframe key={b.version} src={`/admin/preview/${b.id}`} title="Xem trước" className="w-full h-[420px] bg-white rounded-xl border border-line" />
-          <div className="card p-4">
+          <div className="card p-3 sm:p-4">
             <h3 className="font-semibold mb-2">Lịch sử phiên bản</h3>
             <ol className="grid gap-1">
               {versions.map((v) => (

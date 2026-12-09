@@ -37,27 +37,27 @@ export default function Dashboard() {
       <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         {tiles.map((t, i) => (
           <Link key={t.label} to={t.to}>
-            <div className="card p-5 hover:shadow-md transition" data-i={i}>
+            <div className="card p-3.5 sm:p-5 hover:shadow-md transition" data-i={i}>
               <div className="text-xs font-semibold uppercase tracking-wider text-muted">{t.label}</div>
-              <div className="text-3xl font-semibold mt-1">{isLoading ? "…" : t.value}</div>
+              <div className="text-2xl font-semibold mt-0.5 sm:text-3xl sm:mt-1">{isLoading ? "…" : t.value}</div>
               <div className="text-sm font-semibold text-muted">{t.sub}</div>
             </div>
           </Link>
         ))}
       </div>
-      <div className="grid gap-6 lg:grid-cols-2 mt-8">
-        <div className="card p-5">
+      <div className="grid gap-4 sm:gap-6 lg:grid-cols-2 mt-5 sm:mt-8">
+        <div className="card p-3.5 sm:p-5">
           <h2 className="font-semibold mb-3">Lead mới 14 ngày</h2>
-          {data?.leadsWeek.length ? <Bars data={data.leadsWeek.map((d) => ({ label: d.day, value: d.n }))} /> : <p className="text-muted py-10 text-center">Chưa có lead nào.</p>}
+          {data?.leadsWeek.length ? <Bars data={data.leadsWeek.map((d) => ({ label: d.day, value: d.n }))} /> : <p className="text-muted py-6 sm:py-10 text-center">Chưa có lead nào.</p>}
         </div>
-        <div className="card p-5">
+        <div className="card p-3.5 sm:p-5">
           <h2 className="font-semibold mb-3">Pipeline theo giai đoạn</h2>
           <Bars color="var(--success)" format={(n) => (n >= 1e6 ? `${(n / 1e6).toFixed(1)}tr` : String(n))}
             data={["new", "proposal", "negotiation", "won", "lost"].map((s) => ({ label: s, value: data?.deals.find((d) => d.stage === s)?.total ?? 0 }))} />
         </div>
       </div>
       {!!data?.activities.length && (
-        <section className="mt-8">
+        <section className="mt-5 sm:mt-8">
           <h2 className="font-semibold text-lg mb-3">Hoạt động CRM gần đây</h2>
           <div className="card divide-y divide-dashed divide-muted/40">
             {data.activities.map((a) => (

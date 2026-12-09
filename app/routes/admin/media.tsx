@@ -35,10 +35,10 @@ export default function Media() {
       </PageHead>
       <div onDragOver={(e) => { e.preventDefault(); setDrag(true); }} onDragLeave={() => setDrag(false)}
         onDrop={(e) => { e.preventDefault(); setDrag(false); uploadAll(e.dataTransfer.files); }}
-        className={`rounded-2xl border-2 border-dashed p-4 min-h-60 ${drag ? "border-accent bg-paper" : "border-muted/50"}`}>
+        className={`rounded-2xl border-2 border-dashed p-3 sm:p-4 min-h-60 ${drag ? "border-accent bg-paper" : "border-muted/50"}`}>
         {isLoading && <p className="text-muted">Đang tải…</p>}
-        {!isLoading && !data?.items.length && <p className="text-center text-muted font-bold py-16">Kéo thả ảnh vào đây để tải lên R2.</p>}
-        <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 gap-4">
+        {!isLoading && !data?.items.length && <p className="text-center text-muted font-bold py-10 sm:py-16">Kéo thả ảnh vào đây để tải lên R2.</p>}
+        <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 gap-3 sm:gap-4">
           {data?.items.map((m) => (
             <figure key={m.id} className="card p-2 grid gap-1">
               {m.mime.startsWith("image/") ? <img src={m.url} alt={m.alt ?? ""} className="aspect-square object-cover rounded-lg" loading="lazy" /> : <div className="aspect-square grid place-items-center bg-bg rounded-lg font-bold">{m.mime.split("/")[1]}</div>}
