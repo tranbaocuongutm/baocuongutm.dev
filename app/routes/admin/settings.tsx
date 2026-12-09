@@ -7,7 +7,7 @@ import { SCOPES, type Scope } from "~/lib/perms";
 import { PageHead, fmtDate, useActionToast } from "~/components/admin/ui";
 import type { SiteSettings } from "~/lib/site.server";
 import { cfContext } from "~/lib/context";
-import { saveTg, tgConfig, tgHasToken, tgNotify, tgSetup, type TgEvent } from "~/lib/telegram.server";
+import { saveTg, tgConfig, tgHasToken, tgMenuButton, tgNotify, tgSetup, type TgEvent } from "~/lib/telegram.server";
 import { allPublicPaths, pingIndexNow, saveSeo, seoSettings, VERIFY_META } from "~/lib/indexnow.server";
 
 export async function loader({ context }: Route.LoaderArgs) {
@@ -71,7 +71,8 @@ export async function action({ request, context }: Route.ActionArgs) {
       return { ok: true, message: "Đã lưu loại thông báo" };
     }
     if (intent === "tg-unlink") {
-      await saveTg(env, { chatId: undefined, chatName: undefined });
+      for (const a of (await tgConfig(env)).admins ?? []) await tgMenuButton(env, a.id, false);
+      await saveTg(env, { chatId: undefined, chatName: undefined, admins: [] });
       await audit(context, request, u.id, "telegram.unlink");
       return { ok: true, message: "Đã ngắt kết nối chat" };
     }

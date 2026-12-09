@@ -12,6 +12,7 @@ import { abs, breadcrumbLd, personLd, seo, SITE, websiteLd } from "~/lib/seo";
 import type { loader as rootLoader } from "~/root";
 import { ArrowLeft, ArrowRight, ListTree } from "lucide-react";
 import { BRAND } from "~/lib/brand";
+import { renderNote } from "~/lib/note";
 
 export async function loader({ params, context }: Route.LoaderArgs) {
   const lang = resolveLang(params.lang);
@@ -108,10 +109,8 @@ export default function Post() {
               <div className="text-xs text-muted">{post.author ?? "Trần Bảo Cường"}{post.author_note_at ? <> · <time dateTime={isoVN(post.author_note_at)}>{fmtDay(post.author_note_at)}</time></> : null}</div>
             </div>
           </div>
-          <div className="grid gap-3 text-[15px] leading-relaxed text-ink/90 sm:text-base">
-            {post.author_note.split(/\n{2,}/).map((para, i) => <p key={i}>{para}</p>)}
-          </div>
-          {post.author_note_by === "ai" && <p className="mt-3 text-xs text-muted">{t(lang, "blog.noteAi")}</p>}
+          <blockquote className="note-quote relative grid gap-3 border-l-4 border-accent pl-4 text-[15px] italic leading-relaxed text-ink/90 sm:pl-5 sm:text-base [&_a]:font-medium [&_a]:not-italic [&_a]:text-accent [&_a]:underline [&_a]:decoration-accent/40 [&_a]:underline-offset-4 hover:[&_a]:decoration-accent [&_strong]:font-semibold [&_strong]:not-italic [&_strong]:text-ink"
+            dangerouslySetInnerHTML={{ __html: renderNote(post.author_note) }} />
         </section>
       )}
       {tags.length > 0 && (

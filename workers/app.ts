@@ -1,10 +1,12 @@
 import { createRequestHandler, RouterContextProvider } from "react-router";
 import { cfContext } from "../app/lib/context";
-import { fillAuthorNotes, translatePost } from "../app/lib/ai.server";
+import { fillAuthorNotes, NOTE_DUE, translatePost } from "../app/lib/ai.server";
 import { moduleOn } from "../app/lib/site.server";
 import { fmtDay } from "../app/lib/time";
 import { serveMedia } from "../app/lib/media.server";
 import { handleInbound } from "../app/lib/email.server";
+import { tgEnsureWebhook, tgConfig } from "../app/lib/telegram.server";
+import { tgCron } from "../app/lib/telegram-bot.server";
 import { cachedPage, isCacheable } from "./cache";
 
 const requestHandler = createRequestHandler(
@@ -51,6 +53,8 @@ export default {
   // Cron mỗi 5 phút: đăng bài hẹn giờ (→ phiên bản cache tăng), dọn dữ liệu tạm, tối ưu chỉ mục mỗi ngày
   async scheduled(event, env, ctx) {
     const t = Math.floor(Date.now() / 1000);
+    // Bài hẹn giờ sắp được đăng ở lượt này → báo lên Telegram sau khi đăng
+    const justPublished = (await env.DB.prepare("SELECT id FROM posts WHERE status = 'scheduled' AND published_at <= ?").bind(t).all<{ id: string }>()).results.map((r) => r.id);
     const jobs = [
       env.DB.prepare("UPDATE posts SET status = 'published' WHERE status = 'scheduled' AND published_at <= ?").bind(t),
       env.DB.prepare("DELETE FROM sessions WHERE expires_at < ?").bind(t),
@@ -63,16 +67,19 @@ export default {
     // Lời bình của tác giả: bài đã đăng mà chưa có → AI soạn dần (tối đa 2 bài/lượt để nhẹ tải)
     const context = new RouterContextProvider();
     context.set(cfContext, { env, ctx });
+    const tg = await tgConfig(env);
+    await tgEnsureWebhook(env).catch((e) => console.error("tg hook", e));
+    await tgCron(context, event.scheduledTime, justPublished).catch((e) => console.error("tg cron", e));
     if (await moduleOn(context, "ai")) {
       const due = (await env.DB.prepare(`SELECT DISTINCT p.id FROM posts p JOIN post_translations t ON t.post_id = p.id
-        WHERE p.type = 'post' AND p.status = 'published' AND (t.author_note IS NULL OR trim(t.author_note) = '') AND length(t.body) > 200
+        WHERE p.type = 'post' AND p.status = 'published' AND ${NOTE_DUE.replace(/author_note/g, "t.author_note")} AND length(t.body) > 200
         ORDER BY p.published_at DESC LIMIT 2`).all<{ id: string }>()).results;
-      for (const r of due) await fillAuthorNotes(context, r.id, fmtDay(t));
+      if (tg.auto.notes) for (const r of due) await fillAuthorNotes(context, r.id, fmtDay(t));
       // Bản tiếng Anh: bài đã đăng chưa có bản en → AI dịch (2 bài/lượt, song song)
       const missing = (await env.DB.prepare(`SELECT p.id FROM posts p JOIN post_translations v ON v.post_id = p.id AND v.lang = 'vi'
         WHERE p.type = 'post' AND p.status = 'published' AND NOT EXISTS (SELECT 1 FROM post_translations e WHERE e.post_id = p.id AND e.lang = 'en')
         ORDER BY p.published_at DESC LIMIT 2`).all<{ id: string }>()).results;
-      await Promise.all(missing.map((r) => translatePost(context, r.id).catch((e) => console.error("translate", r.id, e))));
+      if (tg.auto.translate) await Promise.all(missing.map((r) => translatePost(context, r.id).catch((e) => console.error("translate", r.id, e))));
     }
   },
 
@@ -86,7 +93,10 @@ function withSecurityHeaders(res: Response, url: URL) {
   const h = new Headers(res.headers);
   h.set("X-Content-Type-Options", "nosniff");
   h.set("Referrer-Policy", "strict-origin-when-cross-origin");
-  h.set("X-Frame-Options", url.pathname.startsWith("/admin") && !url.pathname.startsWith("/admin/preview/") ? "DENY" : "SAMEORIGIN");
+  if (url.pathname === "/admin/tg") {
+    // Mini App quản trị: Telegram Web mở trong khung → chỉ cho phép nhúng từ chính site và telegram.org
+    h.set("Content-Security-Policy", "frame-ancestors 'self' https://web.telegram.org https://*.telegram.org");
+  } else h.set("X-Frame-Options", url.pathname.startsWith("/admin") && !url.pathname.startsWith("/admin/preview/") ? "DENY" : "SAMEORIGIN");
   h.set("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
   if (url.protocol === "https:") h.set("Strict-Transport-Security", "max-age=31536000; includeSubDomains");
   if (url.pathname.startsWith("/admin") || url.pathname.startsWith("/api/")) {

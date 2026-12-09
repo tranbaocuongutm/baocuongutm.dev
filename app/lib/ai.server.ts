@@ -2,9 +2,11 @@
 import type { RouterContextProvider } from "react-router";
 import { env } from "./db.server";
 import { moduleSettings } from "./site.server";
-import { slugify, uniqueSlug } from "./slug";
+import { anchorSlug, slugify, uniqueSlug } from "./slug";
+import { keepLinks } from "./note";
+import { localePath, type Lang } from "./i18n";
 
-export type AiTask = "draft" | "rewrite" | "translate" | "excerpt" | "seo" | "seo_full" | "author_note" | "translate_short" | "tags" | "outline" | "crm_summary" | "crm_reply" | "chat";
+export type AiTask = "draft" | "rewrite" | "translate" | "excerpt" | "seo" | "seo_full" | "author_note" | "translate_short" | "tags" | "outline" | "crm_summary" | "crm_reply" | "chat" | "post_idea" | "tg_agent";
 
 const SYSTEM = `Bạn là trợ lý biên tập cho CMS của Trần Bảo Cường (baocuongutm.dev) — lập trình viên web, phần mềm đa nền tảng, game, và chủ quán True Cafe.
 Giọng văn: thân thiện, ngắn gọn, hài hước nhẹ, rõ ràng. Viết Markdown sạch. Không bịa số liệu, không bịa trích dẫn.
@@ -48,6 +50,8 @@ Yêu cầu:
 - Đoạn 1: ngẫm nghĩ, cảm xúc thật khi làm/viết về chủ đề này — một khoảnh khắc, một nỗi lo hay niềm vui cụ thể mà người đọc nhóm này hay gặp.
 - Đoạn 2: góc nhìn chuyên môn + một lời khuyên hành động được ngay; gắn với bối cảnh hiện tại (mùa, cuối năm, xu hướng chung của ngành) một cách gần gũi.
 - Không bịa sự kiện, con số, tên người hay trích dẫn cụ thể. Không sáo rỗng ("trong thời đại 4.0", "hy vọng bài viết hữu ích"). Không nhắc mình là AI.
+- Nhấn nhá: in đậm bằng **…** đúng 2–3 cụm ý đắt giá nhất (mỗi cụm 2–6 chữ), không in đậm cả câu.
+${input.links ? `- BẮT BUỘC gắn 2–3 link Markdown dạng [cụm từ](đường dẫn) lên các từ khoá quan trọng, chữ hiển thị là cụm 2–5 chữ vốn nằm trong câu của bạn (KHÔNG chép nguyên tiêu đề mục/bài làm chữ link), đặt tự nhiên ngay trong câu (ví dụ: "…hãy bắt đầu với [bảng màu giới hạn](#bang-mau) trước khi…"). Ưu tiên 1 link tới một mục trong chính bài (#…) và 1 link tới bài liên quan. CHỈ dùng đúng các đường dẫn trong danh sách dưới đây, chép nguyên văn, không tự tạo đường dẫn khác:\n${input.links}` : "- Không chèn link."}
 ${input.existing ? `\nGhi chú/ý của tác giả để triển khai:\n${input.existing}\n` : ""}
 TIÊU ĐỀ: ${input.title}
 
@@ -56,6 +60,23 @@ ${input.text}`;
     case "crm_summary": return `Tóm tắt khách hàng này cho nhân viên bán hàng (bằng tiếng Việt, 3–5 gạch đầu dòng: họ là ai, họ cần gì, mức độ tiềm năng, bước tiếp theo nên làm):\n\n${input.text}`;
     case "crm_reply": return `Soạn tin nhắn trả lời khách bằng ${lang}, lịch sự, ngắn gọn, đề xuất bước tiếp theo cụ thể. Thông tin khách và lịch sử:\n\n${input.text}`;
     case "chat": return input.text;
+    case "tg_agent": return `Bạn là trợ lý quản trị website baocuongutm.dev, trò chuyện với chủ site qua Telegram (giờ Việt Nam, hôm nay ${input.today}).
+Bối cảnh site hiện tại:
+${input.context}
+
+Tin nhắn của chủ site:
+"""${input.text}"""
+
+Hãy chọn MỘT hành động và trả về DUY NHẤT một JSON:
+{"action": "task" | "post" | "answer", "text": "...", "reply": "..."}
+- "task": tin nhắn là việc cần làm/nhắc lịch → "text" là câu việc giữ nguyên mốc thời gian người dùng viết (vd "mai 9h gọi anh Vinh").
+- "post": người dùng muốn viết/đăng một bài blog → "text" là ý tưởng bài đã làm rõ.
+- "answer": câu hỏi, xin ý tưởng, nhờ tư vấn, trò chuyện → "reply" là câu trả lời tiếng Việt ngắn gọn (≤ 120 chữ), thân thiện, thực tế, dựa trên bối cảnh; không bịa số liệu.
+Với "task"/"post", "reply" là một câu xác nhận ngắn.`;
+    case "post_idea": return `Viết một bài blog bằng ${lang} cho baocuongutm.dev từ ý tưởng/ghi chú dưới đây.
+Yêu cầu: dòng ĐẦU TIÊN là tiêu đề bài (hấp dẫn, ≤ 70 ký tự, không có dấu #), dòng thứ hai để trống, sau đó là nội dung Markdown 500–800 chữ: mở bài cuốn hút, 3–5 mục có tiêu đề cấp 2 (##), kết bài gợi mở. Giữ giọng thân thiện, thực tế; không bịa số liệu hay trích dẫn.${input.image ? `\nBài có ảnh bìa: ${input.image}` : ""}
+Ý tưởng/ghi chú:
+${input.topic}`;
   }
 }
 
@@ -64,11 +85,11 @@ export async function runAi(context: Readonly<RouterContextProvider>, task: AiTa
   const res = (await env(context).AI.run(cfg.model as keyof AiModels, {
     messages: [{ role: "system", content: SYSTEM }, { role: "user", content: prompt(task, input) }],
     // Tác vụ ngắn không cần "suy nghĩ" (nhanh gấp nhiều lần); SEO toàn diện được nghĩ và có nhiều token hơn
-    max_tokens: task === "seo_full" ? Math.max(4096, Number(cfg.maxTokens)) : task === "translate" ? Math.max(6144, Number(cfg.maxTokens)) : cfg.maxTokens,
-    ...(["seo", "tags", "excerpt", "crm_summary", "author_note", "translate", "translate_short"].includes(task) ? { chat_template_kwargs: { enable_thinking: false } } : {}),
+    max_tokens: task === "seo_full" ? Math.max(4096, Number(cfg.maxTokens)) : task === "translate" ? Math.max(6144, Number(cfg.maxTokens)) : task === "post_idea" ? Math.max(4096, Number(cfg.maxTokens)) : cfg.maxTokens,
+    ...(["seo", "tags", "excerpt", "crm_summary", "author_note", "translate", "translate_short", "post_idea", "tg_agent"].includes(task) ? { chat_template_kwargs: { enable_thinking: false } } : {}),
   } as never)) as { response?: string; choices?: { message?: { content?: string } }[] };
   const text = (res.response ?? res.choices?.[0]?.message?.content ?? "").trim();
-  if (task === "seo" || task === "tags" || task === "seo_full") {
+  if (task === "seo" || task === "tags" || task === "seo_full" || task === "tg_agent") {
     const m = text.match(/[\[{][\s\S]*[\]}]/);
     try { return { text, data: m ? JSON.parse(m[0]) : null }; } catch { return { text, data: null }; }
   }
@@ -142,15 +163,25 @@ export function cleanNote(text: string) {
 }
 
 /** Bài đã đăng mà chưa có lời bình → AI soạn (chạy ngầm sau khi lưu, không chặn người dùng) */
+/** Lời bình cần (viết lại): chưa có, hoặc do AI viết theo kiểu cũ (trước khi có in đậm + link, mốc 09/12/2026) — mỗi bài chỉ viết lại một lần */
+export const NOTE_DUE = "(author_note IS NULL OR trim(author_note) = '' OR (author_note_by = 'ai' AND author_note_at < 1796809800))";
+
 export async function fillAuthorNotes(context: Readonly<RouterContextProvider>, postId: string, today: string) {
   const d = env(context).DB;
-  const rows = (await d.prepare("SELECT lang, title, body FROM post_translations WHERE post_id = ? AND (author_note IS NULL OR trim(author_note) = '') AND length(body) > 200").bind(postId).all<{ lang: string; title: string; body: string }>()).results;
+  const rows = (await d.prepare(`SELECT lang, title, body FROM post_translations WHERE post_id = ? AND ${NOTE_DUE} AND length(body) > 200`).bind(postId).all<{ lang: string; title: string; body: string }>()).results;
   for (const r of rows) {
     try {
-      const out = await runAi(context, "author_note", { lang: r.lang, title: r.title, text: r.body.slice(0, 20_000), today });
-      const note = cleanNote(out.text);
-      if (note.length > 80) await d.prepare("UPDATE post_translations SET author_note = ?, author_note_by = 'ai', author_note_at = unixepoch() WHERE post_id = ? AND lang = ? AND (author_note IS NULL OR trim(author_note) = '')").bind(note, postId, r.lang).run();
-    } catch { /* lần lưu sau sẽ thử lại */ }
+      // Link được phép: các mục trong chính bài (#mục) + bài liên quan cùng ngôn ngữ trên site
+      const heads = [...r.body.matchAll(/^##\s+(.+)$/gm)].slice(0, 8).map((m) => ({ text: m[1].trim(), url: `#${anchorSlug(m[1])}` }));
+      const others = (await d.prepare(`SELECT t.title, t.slug FROM post_translations t JOIN posts p ON p.id = t.post_id
+        WHERE t.lang = ? AND p.status = 'published' AND p.type = 'post' AND p.id != ? ORDER BY p.published_at DESC LIMIT 12`).bind(r.lang, postId).all<{ title: string; slug: string }>()).results
+        .map((o) => ({ text: o.title, url: localePath(r.lang as Lang, `/blog/${o.slug}`) }));
+      const all = [...heads, ...others];
+      const links = all.map((l) => `  ${l.url} — ${l.text}`).join("\n");
+      const out = await runAi(context, "author_note", { lang: r.lang, title: r.title, text: r.body.slice(0, 20_000), today, links });
+      const note = keepLinks(cleanNote(out.text).replace(/\]\(\s+/g, "](").replace(/\s+\)/g, ")"), new Set(all.map((l) => l.url)));
+      if (note.length > 80) await d.prepare(`UPDATE post_translations SET author_note = ?, author_note_by = 'ai', author_note_at = unixepoch() WHERE post_id = ? AND lang = ? AND ${NOTE_DUE}`).bind(note, postId, r.lang).run();
+    } catch { /* lần sau sẽ thử lại */ }
   }
 }
 

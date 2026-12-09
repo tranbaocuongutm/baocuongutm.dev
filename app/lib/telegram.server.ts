@@ -2,11 +2,26 @@
 // Token nằm ở secret TELEGRAM_BOT_TOKEN (không lưu DB). Chat của chủ được gắn bằng mã một lần: /start <mã>.
 
 export type TgEvent = "contact" | "email" | "login";
+export type TgRole = "owner" | "editor";
+export type TgAdmin = { id: number; name: string; role: TgRole; userId?: string; at: number };
+export type TgPending = { kind: "schedule" | "idea" | "cover"; id?: string; text?: string; at: number };
+export type TgAuto = { translate: boolean; notes: boolean; digest: boolean; remind: boolean };
 export type TgConfig = {
   chatId?: number; chatName?: string; bot?: string; linkCode?: string; linkedAt?: number;
   events: Record<TgEvent, boolean>;
+  /** Người quản trị qua bot: người kết nối đầu tiên là chủ (owner), người được mời là biên tập (editor) */
+  admins?: TgAdmin[];
+  invite?: { code: string; exp: number };
+  /** Đang chờ người dùng trả lời (vd. gửi giờ hẹn đăng) — theo từng chat */
+  pending?: Record<string, TgPending>;
+  auto: TgAuto;
+  hookVer?: number;
+  lastCron?: number;
 };
-const DEFAULTS: TgConfig = { events: { contact: true, email: true, login: true } };
+const DEFAULTS: TgConfig = { events: { contact: true, email: true, login: true }, auto: { translate: true, notes: true, digest: true, remind: true } };
+/** Tăng khi đổi cấu hình webhook (allowed_updates…) → cron tự cài lại, không cần token thủ công */
+export const HOOK_VER = 3;
+const UPDATES = ["message", "callback_query"];
 
 type TgEnv = { DB: D1Database; SITE_URL?: string; TELEGRAM_BOT_TOKEN?: string };
 const token = (env: object) => (env as TgEnv).TELEGRAM_BOT_TOKEN;
@@ -18,7 +33,10 @@ export async function tgConfig(env: object): Promise<TgConfig> {
   const row = await (env as TgEnv).DB.prepare("SELECT value FROM settings WHERE key = 'telegram'").first<{ value: string }>();
   let v: Partial<TgConfig> = {};
   try { v = row ? JSON.parse(row.value) : {}; } catch { /* mặc định */ }
-  return { ...DEFAULTS, ...v, events: { ...DEFAULTS.events, ...v.events } };
+  const c: TgConfig = { ...DEFAULTS, ...v, events: { ...DEFAULTS.events, ...v.events }, auto: { ...DEFAULTS.auto, ...v.auto } };
+  // Cấu hình cũ chỉ có chatId → chat đó là chủ
+  if (!c.admins?.length && c.chatId) c.admins = [{ id: c.chatId, name: c.chatName ?? String(c.chatId), role: "owner", at: c.linkedAt ?? 0 }];
+  return c;
 }
 
 export async function saveTg(env: object, patch: Partial<TgConfig>) {
@@ -48,7 +66,7 @@ export async function webhookSecret(env: object) {
 export async function tgNotify(env: object, event: TgEvent, html: string, button?: { text: string; url: string }) {
   if (!token(env)) return false;
   const c = await tgConfig(env);
-  if (!c.chatId || !c.events[event]) return false;
+  if (!c.chatId || !c.events[event]) return false; // thông báo về chat của chủ
   const r = await tgApi(env, "sendMessage", {
     chat_id: c.chatId, text: html.slice(0, 4000), parse_mode: "HTML", link_preview_options: { is_disabled: true },
     ...(button ? { reply_markup: { inline_keyboard: [[button]] } } : {}),
@@ -62,45 +80,79 @@ export async function tgSetup(env: object, origin: string) {
   if (!me.ok || !me.result) throw new Error(me.description ?? "Token không hợp lệ");
   const hook = await tgApi(env, "setWebhook", {
     url: `${origin}/api/telegram`, secret_token: await webhookSecret(env),
-    allowed_updates: ["message"], drop_pending_updates: true, max_connections: 5,
+    allowed_updates: UPDATES, drop_pending_updates: true, max_connections: 5,
   });
   if (!hook.ok) throw new Error(hook.description ?? "Không đặt được webhook");
-  await tgApi(env, "setMyCommands", { commands: [
-    { command: "start", description: "Kết nối với baocuongutm.dev" },
-    { command: "ping", description: "Kiểm tra bot còn chạy" },
-    { command: "stop", description: "Ngừng nhận thông báo" },
-  ] });
+  await tgApi(env, "setMyCommands", { commands: COMMANDS });
   await tgApi(env, "setMyDescription", { description: "Bot riêng của baocuongutm.dev: báo lời nhắn từ form liên hệ, thư mới và các yêu cầu khác." });
   const linkCode = crypto.randomUUID().replace(/-/g, "").slice(0, 20);
-  const c = await saveTg(env, { bot: me.result.username, linkCode });
+  const c = await saveTg(env, { bot: me.result.username, linkCode, hookVer: HOOK_VER });
   return { bot: c.bot!, link: `https://t.me/${c.bot}?start=${linkCode}` };
 }
 
-type Update = { message?: { text?: string; chat: { id: number; type: string; first_name?: string; username?: string } } };
+export const COMMANDS = [
+  { command: "menu", description: "Bảng điều khiển" },
+  { command: "new", description: "Viết bài từ ý tưởng: /new <ý tưởng>" },
+  { command: "posts", description: "Bài viết gần đây" },
+  { command: "queue", description: "Lịch đăng bài" },
+  { command: "task", description: "Thêm việc: /task mai 9h gọi khách" },
+  { command: "tasks", description: "Việc cần làm" },
+  { command: "stats", description: "Tổng quan site" },
+  { command: "leads", description: "Khách mới từ form" },
+  { command: "mail", description: "Thư mới" },
+  { command: "cron", description: "Việc tự động" },
+  { command: "invite", description: "Mời thêm người quản trị" },
+  { command: "help", description: "Hướng dẫn" },
+  { command: "cancel", description: "Huỷ thao tác đang chờ" },
+];
 
-/** Xử lý tin nhắn gửi tới bot (webhook) */
-export async function tgHandleUpdate(env: object, u: Update) {
-  const m = u.message;
-  if (!m?.text || m.chat.type !== "private") return;
-  const c = await tgConfig(env);
-  const reply = (text: string) => tgApi(env, "sendMessage", { chat_id: m.chat.id, text, parse_mode: "HTML", link_preview_options: { is_disabled: true } });
-  const [cmd, arg] = m.text.trim().split(/\s+/, 2);
+/** Nút menu mở Mini App quản trị — chỉ đặt riêng cho chat của người quản trị (người khác chỉ thấy nút lệnh) */
+export function tgMenuButton(env: object, chatId: number, on: boolean) {
   const site = (env as TgEnv).SITE_URL ?? "https://baocuongutm.dev";
+  return tgApi(env, "setChatMenuButton", { chat_id: chatId, menu_button: on ? { type: "web_app", text: "Quản trị", web_app: { url: `${site}/admin/tg` } } : { type: "commands" } });
+}
 
-  if (cmd === "/start" && arg && c.linkCode && arg === c.linkCode) {
-    await saveTg(env, { chatId: m.chat.id, chatName: m.chat.username ? `@${m.chat.username}` : m.chat.first_name ?? String(m.chat.id), linkCode: undefined, linkedAt: Math.floor(Date.now() / 1000) });
-    await reply(`✅ <b>Đã kết nối</b> với ${tgEsc(site)}.\nLời nhắn từ form liên hệ, thư mới và cảnh báo đăng nhập sẽ về đây.`);
-    return;
-  }
-  if (m.chat.id !== c.chatId) {
-    await reply(`Đây là bot riêng của baocuongutm.dev.\nMuốn nhắn cho mình? Gửi lời nhắn tại ${tgEsc(site)}/#contact`);
-    return;
-  }
-  if (cmd === "/ping") { await reply("🏓 Bot vẫn chạy."); return; }
-  if (cmd === "/stop") {
-    await saveTg(env, { chatId: undefined, chatName: undefined });
-    await reply("Đã ngừng gửi thông báo. Vào Cài đặt → Telegram để kết nối lại.");
-    return;
-  }
-  await reply("Lệnh: /ping, /stop. Mọi thông báo sẽ tự về đây.");
+/** Cron gọi: webhook cũ (thiếu callback_query…) → tự cài lại theo HOOK_VER */
+export async function tgEnsureWebhook(env: object) {
+  if (!token(env)) return;
+  const c = await tgConfig(env);
+  if (!c.bot || (c.hookVer ?? 1) >= HOOK_VER) return;
+  const site = (env as TgEnv).SITE_URL ?? "https://baocuongutm.dev";
+  const r = await tgApi(env, "setWebhook", { url: `${site}/api/telegram`, secret_token: await webhookSecret(env), allowed_updates: UPDATES, max_connections: 5 });
+  if (!r.ok) return;
+  await tgApi(env, "setMyCommands", { commands: COMMANDS });
+  for (const a of c.admins ?? []) await tgMenuButton(env, a.id, true);
+  await saveTg(env, { hookVer: HOOK_VER });
+}
+
+/** Tải tệp người dùng gửi cho bot (ảnh…) — Bot API giới hạn 20 MB */
+export async function tgDownload(env: object, fileId: string) {
+  const f = await tgApi<{ file_path?: string; file_size?: number }>(env, "getFile", { file_id: fileId });
+  if (!f.ok || !f.result?.file_path) return null;
+  const r = await fetch(`https://api.telegram.org/file/bot${token(env)}/${f.result.file_path}`);
+  return r.ok ? new Uint8Array(await r.arrayBuffer()) : null;
+}
+
+/** Kiểm chữ ký initData của Mini App (HMAC-SHA256, khoá "WebAppData") → người dùng Telegram hoặc null */
+export async function tgVerifyInit(env: object, initData: string, maxAge = 86400) {
+  const t = token(env);
+  if (!t || !initData) return null;
+  const p = new URLSearchParams(initData);
+  const hash = p.get("hash");
+  if (!hash) return null;
+  p.delete("hash");
+  const dcs = [...p].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)).map(([k, v]) => `${k}=${v}`).join("\n");
+  const enc = new TextEncoder();
+  const hmac = async (key: ArrayBuffer | Uint8Array, data: string) =>
+    crypto.subtle.sign("HMAC", await crypto.subtle.importKey("raw", key, { name: "HMAC", hash: "SHA-256" }, false, ["sign"]), enc.encode(data));
+  const secret = await hmac(enc.encode("WebAppData"), t);
+  const sig = new Uint8Array(await hmac(secret, dcs));
+  const want = new Uint8Array((hash.match(/../g) ?? []).map((h) => parseInt(h, 16)));
+  if (want.length !== sig.length) return null;
+  let diff = 0;
+  for (let i = 0; i < sig.length; i++) diff |= sig[i] ^ want[i];
+  if (diff) return null;
+  const auth = Number(p.get("auth_date"));
+  if (!auth || Date.now() / 1000 - auth > maxAge) return null;
+  try { return JSON.parse(p.get("user") ?? "") as { id: number; first_name?: string; username?: string; photo_url?: string }; } catch { return null; }
 }
