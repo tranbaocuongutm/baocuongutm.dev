@@ -112,7 +112,8 @@ export async function action({ params, request, context }: Route.ActionArgs) {
     const noteAt = note && note !== old[lang]?.author_note ? now() : old[lang]?.author_note_at ?? null;
     stmts.push(d.prepare(`INSERT INTO post_translations (post_id, lang, slug, title, excerpt, body, seo_title, seo_desc, author_note, author_note_by, author_note_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)
       ON CONFLICT(post_id, lang) DO UPDATE SET slug=excluded.slug, title=excluded.title, excerpt=excluded.excerpt, body=excluded.body, seo_title=excluded.seo_title, seo_desc=excluded.seo_desc,
-        author_note=excluded.author_note, author_note_by=excluded.author_note_by, author_note_at=excluded.author_note_at, updated_at=excluded.updated_at`)
+        author_note=excluded.author_note, author_note_by=excluded.author_note_by, author_note_at=excluded.author_note_at, updated_at=excluded.updated_at,
+        translated_by = CASE WHEN post_translations.body = excluded.body AND post_translations.title = excluded.title THEN post_translations.translated_by ELSE NULL END`)
       .bind(id, lang, tr.slug, tr.title, tr.excerpt || null, tr.body, tr.seo_title || null, tr.seo_desc || null, note, noteBy, noteAt, now()));
     if (old[lang] && (old[lang].body !== tr.body || old[lang].title !== tr.title))
       stmts.push(d.prepare("INSERT INTO post_revisions (post_id, lang, title, body, user_id) VALUES (?,?,?,?,?)").bind(id, lang, old[lang].title, old[lang].body, u.id));

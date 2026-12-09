@@ -4,6 +4,7 @@
 // Mọi thư đi/đến đều ghi vào bảng email_messages để xem lại trong Hộp thư.
 import PostalMime from "postal-mime";
 import { now, uid } from "./db.server";
+import { tgEsc, tgNotify } from "./telegram.server";
 
 export type EmailSettings = {
   fromAddress: string;      // địa chỉ gửi, thuộc tên miền đã bật Email Sending
@@ -132,6 +133,9 @@ export async function handleInbound(message: ForwardableEmailMessage, env: Env, 
       text: `Chào ${name},\n\nMình đã nhận được thư của bạn và sẽ trả lời sớm nhất có thể.\n\nThanks for your email — I'll get back to you soon.\n\n${s.fromName}`,
     }));
   }
+  if (!isBot && spamScore < 5) ctx.waitUntil(tgNotify(env, "email",
+    `✉️ <b>Thư mới</b> tới ${tgEsc(message.to)}\nTừ: <b>${tgEsc(name)}</b> ${tgEsc(from)}\n<b>${tgEsc(subject)}</b>\n\n${tgEsc(text.replace(/\s+\n/g, "\n").trim().slice(0, 1500))}`,
+    { text: "Mở hộp thư", url: `${env.SITE_URL}/admin/inbox` }).catch(() => false));
   if (isEmail(s.notifyTo) && !isBot && s.notifyTo.toLowerCase() !== from && !isEmail(s.forwardTo)) {
     ctx.waitUntil(sendMail(env, s, {
       to: s.notifyTo, subject: `[Thư mới] ${subject}`, replyTo: from, contactId,

@@ -5,6 +5,7 @@ import { db, now, one, run, uid } from "~/lib/db.server";
 import { requireModule, moduleSettings } from "~/lib/site.server";
 import { emailSettings, isEmail, sendMail } from "~/lib/email.server";
 import { cfContext } from "~/lib/context";
+import { tgEsc, tgNotify } from "~/lib/telegram.server";
 
 export async function loader() { throw new Response(null, { status: 302, headers: { Location: "/#contact" } }); }
 
@@ -13,8 +14,11 @@ export async function action({ request, context }: Route.ActionArgs) {
   const f = await request.formData();
   if (f.get("website")) return { ok: true }; // bot
   const name = String(f.get("name") ?? "").trim().slice(0, 120);
-  const email = String(f.get("email") ?? "").trim().toLowerCase().slice(0, 160);
-  const phone = String(f.get("phone") ?? "").replace(/[^\d+ ]/g, "").slice(0, 30);
+  // Ô gộp "reach": có @ → email, còn lại → số điện thoại (vẫn nhận email/phone riêng cho form cũ)
+  const reach = String(f.get("reach") ?? "").trim();
+  const email = String(f.get("email") ?? (reach.includes("@") ? reach : "")).trim().toLowerCase().slice(0, 160);
+  const phone = String(f.get("phone") ?? (reach.includes("@") ? "" : reach)).replace(/[^\d+ ]/g, "").slice(0, 30);
+  if (reach && !reach.includes("@") && phone.replace(/\D/g, "").length < 8) return data({ error: "invalid" }, { status: 400 });
   const message = String(f.get("message") ?? "").trim().slice(0, 4000);
   if (!name || !message || (!email && !phone) || (email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email))) return data({ error: "invalid" }, { status: 400 });
 
@@ -35,10 +39,16 @@ export async function action({ request, context }: Route.ActionArgs) {
     await run(d, "UPDATE crm_contacts SET updated_at = ? WHERE id = ?", now(), contactId);
   }
   await run(d, "INSERT INTO crm_activities (id, contact_id, kind, content) VALUES (?,?, 'form', ?)", uid("ac_"), contactId,
-    `[${String(f.get("lang") ?? "vi")}] ${message}`);
+    `[${String(f.get("lang") ?? "vi")}]${f.get("topic") ? ` [${String(f.get("topic")).slice(0, 40)}]` : ""} ${message}`);
 
   // Email Worker: báo chủ site + (tuỳ chọn) xác nhận cho khách — chạy nền, không làm chậm form
   const { env, ctx } = context.get(cfContext);
+  const lang = String(f.get("lang") ?? "vi") === "en" ? "en" : "vi";
+  const topic = String(f.get("topic") ?? "").slice(0, 40);
+  ctx.waitUntil(tgNotify(env, "contact",
+    `📩 <b>Lời nhắn mới</b>${topic ? ` · ${tgEsc(topic)}` : ""} · ${lang === "en" ? "🇬🇧" : "🇻🇳"}${existing ? " · khách cũ" : ""}\n` +
+    `<b>${tgEsc(name)}</b>\n${[email, phone].filter(Boolean).map(tgEsc).join(" · ")}\n\n${tgEsc(message.slice(0, 3000))}`,
+    { text: "Mở trong CRM", url: `${env.SITE_URL}/admin/crm/${contactId}` }).catch(() => false));
   ctx.waitUntil((async () => {
     const s = await emailSettings(env);
     if (!s) return;

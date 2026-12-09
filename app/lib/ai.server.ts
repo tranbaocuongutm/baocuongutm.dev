@@ -2,9 +2,9 @@
 import type { RouterContextProvider } from "react-router";
 import { env } from "./db.server";
 import { moduleSettings } from "./site.server";
-import { slugify } from "./slug";
+import { slugify, uniqueSlug } from "./slug";
 
-export type AiTask = "draft" | "rewrite" | "translate" | "excerpt" | "seo" | "seo_full" | "author_note" | "tags" | "outline" | "crm_summary" | "crm_reply" | "chat";
+export type AiTask = "draft" | "rewrite" | "translate" | "excerpt" | "seo" | "seo_full" | "author_note" | "translate_short" | "tags" | "outline" | "crm_summary" | "crm_reply" | "chat";
 
 const SYSTEM = `Bạn là trợ lý biên tập cho CMS của Trần Bảo Cường (baocuongutm.dev) — lập trình viên web, phần mềm đa nền tảng, game, và chủ quán True Cafe.
 Giọng văn: thân thiện, ngắn gọn, hài hước nhẹ, rõ ràng. Viết Markdown sạch. Không bịa số liệu, không bịa trích dẫn.
@@ -17,6 +17,7 @@ function prompt(task: AiTask, input: Record<string, string>) {
     case "outline": return `Lập dàn ý chi tiết (Markdown, gạch đầu dòng) bằng ${lang} cho bài viết về:\n${input.topic}`;
     case "rewrite": return `Viết lại đoạn sau bằng ${lang} cho ${input.style || "mạch lạc, cuốn hút hơn"}, giữ nguyên ý và định dạng Markdown:\n\n${input.text}`;
     case "translate": return `Dịch bài Markdown sau sang ${input.to === "en" ? "English" : "tiếng Việt"} tự nhiên, giữ nguyên cấu trúc Markdown, link và code. Dòng đầu là tiêu đề đã dịch, dòng thứ hai để trống, sau đó là nội dung.\n\nTIÊU ĐỀ: ${input.title}\n\n${input.text}`;
+    case "translate_short": return `Translate the following ${input.from === "en" ? "English" : "Vietnamese"} text into natural ${input.to === "en" ? "English" : "Vietnamese"}. Keep the tone, the first person voice and the paragraph breaks. Return only the translation.\n\n${input.text}`;
     case "excerpt": return `Viết đoạn tóm tắt 1–2 câu (tối đa 200 ký tự) bằng ${lang} cho bài sau:\n\n${input.text}`;
     case "seo": return `Trả về JSON {"title": "...", "description": "..."} cho SEO bằng ${lang}: title ≤ 60 ký tự, description ≤ 155 ký tự. Chỉ JSON.\n\nBài viết:\n${input.text}`;
     case "seo_full": return `Bạn là chuyên gia SEO tiếng Việt. Phân tích bài viết dưới đây (ngôn ngữ: ${lang}) và trả về DUY NHẤT một JSON:
@@ -63,8 +64,8 @@ export async function runAi(context: Readonly<RouterContextProvider>, task: AiTa
   const res = (await env(context).AI.run(cfg.model as keyof AiModels, {
     messages: [{ role: "system", content: SYSTEM }, { role: "user", content: prompt(task, input) }],
     // Tác vụ ngắn không cần "suy nghĩ" (nhanh gấp nhiều lần); SEO toàn diện được nghĩ và có nhiều token hơn
-    max_tokens: task === "seo_full" ? Math.max(4096, Number(cfg.maxTokens)) : cfg.maxTokens,
-    ...(["seo", "tags", "excerpt", "crm_summary", "author_note"].includes(task) ? { chat_template_kwargs: { enable_thinking: false } } : {}),
+    max_tokens: task === "seo_full" ? Math.max(4096, Number(cfg.maxTokens)) : task === "translate" ? Math.max(6144, Number(cfg.maxTokens)) : cfg.maxTokens,
+    ...(["seo", "tags", "excerpt", "crm_summary", "author_note", "translate", "translate_short"].includes(task) ? { chat_template_kwargs: { enable_thinking: false } } : {}),
   } as never)) as { response?: string; choices?: { message?: { content?: string } }[] };
   const text = (res.response ?? res.choices?.[0]?.message?.content ?? "").trim();
   if (task === "seo" || task === "tags" || task === "seo_full") {
@@ -151,4 +152,37 @@ export async function fillAuthorNotes(context: Readonly<RouterContextProvider>, 
       if (note.length > 80) await d.prepare("UPDATE post_translations SET author_note = ?, author_note_by = 'ai', author_note_at = unixepoch() WHERE post_id = ? AND lang = ? AND (author_note IS NULL OR trim(author_note) = '')").bind(note, postId, r.lang).run();
     } catch { /* lần lưu sau sẽ thử lại */ }
   }
+}
+
+/** Dịch một bài đã đăng sang ngôn ngữ còn thiếu (mặc định vi → en): tiêu đề, slug, nội dung, tóm tắt, SEO, lời bình */
+export async function translatePost(context: Readonly<RouterContextProvider>, postId: string, from = "vi", to = "en") {
+  const d = env(context).DB;
+  const src = await d.prepare("SELECT * FROM post_translations WHERE post_id = ? AND lang = ?").bind(postId, from)
+    .first<{ title: string; body: string; author_note: string | null; author_note_by: string | null; author_note_at: number | null }>();
+  if (!src || src.body.length < 200) return false;
+  if (await d.prepare("SELECT 1 FROM post_translations WHERE post_id = ? AND lang = ?").bind(postId, to).first()) return false;
+
+  const out = (await runAi(context, "translate", { to, title: src.title, text: src.body })).text
+    .replace(/^```(?:markdown)?\s*|\s*```$/g, "").trim();
+  const [first, ...rest] = out.split("\n");
+  const title = first.replace(/^#+\s*/, "").replace(/^(title|tiêu đề)\s*:\s*/i, "").replace(/^["“]|["”]$/g, "").trim().slice(0, 200);
+  const body = rest.join("\n").trim();
+  // bản dịch bị cắt cụt/hỏng → bỏ, lượt cron sau thử lại
+  if (!title || body.length < src.body.length * 0.6 || (src.body.match(/^#{2,3} /gm)?.length ?? 0) > (body.match(/^#{2,3} /gm)?.length ?? 0) + 1) return false;
+
+  const [seo, excerpt, note] = await Promise.all([
+    runAi(context, "seo", { lang: to, text: body.slice(0, 8000) }).catch(() => null),
+    runAi(context, "excerpt", { lang: to, text: body.slice(0, 8000) }).catch(() => null),
+    src.author_note ? runAi(context, "translate_short", { from, to, text: src.author_note }).catch(() => null) : Promise.resolve(null),
+  ]);
+  const sd = (seo?.data ?? {}) as { title?: string; description?: string };
+  const taken = new Set((await d.prepare("SELECT slug FROM post_translations WHERE lang = ?").bind(to).all<{ slug: string }>()).results.map((r) => r.slug));
+  const slug = await uniqueSlug(slugify(title, { max: 70, fallback: "post" }), (x) => taken.has(x), 80);
+  const noteText = note?.text ? cleanNote(note.text) : null;
+  await d.prepare(`INSERT INTO post_translations (post_id, lang, slug, title, excerpt, body, seo_title, seo_desc, author_note, author_note_by, author_note_at, translated_by, updated_at)
+    VALUES (?,?,?,?,?,?,?,?,?,?,?, 'ai', unixepoch()) ON CONFLICT(post_id, lang) DO NOTHING`)
+    .bind(postId, to, slug, title, excerpt?.text.replace(/^["“]|["”]$/g, "").trim().slice(0, 300) || null, body,
+      sd.title?.slice(0, 120) || null, sd.description?.slice(0, 300) || null,
+      noteText, noteText ? src.author_note_by : null, noteText ? src.author_note_at : null).run();
+  return true;
 }

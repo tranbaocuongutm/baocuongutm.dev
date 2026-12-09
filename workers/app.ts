@@ -1,6 +1,6 @@
 import { createRequestHandler, RouterContextProvider } from "react-router";
 import { cfContext } from "../app/lib/context";
-import { fillAuthorNotes } from "../app/lib/ai.server";
+import { fillAuthorNotes, translatePost } from "../app/lib/ai.server";
 import { moduleOn } from "../app/lib/site.server";
 import { fmtDay } from "../app/lib/time";
 import { serveMedia } from "../app/lib/media.server";
@@ -66,6 +66,11 @@ export default {
         WHERE p.type = 'post' AND p.status = 'published' AND (t.author_note IS NULL OR trim(t.author_note) = '') AND length(t.body) > 200
         ORDER BY p.published_at DESC LIMIT 2`).all<{ id: string }>()).results;
       for (const r of due) await fillAuthorNotes(context, r.id, fmtDay(t));
+      // Bản tiếng Anh: bài đã đăng chưa có bản en → AI dịch (2 bài/lượt, song song)
+      const missing = (await env.DB.prepare(`SELECT p.id FROM posts p JOIN post_translations v ON v.post_id = p.id AND v.lang = 'vi'
+        WHERE p.type = 'post' AND p.status = 'published' AND NOT EXISTS (SELECT 1 FROM post_translations e WHERE e.post_id = p.id AND e.lang = 'en')
+        ORDER BY p.published_at DESC LIMIT 2`).all<{ id: string }>()).results;
+      await Promise.all(missing.map((r) => translatePost(context, r.id).catch((e) => console.error("translate", r.id, e))));
     }
   },
 

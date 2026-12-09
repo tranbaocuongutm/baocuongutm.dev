@@ -6,6 +6,8 @@ import { all, audit, db, json, one, run, slugify, uid } from "~/lib/db.server";
 import { SCOPES, type Scope } from "~/lib/perms";
 import { PageHead, fmtDate, useActionToast } from "~/components/admin/ui";
 import type { SiteSettings } from "~/lib/site.server";
+import { cfContext } from "~/lib/context";
+import { saveTg, tgConfig, tgHasToken, tgNotify, tgSetup, type TgEvent } from "~/lib/telegram.server";
 import { allPublicPaths, pingIndexNow, saveSeo, seoSettings, VERIFY_META } from "~/lib/indexnow.server";
 
 export async function loader({ context }: Route.LoaderArgs) {
@@ -16,7 +18,11 @@ export async function loader({ context }: Route.LoaderArgs) {
     "SELECT t.id, t.name, t.prefix, t.scopes, t.last_used_at, t.expires_at, t.created_at, u.name owner FROM api_tokens t JOIN users u ON u.id = t.user_id ORDER BY t.created_at DESC");
   const cats = await all<{ id: string; slug: string; name: string }>(d, "SELECT * FROM categories ORDER BY slug");
   const seoCfg = await seoSettings(context);
-  return { site, tokens, seo: { verify: seoCfg.verify ?? {}, lastPing: seoCfg.lastPing ?? null, key: !!seoCfg.indexnowKey }, cats: cats.map((c) => ({ ...c, name: json<Record<string, string>>(c.name, {}) })), me: u };
+  const { env } = context.get(cfContext);
+  const tgc = await tgConfig(env);
+  const tg = { hasToken: tgHasToken(env), bot: tgc.bot ?? null, chatName: tgc.chatName ?? null, linked: !!tgc.chatId, events: tgc.events,
+    link: tgc.bot && tgc.linkCode && !tgc.chatId ? `https://t.me/${tgc.bot}?start=${tgc.linkCode}` : null };
+  return { tg, site, tokens, seo: { verify: seoCfg.verify ?? {}, lastPing: seoCfg.lastPing ?? null, key: !!seoCfg.indexnowKey }, cats: cats.map((c) => ({ ...c, name: json<Record<string, string>>(c.name, {}) })), me: u };
 }
 
 const SiteSchema = z.object({
@@ -45,6 +51,30 @@ export async function action({ request, context }: Route.ActionArgs) {
     await run(d, "INSERT INTO settings (key, value) VALUES ('site', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value", JSON.stringify({ ...cur, ...p.data }));
     await audit(context, request, u.id, "settings.site");
     return { ok: true };
+  }
+  if (intent.startsWith("tg-")) {
+    const { env } = context.get(cfContext);
+    if (intent === "tg-setup") {
+      try {
+        const r = await tgSetup(env, new URL(request.url).origin);
+        await audit(context, request, u.id, "telegram.setup");
+        return { ok: true, message: `Đã cài @${r.bot}. Bấm "Mở Telegram để kết nối".` };
+      } catch (e) { return data({ error: `Telegram: ${(e as Error).message}` }, { status: 400 }); }
+    }
+    if (intent === "tg-test") {
+      const sent = await tgNotify(env, "contact", "🧪 <b>Gửi thử</b> từ Cài đặt — bot đang hoạt động.");
+      return sent ? { ok: true, message: "Đã gửi tin thử" } : data({ error: "Chưa gửi được (chưa kết nối hoặc đã tắt thông báo lời nhắn)" }, { status: 400 });
+    }
+    if (intent === "tg-events") {
+      const events = Object.fromEntries((["contact", "email", "login"] as TgEvent[]).map((k) => [k, f.get(`ev.${k}`) === "on"])) as Record<TgEvent, boolean>;
+      await saveTg(env, { events });
+      return { ok: true, message: "Đã lưu loại thông báo" };
+    }
+    if (intent === "tg-unlink") {
+      await saveTg(env, { chatId: undefined, chatName: undefined });
+      await audit(context, request, u.id, "telegram.unlink");
+      return { ok: true, message: "Đã ngắt kết nối chat" };
+    }
   }
   if (intent === "seo") {
     const verify: Record<string, string> = Object.fromEntries(Object.keys(VERIFY_META).map((k) => [k, String(f.get(`v.${k}`) ?? "").trim().replace(/^.*content="([^"]+)".*$/s, "$1").slice(0, 200)]).filter(([, v]) => v));
@@ -84,7 +114,7 @@ export async function action({ request, context }: Route.ActionArgs) {
 export const meta = () => [{ title: "Cài đặt — CMS" }];
 
 export default function Settings() {
-  const { site, tokens, cats, seo } = useLoaderData<typeof loader>();
+  const { site, tokens, cats, seo, tg } = useLoaderData<typeof loader>();
   useActionToast();
   const a = useActionData<typeof action>() as { token?: string } | undefined;
   return (
@@ -104,6 +134,31 @@ export default function Settings() {
         </label>
         <button className="btn btn-primary justify-self-start">Lưu hồ sơ</button>
       </Form>
+
+      <section className="card p-3 sm:p-4 mb-5 sm:mb-8">
+        <div className="flex flex-wrap items-center gap-2">
+          <h2 className="font-semibold text-lg">Thông báo Telegram</h2>
+          <span className={`badge ${tg.linked ? "text-success" : "text-muted"}`}>{tg.linked ? `Đã kết nối ${tg.chatName ?? ""}` : tg.hasToken ? "Chưa kết nối chat" : "Chưa có token"}</span>
+          {tg.bot && <a className="badge hover:!text-accent" href={`https://t.me/${tg.bot}`} target="_blank" rel="noreferrer">@{tg.bot}</a>}
+        </div>
+        <p className="text-sm text-muted mt-1 mb-3">Lời nhắn form liên hệ, thư mới và cảnh báo đăng nhập gửi thẳng về Telegram.
+          {!tg.hasToken && <> Tạo bot với @BotFather rồi lưu token: <code>npx wrangler secret put TELEGRAM_BOT_TOKEN</code>.</>}</p>
+        <div className="flex flex-wrap gap-2">
+          <Form method="post"><button className="btn" name="intent" value="tg-setup" disabled={!tg.hasToken}>{tg.bot ? "Cài lại bot & tạo mã kết nối" : "Cài bot"}</button></Form>
+          {tg.link && <a className="btn btn-primary" href={tg.link} target="_blank" rel="noreferrer">Mở Telegram để kết nối</a>}
+          {tg.linked && <Form method="post"><button className="btn" name="intent" value="tg-test">Gửi thử</button></Form>}
+          {tg.linked && <Form method="post"><button className="btn btn-plain" name="intent" value="tg-unlink">Ngắt kết nối</button></Form>}
+        </div>
+        {tg.linked && (
+          <Form method="post" className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-line pt-3 text-sm">
+            <input type="hidden" name="intent" value="tg-events" />
+            {([["contact", "Lời nhắn form"], ["email", "Thư mới"], ["login", "Đăng nhập quản trị"]] as const).map(([k, l]) => (
+              <label key={k} className="flex items-center gap-2"><input type="checkbox" name={`ev.${k}`} defaultChecked={tg.events[k]} className="size-4 accent-[var(--accent)]" />{l}</label>
+            ))}
+            <button className="btn btn-sm">Lưu</button>
+          </Form>
+        )}
+      </section>
 
       <section className="card p-3 sm:p-4 mb-5 sm:mb-8">
         <h2 className="font-semibold text-lg">SEO & công cụ tìm kiếm</h2>

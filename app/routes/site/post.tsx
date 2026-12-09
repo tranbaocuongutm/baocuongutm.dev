@@ -97,6 +97,7 @@ export default function Post() {
           </ol>
         </details>
       )}
+      {post.translated_by === "ai" && <p className="mb-4 rounded-xl bg-fill px-3 py-2 text-xs text-muted sm:mb-6">{t(lang, "blog.machine")}{other && alternates[other] ? <> · <a href={alternates[other]} hrefLang={other} className="text-accent underline-offset-2 hover:underline">{t(lang, "blog.otherLang")}</a></> : null}</p>}
       <div className="prose-cms" dangerouslySetInnerHTML={{ __html: post.html }} />
       {post.author_note && (
         <section className="mt-6 rounded-2xl border border-accent/20 bg-accent/5 p-4 sm:mt-10 sm:p-6" aria-labelledby="loi-binh">

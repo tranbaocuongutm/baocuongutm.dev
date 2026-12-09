@@ -57,5 +57,6 @@ export default [
     route("v1/posts", "routes/api/v1-posts.ts"),
     route("v1/posts/:id", "routes/api/v1-post.ts"),
     route("v1/contacts", "routes/api/v1-contacts.ts"),
+    route("telegram", "routes/api/telegram.ts"),
   ]),
 ] satisfies RouteConfig;
