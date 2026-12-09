@@ -77,7 +77,7 @@ export async function action({ params, request, context }: Route.ActionArgs) {
       const last = await one<{ message_id: string | null }>(d, "SELECT message_id FROM email_messages WHERE contact_id = ? AND direction = 'in' ORDER BY created_at DESC LIMIT 1", id);
       const r = await sendMail(env(context), es, { to: c.email, subject, text, contactId: id, userId: u.id, inReplyTo: subject.startsWith("Re:") ? last?.message_id : null });
       if (!r.ok) return data({ error: `Gửi lỗi: ${r.error}` }, { status: 502 });
-      await run(d, "INSERT INTO crm_activities (id, contact_id, kind, content, user_id) VALUES (?,?, 'email', ?, ?)", uid("ac_"), id, `✉ ${subject}\n\n${text.slice(0, 2000)}`, u.id);
+      await run(d, "INSERT INTO crm_activities (id, contact_id, kind, content, user_id) VALUES (?,?, 'email', ?, ?)", uid("ac_"), id, `${subject}\n\n${text.slice(0, 2000)}`, u.id);
       await run(d, "UPDATE crm_contacts SET updated_at = ?, stage = CASE WHEN stage = 'lead' THEN 'contacted' ELSE stage END WHERE id = ?", now(), id);
       await audit(context, request, u.id, "crm.send-email", "contact", id);
       return { ok: true, message: "Đã gửi email" };

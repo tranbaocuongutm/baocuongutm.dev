@@ -63,7 +63,7 @@ function Preview({ t, mode }: { t: ThemeTokens; mode: "light" | "dark" }) {
         <div className="flex items-center justify-between text-xs text-muted"><span>{mode === "light" ? "Sáng" : "Tối"}</span><span className="flex gap-1"><i className="size-2 rounded-full bg-accent" /><i className="size-2 rounded-full bg-accent2" /></span></div>
         <div className="mt-3 grid grid-cols-[1fr_120px] items-center gap-3">
           <div className="border border-line bg-paper p-3 sm:p-4" style={{ borderRadius: t.radius }}>
-            <div className="text-lg font-semibold tracking-tight">Xin chào 👋</div>
+            <div className="text-lg font-semibold tracking-tight">Xin chào</div>
             <p className="text-sm text-muted">Chữ phụ trên thẻ</p>
             <div className="mt-3 flex gap-2">
               <span className="rounded-full bg-accent px-3 py-1 text-xs font-medium text-white">Nút chính</span>

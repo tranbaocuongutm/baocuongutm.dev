@@ -903,7 +903,7 @@ function AutoSection() {
                 try { await api("seoNow", { campaign: k }); say(`Đã xếp hàng bài ${k === "owner" ? "Chủ quán" : "Cộng đồng game"} — vài phút nữa bot gửi bản nháp để duyệt.`, "success"); }
                 catch (e) { say((e as Error).message, "error"); }
               }}>
-                <div className="grow"><b>{k === "owner" ? "☕ Chủ quán" : "🎮 Cộng đồng game"}</b><small className="hint">AI tìm web, đọc nguồn, viết nháp chuẩn SEO</small></div>
+                <div className="grow"><b>{k === "owner" ? "Chủ quán" : "Cộng đồng game"}</b><small className="hint">AI tìm web, đọc nguồn, viết nháp chuẩn SEO</small></div>
                 <Send size={16} className="accent" />
               </button>
             ))}

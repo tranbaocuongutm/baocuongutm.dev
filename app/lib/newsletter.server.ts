@@ -163,7 +163,7 @@ export async function confirmSubscriber(env: Env, id: string, token: string): Pr
   if (sub.status !== "active") {
     await env.DB.prepare("UPDATE subscribers SET status = 'active', confirmed_at = ?, unsubscribed_at = NULL, unsub_reason = NULL, updated_at = ? WHERE id = ?").bind(now(), now(), id).run();
     await event(env, id, "confirm");
-    await tgNotify(env, "contact", `📬 <b>Người đăng ký bản tin mới</b>\n${tgEsc(sub.email)} · ${segmentsOf(sub).map((s) => SEGMENTS[s].vi).join(", ")}`).catch(() => undefined);
+    await tgNotify(env, "contact", `<b>Người đăng ký bản tin mới</b>\n${tgEsc(sub.email)} · ${segmentsOf(sub).map((s) => SEGMENTS[s].vi).join(", ")}`).catch(() => undefined);
   }
   return { ...sub, status: "active" };
 }
@@ -291,7 +291,7 @@ export async function processCampaigns(env: Env, max = 40) {
     if (waiting) return; // còn người đang trong 24 giờ chờ — lượt sau gửi tiếp
     await env.DB.prepare("UPDATE email_campaigns SET status = 'sent', sent_at = ?, updated_at = ? WHERE id = ?").bind(t, t, c.id).run();
     const n = await env.DB.prepare("SELECT SUM(status='sent') ok, SUM(status='failed') bad FROM email_sends WHERE campaign_id = ?").bind(c.id).first<{ ok: number; bad: number }>();
-    await tgNotify(env, "contact", `📨 <b>Đã gửi xong chiến dịch</b> “${tgEsc(c.name)}”: ${n?.ok ?? 0} thư${n?.bad ? `, lỗi ${n.bad}` : ""}.`).catch(() => undefined);
+    await tgNotify(env, "contact", `<b>Đã gửi xong chiến dịch</b> “${tgEsc(c.name)}”: ${n?.ok ?? 0} thư${n?.bad ? `, lỗi ${n.bad}` : ""}.`).catch(() => undefined);
     return;
   }
   for (const sub of subs) {

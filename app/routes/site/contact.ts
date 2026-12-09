@@ -46,7 +46,7 @@ export async function action({ request, context }: Route.ActionArgs) {
   const lang = String(f.get("lang") ?? "vi") === "en" ? "en" : "vi";
   const topic = String(f.get("topic") ?? "").slice(0, 40);
   ctx.waitUntil(tgNotify(env, "contact",
-    `📩 <b>Lời nhắn mới</b>${topic ? ` · ${tgEsc(topic)}` : ""} · ${lang === "en" ? "🇬🇧" : "🇻🇳"}${existing ? " · khách cũ" : ""}\n` +
+    `<b>Lời nhắn mới</b>${topic ? ` · ${tgEsc(topic)}` : ""} · ${lang === "en" ? "EN" : "VI"}${existing ? " · khách cũ" : ""}\n` +
     `<b>${tgEsc(name)}</b>\n${[email, phone].filter(Boolean).map(tgEsc).join(" · ")}\n\n${tgEsc(message.slice(0, 3000))}`,
     { text: "Mở trong CRM", url: `${env.SITE_URL}/admin/crm/${contactId}` }).catch(() => false));
   ctx.waitUntil((async () => {

@@ -38,7 +38,7 @@ export type Update = {
 
 const SITE = (c: Ctx) => (c.get(cfContext).env as { SITE_URL?: string }).SITE_URL ?? "https://baocuongutm.dev";
 const envOf = (c: Ctx) => c.get(cfContext).env;
-const VN_STATUS: Record<string, string> = { draft: "📝 Nháp", review: "👀 Chờ duyệt", scheduled: "⏰ Hẹn giờ", published: "✅ Đã đăng", archived: "📦 Lưu trữ" };
+const VN_STATUS: Record<string, string> = { draft: "Nháp", review: "Chờ duyệt", scheduled: "Hẹn giờ", published: "Đã đăng", archived: "Lưu trữ" };
 const REPEAT_VN: Record<string, string> = { daily: "hằng ngày", weekly: "hằng tuần", monthly: "hằng tháng" };
 
 // ───────── Gửi / sửa tin ─────────
@@ -75,12 +75,12 @@ const typing = (c: Ctx, chat: number) => tgApi(envOf(c), "sendChatAction", { cha
 
 export const APP_PATH = "/admin/tg";
 const MENU: Kb = [
-  [{ text: "📊 Tổng quan", callback_data: "m:stats" }, { text: "📝 Bài viết", callback_data: "m:posts" }],
-  [{ text: "⏰ Lịch đăng", callback_data: "m:queue" }, { text: "✅ Việc cần làm", callback_data: "m:tasks" }],
-  [{ text: "👥 Khách mới", callback_data: "m:leads" }, { text: "✉️ Thư mới", callback_data: "m:mail" }],
-  [{ text: "⚙️ Tự động", callback_data: "m:cron" }, { text: "❓ Hướng dẫn", callback_data: "m:help" }],
+  [{ text: "Tổng quan", callback_data: "m:stats" }, { text: "Bài viết", callback_data: "m:posts" }],
+  [{ text: "Lịch đăng", callback_data: "m:queue" }, { text: "Việc cần làm", callback_data: "m:tasks" }],
+  [{ text: "Khách mới", callback_data: "m:leads" }, { text: "Thư mới", callback_data: "m:mail" }],
+  [{ text: "Tự động", callback_data: "m:cron" }, { text: "Hướng dẫn", callback_data: "m:help" }],
 ];
-const menu = (c: Ctx): Kb => [[{ text: "📱 Mở app quản trị", web_app: { url: `${SITE(c)}${APP_PATH}` } }], ...MENU];
+const menu = (c: Ctx): Kb => [[{ text: "Mở app quản trị", web_app: { url: `${SITE(c)}${APP_PATH}` } }], ...MENU];
 
 
 const HELP = `<b>Bot quản trị baocuongutm.dev</b>
@@ -149,15 +149,15 @@ async function onMessage(c: Ctx, m: Msg) {
   if (!text) return send(c, m.chat.id, "Mình đọc được chữ, ghi âm, ảnh và tài liệu (PDF, Word…). Gõ /menu để mở bảng điều khiển.");
 
   switch (cmd) {
-    case "/start": case "/menu": return send(c, m.chat.id, `Chào ${esc(me.name)} 👋 Chọn việc cần làm:`, menu(c));
+    case "/start": case "/menu": return send(c, m.chat.id, `Chào ${esc(me.name)}! Chọn việc cần làm:`, menu(c));
     case "/help": return send(c, m.chat.id, HELP, menu(c));
-    case "/ping": return send(c, m.chat.id, "🏓 Bot vẫn chạy.");
+    case "/ping": return send(c, m.chat.id, "Bot vẫn chạy.");
     case "/matkhau": case "/password": {
       if (me.role !== "owner") return send(c, m.chat.id, "Chỉ chủ site được dùng lệnh này.");
       const nonce = randomToken(24);
       await mutateTg(envOf(c), () => ({ setup: { nonce, exp: now() + 900, chat: m.chat.id } }));
-      return send(c, m.chat.id, "🔑 <b>Đặt mật khẩu đăng nhập web</b>\nBấm nút bên dưới, nhập email và mật khẩu <b>do bạn tự chọn</b>. Link chỉ dùng được <b>một lần</b>, hết hạn sau 15 phút. Đừng chuyển tiếp tin này cho ai.",
-        [[{ text: "🔑 Mở trang đặt mật khẩu", url: `${SITE(c)}/admin/setup?t=${nonce}` }]]);
+      return send(c, m.chat.id, "<b>Đặt mật khẩu đăng nhập web</b>\nBấm nút bên dưới, nhập email và mật khẩu <b>do bạn tự chọn</b>. Link chỉ dùng được <b>một lần</b>, hết hạn sau 15 phút. Đừng chuyển tiếp tin này cho ai.",
+        [[{ text: "Mở trang đặt mật khẩu", url: `${SITE(c)}/admin/setup?t=${nonce}` }]]);
     }
     case "/cancel": await setPending(c, m.chat.id, null); return send(c, m.chat.id, "Đã huỷ.");
     case "/forget": await run(db(c), "DELETE FROM tg_context WHERE chat_id = ?", m.chat.id); return send(c, m.chat.id, "Đã bỏ tài liệu đang dùng làm ngữ cảnh.");
@@ -198,9 +198,9 @@ async function onMessage(c: Ctx, m: Msg) {
   if (await moduleOn(c, "ai")) return agent(c, m.chat.id, me, text);
   const w = parseWhen(text);
   await setPending(c, m.chat.id, { kind: "idea", text, at: now() });
-  return send(c, m.chat.id, `Bạn muốn làm gì với ghi chú này?${w ? `\n⏰ Mình đọc được thời gian: <b>${fmtDateTime(w.at)}</b>${w.repeat ? ` (${REPEAT_VN[w.repeat]})` : ""}` : ""}`, [
-    [{ text: "✅ Thêm thành việc", callback_data: "i:task" }, { text: "📝 Viết thành bài", callback_data: "i:post" }],
-    [{ text: "✖️ Bỏ qua", callback_data: "i:no" }],
+  return send(c, m.chat.id, `Bạn muốn làm gì với ghi chú này?${w ? `\nMình đọc được thời gian: <b>${fmtDateTime(w.at)}</b>${w.repeat ? ` (${REPEAT_VN[w.repeat]})` : ""}` : ""}`, [
+    [{ text: "Thêm thành việc", callback_data: "i:task" }, { text: "Viết thành bài", callback_data: "i:post" }],
+    [{ text: "Bỏ qua", callback_data: "i:no" }],
   ]);
 }
 
@@ -258,7 +258,7 @@ async function onCallback(c: Ctx, q: NonNullable<Update["callback_query"]>) {
       const next = t.repeat && t.due_at ? nextRepeat(t.due_at, t.repeat) : null;
       if (next) await run(db(c), "UPDATE tasks SET due_at=?, reminded_at=NULL WHERE id=?", next, t.id);
       else await run(db(c), "UPDATE tasks SET done=1, done_at=? WHERE id=?", now(), t.id);
-      await answer(next ? `Xong! Lần tới: ${fmtDateTime(next)}` : "Xong! 🎉");
+      await answer(next ? `Xong! Lần tới: ${fmtDateTime(next)}` : "Xong!");
     } else if (a === "s1" || a === "sm") {
       const at = a === "s1" ? now() + 3600 : parseWhen("mai 8h")!.at;
       await run(db(c), "UPDATE tasks SET due_at=?, reminded_at=NULL WHERE id=?", at, t.id);
@@ -272,8 +272,8 @@ async function onCallback(c: Ctx, q: NonNullable<Update["callback_query"]>) {
     await setPending(c, chat, null);
     if (a === "no" || !p?.text) { await answer(); return edit(c, chat, mid, "Đã bỏ qua."); }
     await answer();
-    if (a === "task") { await edit(c, chat, mid, "✅ Đang thêm việc…"); return addTask(c, chat, p.text); }
-    await edit(c, chat, mid, "📝 Đang viết bài…");
+    if (a === "task") { await edit(c, chat, mid, "Đang thêm việc…"); return addTask(c, chat, p.text); }
+    await edit(c, chat, mid, "Đang viết bài…");
     return newPost(c, chat, me, p.text);
   }
 
@@ -308,7 +308,7 @@ async function stranger(c: Ctx, cfg: TgConfig, chat: number) {
   if (seen && now() - seen.at < 6 * 3600) return;
   await run(db(c), "INSERT INTO tg_seen (chat_id, at) VALUES (?, ?) ON CONFLICT(chat_id) DO UPDATE SET at = excluded.at", chat, now());
   const text = (cfg.reply?.trim() || DEFAULT_REPLY).replaceAll("{site}", SITE(c));
-  await send(c, chat, esc(text), [[{ text: "✉️ Gửi lời nhắn", url: `${SITE(c)}/#contact` }]]);
+  await send(c, chat, esc(text), [[{ text: "Gửi lời nhắn", url: `${SITE(c)}/#contact` }]]);
 }
 
 async function onVoice(c: Ctx, m: Msg, me: TgAdmin) {
@@ -322,7 +322,7 @@ async function onVoice(c: Ctx, m: Msg, me: TgAdmin) {
     const text = await transcribe(c, bytes);
     stop();
     if (!text) return send(c, m.chat.id, "Mình chưa nghe rõ, bạn nói lại giúp nhé.");
-    await send(c, m.chat.id, `🎙 <i>${esc(text.slice(0, 1500))}</i>`);
+    await send(c, m.chat.id, `Ghi âm: <i>${esc(text.slice(0, 1500))}</i>`);
     if (text.length > 1500 || f.duration > 120) {
       // Ghi âm dài: giữ làm tài liệu để hỏi tiếp
       await run(db(c), "INSERT INTO tg_context (chat_id, name, text, at) VALUES (?,?,?,?) ON CONFLICT(chat_id) DO UPDATE SET name=excluded.name, text=excluded.text, at=excluded.at", m.chat.id, "ghi âm", text, now());
@@ -330,7 +330,7 @@ async function onVoice(c: Ctx, m: Msg, me: TgAdmin) {
     return agent(c, m.chat.id, me, text);
   } catch (e) {
     stop(); console.error("tg voice", e);
-    return send(c, m.chat.id, "😕 Không chuyển được ghi âm thành chữ. Thử gửi lại hoặc gõ chữ nhé.");
+    return send(c, m.chat.id, "Không chuyển được ghi âm thành chữ. Thử gửi lại hoặc gõ chữ nhé.");
   }
 }
 
@@ -349,11 +349,11 @@ async function onDocument(c: Ctx, m: Msg, me: TgAdmin, caption: string) {
     const text = md.slice(0, 2_400_000); // ~800k token
     await run(db(c), "INSERT INTO tg_context (chat_id, name, text, at) VALUES (?,?,?,?) ON CONFLICT(chat_id) DO UPDATE SET name=excluded.name, text=excluded.text, at=excluded.at", m.chat.id, name, text, now());
     const model = await modelForContext(c, text.length);
-    await send(c, m.chat.id, `📄 Đã đọc <b>${esc(name)}</b> — ${text.length.toLocaleString("vi-VN")} ký tự (~${Math.ceil(text.length / 3).toLocaleString("vi-VN")} token${model.includes("deepseek") ? ", dùng DeepSeek 1 triệu token" : ""}).\nCứ hỏi về tài liệu này trong 24 giờ tới; /forget để bỏ.`);
+    await send(c, m.chat.id, `Đã đọc <b>${esc(name)}</b> — ${text.length.toLocaleString("vi-VN")} ký tự (~${Math.ceil(text.length / 3).toLocaleString("vi-VN")} token${model.includes("deepseek") ? ", dùng DeepSeek 1 triệu token" : ""}).\nCứ hỏi về tài liệu này trong 24 giờ tới; /forget để bỏ.`);
     return agent(c, m.chat.id, me, caption || "Tóm tắt tài liệu vừa gửi thành 5–7 ý chính và gợi ý việc nên làm tiếp.");
   } catch (e) {
     stop(); console.error("tg doc", e);
-    return send(c, m.chat.id, "😕 Không đọc được tệp này. Thử PDF/Word khác hoặc dán nội dung vào chat.");
+    return send(c, m.chat.id, "Không đọc được tệp này. Thử PDF/Word khác hoặc dán nội dung vào chat.");
   }
 }
 
@@ -419,7 +419,7 @@ async function agent(c: Ctx, chat: number, me: TgAdmin, text: string) {
       stop();
       await setPending(c, chat, { kind: "idea", text: r.text, at: now() });
       return send(c, chat, `${esc(r.reply || "Viết thành bài nhé?")}\n<i>${esc(r.text.slice(0, 300))}</i>`, [
-        [{ text: "📝 Viết bài này", callback_data: "i:post" }, { text: "✅ Thành việc", callback_data: "i:task" }], [{ text: "✖️ Thôi", callback_data: "i:no" }],
+        [{ text: "Viết bài này", callback_data: "i:post" }, { text: "Thành việc", callback_data: "i:task" }], [{ text: "Thôi", callback_data: "i:no" }],
       ]);
     }
     stop();
@@ -429,13 +429,13 @@ async function agent(c: Ctx, chat: number, me: TgAdmin, text: string) {
     const { text: reply, stopped } = await streamToChat(c, chat, streamAi(c, "tg_answer", input, { model, maxTokens: doc ? 1500 : 900 }), mdLite);
     if (!reply) throw new Error("empty");
     await setPending(c, chat, { kind: "idea", text, at: now() });
-    return send(c, chat, `${mdLite(reply)}${stopped ? "\n\n<i>— đã dừng —</i>" : ""}`, [[{ text: "✅ Lưu thành việc", callback_data: "i:task" }, { text: "📝 Viết thành bài", callback_data: "i:post" }]]);
+    return send(c, chat, `${mdLite(reply)}${stopped ? "\n\n<i>— đã dừng —</i>" : ""}`, [[{ text: "Lưu thành việc", callback_data: "i:task" }, { text: "Viết thành bài", callback_data: "i:post" }]]);
   } catch (e) {
     stop();
     console.error("tg agent", e);
     await setPending(c, chat, { kind: "idea", text, at: now() });
     return send(c, chat, "Mình chưa hiểu ý lắm. Bạn muốn làm gì với ghi chú này?", [
-      [{ text: "✅ Thêm thành việc", callback_data: "i:task" }, { text: "📝 Viết thành bài", callback_data: "i:post" }], [{ text: "✖️ Bỏ qua", callback_data: "i:no" }],
+      [{ text: "Thêm thành việc", callback_data: "i:task" }, { text: "Viết thành bài", callback_data: "i:post" }], [{ text: "Bỏ qua", callback_data: "i:no" }],
     ]);
   }
 }
@@ -452,7 +452,7 @@ async function link(c: Ctx, cfg: TgConfig, chat: Chat, code: string) {
     const me: TgAdmin = { id: chat.id, name, role: "owner", userId: owner?.id, at: now() };
     await mutateTg(env, (cur) => ({ chatId: chat.id, chatName: name, linkCode: undefined, linkedAt: now(), admins: [me, ...(cur.admins ?? []).filter((a) => a.id !== chat.id)] }));
     await tgMenuButton(env, chat.id, true);
-    await send(c, chat.id, `✅ <b>Đã kết nối</b> với ${esc(SITE(c))}${isFirst ? " — bạn là <b>quản trị viên chính</b>" : ""}.\nLời nhắn form, thư mới và cảnh báo đăng nhập sẽ về đây. Bạn cũng có thể đăng bài, hẹn giờ và quản lý việc ngay trong chat này.`, menu(c));
+    await send(c, chat.id, `<b>Đã kết nối</b> với ${esc(SITE(c))}${isFirst ? " — bạn là <b>quản trị viên chính</b>" : ""}.\nLời nhắn form, thư mới và cảnh báo đăng nhập sẽ về đây. Bạn cũng có thể đăng bài, hẹn giờ và quản lý việc ngay trong chat này.`, menu(c));
     return;
   }
   if (cfg.invite && code === cfg.invite.code && cfg.invite.exp > now()) {
@@ -466,8 +466,8 @@ async function link(c: Ctx, cfg: TgConfig, chat: Chat, code: string) {
     });
     if (used) return send(c, chat.id, "Mã mời đã được dùng.");
     await tgMenuButton(env, chat.id, true);
-    await send(c, chat.id, `✅ Bạn đã được thêm làm <b>biên tập viên</b> của ${esc(SITE(c))}. Gõ /help để xem bot làm được gì.`, menu(c));
-    if (cfg.chatId) await send(c, cfg.chatId, `👤 ${esc(name)} vừa tham gia quản trị qua lời mời.`);
+    await send(c, chat.id, `Bạn đã được thêm làm <b>biên tập viên</b> của ${esc(SITE(c))}. Gõ /help để xem bot làm được gì.`, menu(c));
+    if (cfg.chatId) await send(c, cfg.chatId, `${esc(name)} vừa tham gia quản trị qua lời mời.`);
     return;
   }
   await send(c, chat.id, "Mã kết nối không đúng hoặc đã hết hạn.");
@@ -482,7 +482,7 @@ async function invite(c: Ctx, chat: number, cfg: TgConfig) {
 
 function adminsView(cfg: TgConfig, me: TgAdmin): [string, Kb] {
   const list = cfg.admins ?? [];
-  const lines = list.map((a) => `${a.role === "owner" ? "👑" : "✏️"} ${esc(a.name)} — ${a.role === "owner" ? "chủ site" : "biên tập"}`);
+  const lines = list.map((a) => `${esc(a.name)} — ${a.role === "owner" ? "chủ site" : "biên tập"}`);
   const kb: Kb = me.role === "owner" ? list.filter((a) => a.id !== me.id).map((a) => [{ text: `Gỡ ${a.name}`, callback_data: `a:rm:${a.id}` }]) : [];
   return [`<b>Người quản trị qua bot</b>\n${lines.join("\n") || "—"}`, [...kb, [{ text: "« Menu", callback_data: "m:home" }]]];
 }
@@ -512,13 +512,13 @@ export async function postCard(c: Ctx, id: string): Promise<[string, Kb]> {
   const words = p.body.split(/\s+/).filter(Boolean).length;
   const en = await one<{ slug: string }>(db(c), "SELECT slug FROM post_translations WHERE post_id = ? AND lang = 'en'", id);
   const url = `${SITE(c)}/blog/${p.slug}`;
-  const when = p.published_at ? (p.status === "scheduled" ? `\n⏰ Đăng lúc: <b>${fmtDateTime(p.published_at)}</b>` : p.status === "published" ? `\n📅 ${fmtDateTime(p.published_at)}` : "") : "";
-  const html = `<b>${esc(p.title)}</b>\n${VN_STATUS[p.status] ?? p.status} · ${words} chữ${en ? " · 🇬🇧 có bản tiếng Anh" : ""}${when}${p.status === "published" ? `\n🔗 ${esc(url)}` : ""}`;
+  const when = p.published_at ? (p.status === "scheduled" ? `\nĐăng lúc: <b>${fmtDateTime(p.published_at)}</b>` : p.status === "published" ? `\nĐăng lúc: ${fmtDateTime(p.published_at)}` : "") : "";
+  const html = `<b>${esc(p.title)}</b>\n${VN_STATUS[p.status] ?? p.status} · ${words} chữ${en ? " · có bản tiếng Anh" : ""}${when}${p.status === "published" ? `\n${esc(url)}` : ""}`;
   const kb: Kb = [];
-  if (p.status !== "published" && p.status !== "archived") kb.push([{ text: "🚀 Đăng ngay", callback_data: `p:pub:${id}` }, { text: "⏰ Hẹn giờ", callback_data: `p:sch:${id}` }]);
+  if (p.status !== "published" && p.status !== "archived") kb.push([{ text: "Đăng ngay", callback_data: `p:pub:${id}` }, { text: "Hẹn giờ", callback_data: `p:sch:${id}` }]);
   if (p.status === "scheduled") kb.push([{ text: "↩️ Huỷ hẹn, về nháp", callback_data: `p:draft:${id}` }]);
-  kb.push([{ text: "✏️ Sửa trên web", url: `${SITE(c)}/admin/posts/${id}` }, ...(p.status === "published" ? [{ text: "🌐 Xem bài", url }] : [{ text: "👁 Xem thử", url: `${SITE(c)}/admin/preview/${id}` }])]);
-  if (p.status !== "archived") kb.push([{ text: "📦 Lưu trữ", callback_data: `p:arc:${id}` }, { text: "« Bài viết", callback_data: "m:posts" }]);
+  kb.push([{ text: "Sửa trên web", url: `${SITE(c)}/admin/posts/${id}` }, ...(p.status === "published" ? [{ text: "Xem bài", url }] : [{ text: "Xem thử", url: `${SITE(c)}/admin/preview/${id}` }])]);
+  if (p.status !== "archived") kb.push([{ text: "Lưu trữ", callback_data: `p:arc:${id}` }, { text: "« Bài viết", callback_data: "m:posts" }]);
   else kb.push([{ text: "« Bài viết", callback_data: "m:posts" }]);
   return [html, kb];
 }
@@ -530,7 +530,7 @@ async function postsView(c: Ctx, filter: string): Promise<[string, Kb]> {
     `SELECT p.id, p.status, t.title FROM posts p JOIN post_translations t ON t.post_id = p.id AND t.lang = 'vi'
      WHERE p.type = 'post' ${where} ORDER BY p.updated_at DESC LIMIT 8`);
   const kb: Kb = rows.map((r) => [{ text: `${(VN_STATUS[r.status] ?? "").split(" ")[0]} ${r.title}`.slice(0, 60), callback_data: `p:v:${r.id}` }]);
-  kb.push([{ text: "📝 Nháp", callback_data: "m:drafts" }, { text: "✅ Đã đăng", callback_data: "m:published" }, { text: "⏰ Lịch", callback_data: "m:queue" }]);
+  kb.push([{ text: "Nháp", callback_data: "m:drafts" }, { text: "Đã đăng", callback_data: "m:published" }, { text: "Lịch", callback_data: "m:queue" }]);
   kb.push([{ text: "« Menu", callback_data: "m:home" }]);
   return [rows.length ? "<b>Bài viết</b> — bấm để xem, đăng hoặc hẹn giờ.\nViết bài mới: <code>/new ý tưởng…</code>" : "Chưa có bài nào ở mục này. Viết bài mới: <code>/new ý tưởng…</code>", kb];
 }
@@ -539,10 +539,10 @@ async function queueView(c: Ctx): Promise<[string, Kb]> {
   const rows = await all<{ id: string; title: string; published_at: number }>(db(c),
     `SELECT p.id, t.title, p.published_at FROM posts p JOIN post_translations t ON t.post_id = p.id AND t.lang = 'vi'
      WHERE p.status = 'scheduled' ORDER BY p.published_at LIMIT 10`);
-  const lines = rows.map((r) => `⏰ <b>${fmtDateTime(r.published_at)}</b> — ${esc(r.title)}`);
+  const lines = rows.map((r) => `<b>${fmtDateTime(r.published_at)}</b> — ${esc(r.title)}`);
   const kb: Kb = rows.map((r) => [{ text: r.title.slice(0, 50), callback_data: `p:v:${r.id}` }]);
-  kb.push([{ text: "📝 Bài nháp", callback_data: "m:drafts" }, { text: "« Menu", callback_data: "m:home" }]);
-  return [rows.length ? `<b>Lịch đăng</b>\n${lines.join("\n")}` : "Chưa có bài nào hẹn giờ. Mở một bài nháp và bấm ⏰ Hẹn giờ.", kb];
+  kb.push([{ text: "Bài nháp", callback_data: "m:drafts" }, { text: "« Menu", callback_data: "m:home" }]);
+  return [rows.length ? `<b>Lịch đăng</b>\n${lines.join("\n")}` : "Chưa có bài nào hẹn giờ. Mở một bài nháp và bấm Hẹn giờ.", kb];
 }
 
 /** AI viết nháp từ ý tưởng → lưu bài nháp; trả về id hoặc null nếu AI không viết được */
@@ -584,13 +584,13 @@ async function newPost(c: Ctx, chat: number, me: TgAdmin, idea: string, coverId?
     const t = Date.now();
     if (t - lastDraft > 900) {
       lastDraft = t;
-      await tgApi(env, "sendMessageDraft", { chat_id: chat, draft_id, text: `✍️ <b>Đang viết bài…</b>\n\n${mdLite(tail(full))}`, parse_mode: "HTML", can_stop: true }).catch(() => undefined);
+      await tgApi(env, "sendMessageDraft", { chat_id: chat, draft_id, text: `<b>Đang viết bài…</b>\n\n${mdLite(tail(full))}`, parse_mode: "HTML", can_stop: true }).catch(() => undefined);
     }
     if (t - lastStop > 1500) { lastStop = t; stopped = !!(await one(db(c), "SELECT 1 FROM tg_stops WHERE draft_id = ?", draft_id)); }
     return stopped;
   });
-  if (stopped) return send(c, chat, "⏹ Đã dừng, không lưu bài.");
-  if (!made) return send(c, chat, "😕 AI chưa viết được bài lần này. Thử lại với ý tưởng cụ thể hơn nhé.");
+  if (stopped) return send(c, chat, "Đã dừng, không lưu bài.");
+  if (!made) return send(c, chat, "AI chưa viết được bài lần này. Thử lại với ý tưởng cụ thể hơn nhé.");
   const [html, kb] = await postCard(c, made.id);
   return send(c, chat, `${html}\n\n<blockquote expandable>${esc(made.body.replace(/[#*_`>]/g, "").slice(0, 1500))}…</blockquote>`, kb);
 }
@@ -609,7 +609,7 @@ async function schedulePost(c: Ctx, chat: number, id: string, text: string) {
     return send(c, chat, "Mình chưa hiểu thời điểm này. Thử: <code>20h</code>, <code>mai 8h30</code>, <code>15/12 9:00</code> (hoặc /cancel).");
   }
   await run(db(c), "UPDATE posts SET status='scheduled', published_at=?, updated_at=? WHERE id=?", w.at, now(), id);
-  return send(c, chat, `⏰ Đã hẹn đăng lúc <b>${fmtDateTime(w.at)}</b>. Bot sẽ báo khi bài lên sóng.`, (await postCard(c, id))[1]);
+  return send(c, chat, `Đã hẹn đăng lúc <b>${fmtDateTime(w.at)}</b>. Bot sẽ báo khi bài lên sóng.`, (await postCard(c, id))[1]);
 }
 
 async function onPhoto(c: Ctx, m: Msg, me: TgAdmin, caption: string) {
@@ -623,7 +623,7 @@ async function onPhoto(c: Ctx, m: Msg, me: TgAdmin, caption: string) {
       const bytes = await tgDownload(env, big0?.file_id ?? m.document!.file_id);
       ans = bytes ? await askImage(c, bytes, big0 ? "image/jpeg" : (m.document!.mime_type ?? "image/jpeg"), caption).catch(() => null) : null;
     } finally { stop(); }
-    return send(c, m.chat.id, ans ? mdLite(ans) : "😕 Mình chưa đọc được ảnh này (ảnh tối đa 5 MB).");
+    return send(c, m.chat.id, ans ? mdLite(ans) : "Mình chưa đọc được ảnh này (ảnh tối đa 5 MB).");
   }
   await typing(c, m.chat.id);
   const big = m.photo?.length ? m.photo[m.photo.length - 1] : null;
@@ -647,11 +647,11 @@ async function onPhoto(c: Ctx, m: Msg, me: TgAdmin, caption: string) {
   await run(db(c), "INSERT INTO media (id, key, filename, mime, size, alt, uploaded_by) VALUES (?,?,?,?,?,?,?)", id, key, key.split("/").pop()!, mime, body.length, alt, me.userId ?? null);
   const url = `${SITE(c)}${mediaUrl(key)}`;
   if (caption && !caption.startsWith("/")) {
-    await send(c, m.chat.id, `🖼 Đã lưu ảnh bìa: ${esc(url)}`);
+    await send(c, m.chat.id, `Đã lưu ảnh bìa: ${esc(url)}`);
     return newPost(c, m.chat.id, me, caption, id);
   }
   await setPending(c, m.chat.id, { kind: "cover", id, at: now() });
-  return send(c, m.chat.id, `🖼 Đã lưu vào thư viện${alt ? `: <i>${esc(alt)}</i>` : ""}\n${esc(url)}\n\nGửi ý tưởng nếu muốn viết bài dùng ảnh này làm bìa (hoặc /cancel).`);
+  return send(c, m.chat.id, `Đã lưu vào thư viện${alt ? `: <i>${esc(alt)}</i>` : ""}\n${esc(url)}\n\nGửi ý tưởng nếu muốn viết bài dùng ảnh này làm bìa (hoặc /cancel).`);
 }
 
 // ───────── Việc cần làm ─────────
@@ -666,8 +666,8 @@ export async function insertTask(c: Ctx, chat: number, text: string) {
 
 async function addTask(c: Ctx, chat: number, text: string) {
   const { title, w } = await insertTask(c, chat, text);
-  const when = w ? `\n⏰ ${fmtDateTime(w.at)}${w.repeat ? ` · lặp ${REPEAT_VN[w.repeat]}` : ""} — bot sẽ nhắc đúng giờ.` : "\n(Chưa có giờ nhắc — thêm giờ vào câu, vd. <code>mai 9h</code>.)";
-  return send(c, chat, `✅ Đã thêm việc: <b>${esc(title)}</b>${when}`, [[{ text: "📋 Xem việc", callback_data: "m:tasks" }]]);
+  const when = w ? `\nNhắc lúc ${fmtDateTime(w.at)}${w.repeat ? ` · lặp ${REPEAT_VN[w.repeat]}` : ""} — bot sẽ nhắc đúng giờ.` : "\n(Chưa có giờ nhắc — thêm giờ vào câu, vd. <code>mai 9h</code>.)";
+  return send(c, chat, `Đã thêm việc: <b>${esc(title)}</b>${when}`, [[{ text: "Xem việc", callback_data: "m:tasks" }]]);
 }
 
 async function tasksView(c: Ctx): Promise<[string, Kb]> {
@@ -675,17 +675,17 @@ async function tasksView(c: Ctx): Promise<[string, Kb]> {
     "SELECT id, title, due_at, repeat FROM tasks WHERE done = 0 ORDER BY due_at IS NULL, due_at LIMIT 10");
   if (!rows.length) {
     const done = (await one<{ n: number }>(db(c), "SELECT COUNT(*) n FROM tasks WHERE done = 1"))?.n ?? 0;
-    return ["🎉 Không còn việc nào. Thêm việc: <code>/task mai 9h gọi khách</code>", [
-      ...(done ? [[{ text: `🧹 Xoá ${done} việc đã xong`, callback_data: "t:clr:0" }]] : []), [{ text: "« Menu", callback_data: "m:home" }]]];
+    return ["Không còn việc nào. Thêm việc: <code>/task mai 9h gọi khách</code>", [
+      ...(done ? [[{ text: `Xoá ${done} việc đã xong`, callback_data: "t:clr:0" }]] : []), [{ text: "« Menu", callback_data: "m:home" }]]];
   }
   const t = now();
-  const lines = rows.map((r, i) => `${i + 1}. ${r.due_at && r.due_at < t ? "🔴" : "⚪️"} ${esc(r.title)}${r.due_at ? ` — <i>${fmtDateTime(r.due_at)}</i>` : ""}${r.repeat ? ` 🔁` : ""}`);
+  const lines = rows.map((r, i) => `${i + 1}. ${r.due_at && r.due_at < t ? "<b>Quá hạn</b> · " : ""}${esc(r.title)}${r.due_at ? ` — <i>${fmtDateTime(r.due_at)}</i>` : ""}${r.repeat ? " · lặp" : ""}`);
   const kb: Kb = rows.map((r, i) => [
-    { text: `✅ ${i + 1}`, callback_data: `t:d:${r.id}` }, { text: "+1h", callback_data: `t:s1:${r.id}` },
-    { text: "Mai 8h", callback_data: `t:sm:${r.id}` }, { text: "🗑", callback_data: `t:x:${r.id}` },
+    { text: `Xong ${i + 1}`, callback_data: `t:d:${r.id}` }, { text: "+1h", callback_data: `t:s1:${r.id}` },
+    { text: "Mai 8h", callback_data: `t:sm:${r.id}` }, { text: "Xoá", callback_data: `t:x:${r.id}` },
   ]);
   const done = (await one<{ n: number }>(db(c), "SELECT COUNT(*) n FROM tasks WHERE done = 1"))?.n ?? 0;
-  if (done) kb.push([{ text: `🧹 Xoá ${done} việc đã xong`, callback_data: "t:clr:0" }]);
+  if (done) kb.push([{ text: `Xoá ${done} việc đã xong`, callback_data: "t:clr:0" }]);
   kb.push([{ text: "« Menu", callback_data: "m:home" }]);
   return [`<b>Việc cần làm</b>\n${lines.join("\n")}`, kb];
 }
@@ -701,13 +701,13 @@ async function statsView(c: Ctx): Promise<[string, Kb]> {
     one<{ n: number }>(d, `SELECT COUNT(*) n FROM posts p WHERE p.type='post' AND p.status='published' AND NOT EXISTS (SELECT 1 FROM post_translations e WHERE e.post_id = p.id AND e.lang = 'en')`),
   ]);
   const by = Object.fromEntries(posts.map((r) => [r.status, r.n]));
-  const html = `<b>📊 Tổng quan baocuongutm.dev</b>
-📝 Bài: ${by.published ?? 0} đã đăng · ${(by.draft ?? 0) + (by.review ?? 0)} nháp · ${by.scheduled ?? 0} hẹn giờ
-🇬🇧 Chờ dịch tiếng Anh: ${en?.n ?? 0}
-👥 Khách: ${leads?.n ?? 0} (mới 7 ngày: ${leads?.w ?? 0})
-✉️ Thư chưa đọc: ${mail?.n ?? 0}
-✅ Việc: ${tasks?.n ?? 0} đang mở${tasks?.late ? ` · 🔴 ${tasks.late} quá hạn` : ""}`;
-  return [html, [[{ text: "🔄 Cập nhật", callback_data: "m:stats" }, { text: "« Menu", callback_data: "m:home" }]]];
+  const html = `<b>Tổng quan baocuongutm.dev</b>
+Bài: ${by.published ?? 0} đã đăng · ${(by.draft ?? 0) + (by.review ?? 0)} nháp · ${by.scheduled ?? 0} hẹn giờ
+Chờ dịch tiếng Anh: ${en?.n ?? 0}
+Khách: ${leads?.n ?? 0} (mới 7 ngày: ${leads?.w ?? 0})
+Thư chưa đọc: ${mail?.n ?? 0}
+Việc: ${tasks?.n ?? 0} đang mở${tasks?.late ? ` · ${tasks.late} quá hạn` : ""}`;
+  return [html, [[{ text: "Cập nhật", callback_data: "m:stats" }, { text: "« Menu", callback_data: "m:home" }]]];
 }
 
 async function leadsView(c: Ctx): Promise<[string, Kb]> {
@@ -716,35 +716,35 @@ async function leadsView(c: Ctx): Promise<[string, Kb]> {
       (SELECT content FROM crm_activities a WHERE a.contact_id = c.id ORDER BY a.created_at DESC LIMIT 1) AS msg
      FROM crm_contacts c ORDER BY c.created_at DESC LIMIT 5`);
   const lines = rows.map((r) => `• <b>${esc(r.name)}</b> ${esc(r.email ?? r.phone ?? "")} — <i>${fmtDateTime(r.created_at)}</i>${r.msg ? `\n  ${esc(r.msg.slice(0, 140))}` : ""}`);
-  return [rows.length ? `<b>👥 Khách gần đây</b>\n${lines.join("\n")}` : "Chưa có khách nào.",
+  return [rows.length ? `<b>Khách gần đây</b>\n${lines.join("\n")}` : "Chưa có khách nào.",
     [[{ text: "Mở CRM", url: `${SITE(c)}/admin/crm` }, { text: "« Menu", callback_data: "m:home" }]]];
 }
 
 async function mailView(c: Ctx): Promise<[string, Kb]> {
   const rows = await all<{ from_addr: string; subject: string; text_body: string; created_at: number; is_read: number }>(db(c),
     "SELECT from_addr, subject, text_body, created_at, is_read FROM email_messages WHERE direction = 'in' AND status != 'spam' ORDER BY created_at DESC LIMIT 5");
-  const lines = rows.map((r) => `${r.is_read ? "◽️" : "🔵"} <b>${esc(r.subject || "(không tiêu đề)")}</b>\n  ${esc(r.from_addr)} — <i>${fmtDateTime(r.created_at)}</i>\n  ${esc(r.text_body.replace(/\s+/g, " ").slice(0, 120))}`);
-  return [rows.length ? `<b>✉️ Thư gần đây</b>\n${lines.join("\n")}` : "Chưa có thư nào.",
+  const lines = rows.map((r) => `${r.is_read ? "" : "[Mới] "}<b>${esc(r.subject || "(không tiêu đề)")}</b>\n  ${esc(r.from_addr)} — <i>${fmtDateTime(r.created_at)}</i>\n  ${esc(r.text_body.replace(/\s+/g, " ").slice(0, 120))}`);
+  return [rows.length ? `<b>Thư gần đây</b>\n${lines.join("\n")}` : "Chưa có thư nào.",
     [[{ text: "Mở hộp thư", url: `${SITE(c)}/admin/inbox` }, { text: "« Menu", callback_data: "m:home" }]]];
 }
 
 async function cronView(c: Ctx, me: TgAdmin): Promise<[string, Kb]> {
   const cfg = await tgConfig(envOf(c));
   const a = cfg.auto;
-  const on = (b: boolean) => (b ? "🟢" : "⚪️");
-  const html = `<b>⚙️ Việc tự động</b> (chạy mỗi 5 phút)
+  const on = (b: boolean) => (b ? "[Bật]" : "[Tắt]");
+  const html = `<b>Việc tự động</b> (chạy mỗi 5 phút)
 ${on(a.translate)} Dịch bài đã đăng sang tiếng Anh (2 bài/lượt)
 ${on(a.notes)} AI viết lời bình cho bài chưa có
 ${on(a.remind)} Nhắc việc đúng giờ
 ${on(a.digest)} Bản tin 8:00 sáng mỗi ngày
 ${on(a.seo)} AI tìm web và viết bài SEO lúc 6:00 (luân phiên Chủ quán / Cộng đồng game), lưu nháp chờ duyệt
-✅ Đăng bài hẹn giờ + báo khi lên sóng (luôn bật)
+Đăng bài hẹn giờ + báo khi lên sóng (luôn bật)
 Lần chạy gần nhất: ${cfg.lastCron ? fmtDateTime(cfg.lastCron) : "—"}`;
   const kb: Kb = me.role === "owner" ? [
     [{ text: `${on(a.translate)} Dịch`, callback_data: "c:translate" }, { text: `${on(a.notes)} Lời bình`, callback_data: "c:notes" }],
     [{ text: `${on(a.remind)} Nhắc việc`, callback_data: "c:remind" }, { text: `${on(a.digest)} Bản tin 8h`, callback_data: "c:digest" }],
     [{ text: `${on(a.seo)} Bài SEO 6h`, callback_data: "c:seo" }],
-    [{ text: "✍️ Viết ngay: Chủ quán", callback_data: "c:seonow:owner" }, { text: "🎮 Viết ngay: Game", callback_data: "c:seonow:gamer" }],
+    [{ text: "Viết ngay: Chủ quán", callback_data: "c:seonow:owner" }, { text: "Viết ngay: Game", callback_data: "c:seonow:gamer" }],
     [{ text: "« Menu", callback_data: "m:home" }],
   ] : [[{ text: "« Menu", callback_data: "m:home" }]];
   return [html, kb];
@@ -760,7 +760,7 @@ export async function tgCron(c: Ctx, scheduledTime: number, justPublished: strin
 
   for (const id of justPublished) {
     const p = await postLite(c, id);
-    if (p && owner) await send(c, owner, `🚀 Bài hẹn giờ đã lên sóng: <b>${esc(p.title)}</b>\n${esc(SITE(c))}/blog/${esc(p.slug)}`);
+    if (p && owner) await send(c, owner, `Bài hẹn giờ đã lên sóng: <b>${esc(p.title)}</b>\n${esc(SITE(c))}/blog/${esc(p.slug)}`);
   }
 
   if (cfg.auto.remind) {
@@ -769,8 +769,8 @@ export async function tgCron(c: Ctx, scheduledTime: number, justPublished: strin
     for (const r of due) {
       const chat = r.chat_id ?? owner;
       if (!chat) continue;
-      await send(c, chat, `⏰ <b>Nhắc việc:</b> ${esc(r.title)}${r.repeat ? ` 🔁 ${REPEAT_VN[r.repeat]}` : ""}`, [[
-        { text: "✅ Xong", callback_data: `t:d:${r.id}` }, { text: "+1h", callback_data: `t:s1:${r.id}` }, { text: "Mai 8h", callback_data: `t:sm:${r.id}` },
+      await send(c, chat, `<b>Nhắc việc:</b> ${esc(r.title)}${r.repeat ? ` · lặp ${REPEAT_VN[r.repeat]}` : ""}`, [[
+        { text: "Xong", callback_data: `t:d:${r.id}` }, { text: "+1h", callback_data: `t:s1:${r.id}` }, { text: "Mai 8h", callback_data: `t:sm:${r.id}` },
       ]]);
       // Việc lặp: chuyển sang lần kế tiếp; việc thường: đánh dấu đã nhắc, chờ bấm Xong
       const next = nextRepeat(r.due_at, r.repeat, t);
@@ -795,7 +795,7 @@ export async function tgCron(c: Ctx, scheduledTime: number, justPublished: strin
     const sched = await all<{ title: string; published_at: number }>(db(c),
       `SELECT t.title, p.published_at FROM posts p JOIN post_translations t ON t.post_id = p.id AND t.lang = 'vi' WHERE p.status = 'scheduled' AND p.published_at <= ? ORDER BY p.published_at`, t + 86400);
     const [stats] = await statsView(c);
-    const parts = [`☀️ <b>Chào buổi sáng!</b>`, stats.replace(/^<b>.*?<\/b>\n/, "")];
+    const parts = [`<b>Chào buổi sáng!</b>`, stats.replace(/^<b>.*?<\/b>\n/, "")];
     if (today.length) parts.push(`\n<b>Việc hôm nay</b>\n${today.map((r) => `• ${esc(r.title)} — ${fmtDateTime(r.due_at)}`).join("\n")}`);
     if (sched.length) parts.push(`\n<b>Sắp đăng</b>\n${sched.map((r) => `• ${esc(r.title)} — ${fmtDateTime(r.published_at)}`).join("\n")}`);
     await send(c, owner, parts.join("\n"), menu(c));
@@ -816,11 +816,11 @@ async function sendSeoDraft(c: Ctx, chat: number, camp: "owner" | "gamer", autho
   try { r = await writeSeoPost(c, camp, authorId); }
   catch (e) { r = { ok: false, error: e instanceof Error ? e.message : String(e), campaign: camp }; }
   if (!r.ok) {
-    await send(c, chat, `⚠️ Chưa viết được bài SEO <b>${esc(label)}</b>: ${esc(r.error.slice(0, 300))}`);
+    await send(c, chat, `Chưa viết được bài SEO <b>${esc(label)}</b>: ${esc(r.error.slice(0, 300))}`);
     return;
   }
   const [card, kb] = await postCard(c, r.postId);
   const src = r.sources.slice(0, 5).map((s, i) => `${i + 1}. <a href="${esc(s.url)}">${esc(s.title.slice(0, 70))}</a>`).join("\n");
-  const warn = r.searched ? "" : "\n⚠️ <i>Không tìm được trên web (có thể hết tín dụng AI Gateway: Cloudflare → AI → AI Gateway → Credits). Bài viết từ kiến thức sẵn có, hãy soát kỹ trước khi đăng.</i>";
-  await send(c, chat, `✍️ <b>Bài SEO mới · ${esc(label)}</b> — bản nháp chờ duyệt\n\n${card}${src ? `\n\n<b>Nguồn đã đọc</b>\n${src}` : ""}${warn}`, kb);
+  const warn = r.searched ? "" : "\n<i>Không tìm được trên web (có thể hết tín dụng AI Gateway: Cloudflare → AI → AI Gateway → Credits). Bài viết từ kiến thức sẵn có, hãy soát kỹ trước khi đăng.</i>";
+  await send(c, chat, `<b>Bài SEO mới · ${esc(label)}</b> — bản nháp chờ duyệt\n\n${card}${src ? `\n\n<b>Nguồn đã đọc</b>\n${src}` : ""}${warn}`, kb);
 }

@@ -229,7 +229,7 @@ export default function Newsletter() {
       </PageHead>
       {!L.ready && (
         <div role="alert" className="mb-3 sm:mb-4 rounded-2xl border border-warning/50 bg-warning/15 p-3 sm:p-4 text-sm font-medium text-ink">
-          ⚠️ Chưa kết nối dịch vụ gửi bản tin. Cloudflare Email chỉ cho phép thư giao dịch (xác nhận/huỷ), nên thư chiến dịch cần dịch vụ riêng (Resend). Thêm secret RESEND_API_KEY rồi tải lại.
+          Chưa kết nối dịch vụ gửi bản tin. Cloudflare Email chỉ cho phép thư giao dịch (xác nhận/huỷ), nên thư chiến dịch cần dịch vụ riêng (Resend). Thêm secret RESEND_API_KEY rồi tải lại.
         </div>
       )}
       <div className="mb-3 sm:mb-4 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">

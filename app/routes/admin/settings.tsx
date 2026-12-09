@@ -63,7 +63,7 @@ export async function action({ request, context }: Route.ActionArgs) {
       } catch (e) { return data({ error: `Telegram: ${(e as Error).message}` }, { status: 400 }); }
     }
     if (intent === "tg-test") {
-      const sent = await tgNotify(env, "contact", "🧪 <b>Gửi thử</b> từ Cài đặt — bot đang hoạt động.");
+      const sent = await tgNotify(env, "contact", "<b>Gửi thử</b> từ Cài đặt — bot đang hoạt động.");
       return sent ? { ok: true, message: "Đã gửi tin thử" } : data({ error: "Chưa gửi được (chưa kết nối hoặc đã tắt thông báo lời nhắn)" }, { status: 400 });
     }
     if (intent === "tg-events") {

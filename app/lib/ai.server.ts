@@ -12,7 +12,7 @@ export type AiTask = "draft" | "rewrite" | "translate" | "excerpt" | "seo" | "se
 const SYSTEM = `Bạn là trợ lý biên tập cho CMS của Trần Bảo Cường (baocuongutm.dev) — lập trình viên web, phần mềm đa nền tảng, game, và chủ quán True Cafe.
 Giọng văn: thân thiện, ngắn gọn, hài hước nhẹ, rõ ràng. Viết Markdown sạch. Không bịa số liệu, không bịa trích dẫn.
 Chỉ trả về nội dung được yêu cầu, không thêm lời dẫn kiểu "Đây là…".
-Mặc định luôn viết bằng tiếng Việt, trừ khi yêu cầu nói rõ ngôn ngữ khác (vd. dịch sang English).`;
+Không dùng emoji hay biểu tượng cảm xúc. Mặc định luôn viết bằng tiếng Việt, trừ khi yêu cầu nói rõ ngôn ngữ khác (vd. dịch sang English).`;
 
 function prompt(task: AiTask, input: Record<string, string>) {
   const lang = input.lang === "en" ? "English" : "tiếng Việt";
@@ -106,10 +106,14 @@ async function aiParams(context: Readonly<RouterContextProvider>, task: AiTask, 
   };
 }
 
+/** Bỏ emoji khỏi chữ AI viết (site không dùng emoji); giữ dấu câu, mũi tên, ký hiệu thường */
+const EMOJI = /(?:[\u{1F000}-\u{1FAFF}\u{2600}-\u{2712}\u{2714}-\u{2716}\u{2718}-\u{27BF}\u{2B50}\u{2B55}\u{23E9}-\u{23FA}\u{231A}\u{231B}]|[\u{1F1E6}-\u{1F1FF}]{2})[\u{FE0F}\u{200D}]? ?|\u{FE0F}/gu;
+export const stripEmoji = (s: string) => s.replace(EMOJI, "");
+
 export async function runAi(context: Readonly<RouterContextProvider>, task: AiTask, input: Record<string, string>, opts?: AiOpts) {
   const { model, params } = await aiParams(context, task, input, opts);
   const res = (await env(context).AI.run(model, params as never)) as { response?: string; choices?: { message?: { content?: string } }[] };
-  const text = (res.response ?? res.choices?.[0]?.message?.content ?? "").trim();
+  const text = stripEmoji(res.response ?? res.choices?.[0]?.message?.content ?? "").trim();
   if (task === "seo" || task === "tags" || task === "seo_full" || task === "tg_agent") {
     const m = text.match(/[\[{][\s\S]*[\]}]/);
     try { return { text, data: m ? JSON.parse(m[0]) : null }; } catch { return { text, data: null }; }
@@ -138,7 +142,8 @@ export async function* streamAi(context: Readonly<RouterContextProvider>, task: 
         try {
           const j = JSON.parse(data) as { response?: string; choices?: { delta?: { content?: string } }[] };
           const d = j.response ?? j.choices?.[0]?.delta?.content;
-          if (d) yield d;
+          const x = d && stripEmoji(d);
+          if (x) yield x;
         } catch { /* dòng lỗi → bỏ */ }
       }
     }

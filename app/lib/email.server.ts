@@ -115,7 +115,7 @@ export async function handleInbound(message: ForwardableEmailMessage, env: Env, 
       const stmts = [
         ex ? env.DB.prepare("UPDATE crm_contacts SET updated_at = ? WHERE id = ?").bind(now(), contactId)
           : env.DB.prepare("INSERT INTO crm_contacts (id, name, email, source, stage) VALUES (?,?,?, 'email', 'lead')").bind(contactId, name.slice(0, 120), from),
-        env.DB.prepare("INSERT INTO crm_activities (id, contact_id, kind, content) VALUES (?,?, 'email', ?)").bind(uid("ac_"), contactId, `✉ ${subject}\n\n${text.slice(0, 2000)}`),
+        env.DB.prepare("INSERT INTO crm_activities (id, contact_id, kind, content) VALUES (?,?, 'email', ?)").bind(uid("ac_"), contactId, `${subject}\n\n${text.slice(0, 2000)}`),
       ];
       await env.DB.batch(stmts);
     }
@@ -139,7 +139,7 @@ export async function handleInbound(message: ForwardableEmailMessage, env: Env, 
     }));
   }
   if (!isBot && spamScore < 5) ctx.waitUntil(tgNotify(env, "email",
-    `✉️ <b>Thư mới</b> tới ${tgEsc(message.to)}\nTừ: <b>${tgEsc(name)}</b> ${tgEsc(from)}\n<b>${tgEsc(subject)}</b>\n\n${tgEsc(text.replace(/\s+\n/g, "\n").trim().slice(0, 1500))}`,
+    `<b>Thư mới</b> tới ${tgEsc(message.to)}\nTừ: <b>${tgEsc(name)}</b> ${tgEsc(from)}\n<b>${tgEsc(subject)}</b>\n\n${tgEsc(text.replace(/\s+\n/g, "\n").trim().slice(0, 1500))}`,
     { text: "Mở hộp thư", url: `${env.SITE_URL}/admin/inbox` }).catch(() => false));
   if (isEmail(s.notifyTo) && !isBot && s.notifyTo.toLowerCase() !== from && !isEmail(s.forwardTo)) {
     ctx.waitUntil(sendMail(env, s, {

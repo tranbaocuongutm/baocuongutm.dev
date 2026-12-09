@@ -169,7 +169,7 @@ export default function Dashboard() {
   ];
   return (
     <>
-      <PageHead title={`Chào ${user.name.split(" ").pop()} 👋`}>
+      <PageHead title={`Chào ${user.name.split(" ").pop()}`}>
         <Link to="/admin/pages" className="btn">Quản lý trang</Link>
         <Link to="/admin/posts/new" className="btn btn-primary"><Icon name="plus" size={16} /> Bài viết mới</Link>
       </PageHead>

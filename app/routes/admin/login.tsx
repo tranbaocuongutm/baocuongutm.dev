@@ -33,7 +33,7 @@ export async function action({ request, context }: Route.ActionArgs) {
   await audit(context, request, user.id, "login.ok", "user", user.id);
   const { env, ctx } = context.get(cfContext);
   const cf = (request as { cf?: { city?: string; country?: string } }).cf;
-  ctx.waitUntil(tgNotify(env, "login", `🔐 <b>Đăng nhập quản trị</b>: ${tgEsc(user.name ?? user.email)}\nIP ${tgEsc(request.headers.get("cf-connecting-ip") ?? "?")}${cf?.city || cf?.country ? ` · ${tgEsc([cf.city, cf.country].filter(Boolean).join(", "))}` : ""}\n${tgEsc((request.headers.get("user-agent") ?? "").slice(0, 120))}`).catch(() => false));
+  ctx.waitUntil(tgNotify(env, "login", `<b>Đăng nhập quản trị</b>: ${tgEsc(user.name ?? user.email)}\nIP ${tgEsc(request.headers.get("cf-connecting-ip") ?? "?")}${cf?.city || cf?.country ? ` · ${tgEsc([cf.city, cf.country].filter(Boolean).join(", "))}` : ""}\n${tgEsc((request.headers.get("user-agent") ?? "").slice(0, 120))}`).catch(() => false));
   throw redirect(safeNext(new URL(request.url).searchParams.get("next")), { headers: { "Set-Cookie": cookie } });
 }
 

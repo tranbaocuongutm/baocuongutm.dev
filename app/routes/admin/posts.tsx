@@ -165,7 +165,7 @@ export default function Posts() {
 
       {type === "post" && (
         <div className="mb-3 flex flex-wrap gap-1.5 text-[13px]" aria-label="Lọc theo chiến dịch">
-          {([["", "Mọi chiến dịch"], ["owner", "☕ Chủ quán"], ["gamer", "🎮 Cộng đồng game"], ["none", "Chưa gắn"]] as const).map(([k, l]) => (
+          {([["", "Mọi chiến dịch"], ["owner", "Chủ quán"], ["gamer", "Cộng đồng game"], ["none", "Chưa gắn"]] as const).map(([k, l]) => (
             <Link key={k} to={campHref(k)} preventScrollReset
               className={`rounded-full border px-3 py-1 font-medium ${camp === k ? "border-accent bg-accent/10 text-accent" : "border-line text-ink/80"}`}>{l}</Link>
           ))}
@@ -259,5 +259,5 @@ export default function Posts() {
 
 function CampBadge({ c }: { c: string | null }) {
   if (c !== "owner" && c !== "gamer") return null;
-  return <span className={`whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-semibold ${c === "owner" ? "bg-amber-500/15 text-amber-700 dark:text-amber-300" : "bg-violet-500/15 text-violet-700 dark:text-violet-300"}`}>{c === "owner" ? "☕ Chủ quán" : "🎮 Game"}</span>;
+  return <span className={`whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-semibold ${c === "owner" ? "bg-amber-500/15 text-amber-700 dark:text-amber-300" : "bg-violet-500/15 text-violet-700 dark:text-violet-300"}`}>{c === "owner" ? "Chủ quán" : "Game"}</span>;
 }

@@ -236,7 +236,7 @@ export default function PostEdit() {
             {type === "post" && (
               <label className="field">Chuyên mục
                 <Select label="Chuyên mục" name="category_id" defaultValue={post?.category_id ?? ""} options={[{ value: "", label: "— Không —" }, ...cats.map((c) => ({ value: c.id, label: c.name }))]} />
-                <Select label="Chiến dịch / đối tượng" name="campaign" defaultValue={post?.campaign ?? ""} options={[{ value: "", label: "— Chưa gắn —" }, { value: "owner", label: "☕ Chủ quán" }, { value: "gamer", label: "🎮 Cộng đồng game" }]} />
+                <Select label="Chiến dịch / đối tượng" name="campaign" defaultValue={post?.campaign ?? ""} options={[{ value: "", label: "— Chưa gắn —" }, { value: "owner", label: "Chủ quán" }, { value: "gamer", label: "Cộng đồng game" }]} />
               </label>
             )}
             {type === "post" && <label className="field">Tag (phẩy để ngăn cách)<input className="input" name="tags" value={tagText} onChange={(e) => { setTagText(e.target.value); dispatch(actions.setDirty(true)); }} /></label>}

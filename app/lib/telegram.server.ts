@@ -27,7 +27,7 @@ export type TgConfig = {
   /** Link một lần để chủ site tự đặt mật khẩu web (tạo qua /matkhau, hết hạn 15 phút) */
   setup?: { nonce: string; exp: number; chat: number };
 };
-export const DEFAULT_REPLY = "Chào bạn 👋 Đây là bot riêng của baocuongutm.dev nên mình không nhận tin nhắn ở đây.\nMuốn trao đổi công việc, bạn để lại lời nhắn tại {site}/#contact — mình thường phản hồi trong 24 giờ.";
+export const DEFAULT_REPLY = "Chào bạn! Đây là bot riêng của baocuongutm.dev nên mình không nhận tin nhắn ở đây.\nMuốn trao đổi công việc, bạn để lại lời nhắn tại {site}/#contact — mình thường phản hồi trong 24 giờ.";
 const DEFAULTS: TgConfig = { events: { contact: true, email: true, login: true }, auto: { translate: true, notes: true, digest: true, remind: true, seo: true }, strangerReply: true };
 /** Tăng khi đổi cấu hình webhook (allowed_updates…) → cron tự cài lại, không cần token thủ công */
 export const HOOK_VER = 5;

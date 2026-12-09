@@ -58,7 +58,7 @@ export async function action({ request, context }: Route.ActionArgs) {
   const chat = ok.setup.chat;
   await mutateTg(env, (cur) => ({ admins: (cur.admins ?? []).map((a) => (a.id === chat ? { ...a, userId: id } : a)) }));
   await audit(context, request, id, ex ? "user.password_reset" : "user.create", "user", id, { via: "telegram-setup" });
-  await tgNotify(env, "login", `🔑 Đã ${ex ? "đặt lại" : "tạo"} mật khẩu web cho <b>${tgEsc(email)}</b>. Nếu không phải bạn, gõ /matkhau ngay để đổi lại.`).catch(() => false);
+  await tgNotify(env, "login", `Đã ${ex ? "đặt lại" : "tạo"} mật khẩu web cho <b>${tgEsc(email)}</b>. Nếu không phải bạn, gõ /matkhau ngay để đổi lại.`).catch(() => false);
   const cookie = await createSession(context, request, id);
   throw redirect("/admin", { headers: { "Set-Cookie": cookie } });
 }
