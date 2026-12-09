@@ -57,3 +57,13 @@ Rồi vào `/admin/extensions` → **Email Worker** → bật và điền địa
 Thử nhận thư ở máy: `curl -X POST 'http://localhost:5173/cdn-cgi/handler/email?from=a@example.com&to=hello@baocuongutm.dev' --data-binary @thu.eml`.
 
 Trang tĩnh cũ được giữ ở `legacy-assets/` để tham khảo.
+
+## Quy ước giao diện (bắt buộc)
+
+- **Mobile-first, nhẹ**: thiết kế cho màn 375px trước; vùng chạm ≥ 44px; chữ ô nhập 16px trên điện thoại (iOS không tự phóng to); tôn trọng `safe-area-inset`.
+- **Không dùng `<select>` gốc.** Luôn dùng `Select` từ `~/components/ui`:
+  - Điện thoại / màn hình nhỏ → **bottom sheet**; máy tính → danh sách thả xuống, điều khiển bằng phím.
+  - **Hơn 5 lựa chọn → có ô tìm kiếm** (bỏ dấu tiếng Việt).
+  - Dùng trong `<Form>` như select thường: `name`, `defaultValue`, `required`; hoặc điều khiển bằng `value` + `onChange`.
+- Bảng dữ liệu dùng class `.table`; thêm `data-label` cho từng ô để trên điện thoại bảng thành thẻ.
+- Trang công khai không tải zod, marked, React Query; Markdown được dựng sẵn trên máy chủ; rough.js chỉ tải khi trang có khối minh hoạ.

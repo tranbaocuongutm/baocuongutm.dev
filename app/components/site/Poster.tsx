@@ -1,5 +1,6 @@
 import { Fragment, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { assetUrl, type Layer, type PosterData } from "~/lib/poster";
+import type { Layer, PosterData } from "~/lib/poster";
+import { assetUrl } from "~/lib/poster-asset";
 import { pick, type Lang } from "~/lib/i18n";
 
 /** *nhấn* → <em>, ~nhỏ~ → <small>, xuống dòng → <br>. Không dùng innerHTML. */

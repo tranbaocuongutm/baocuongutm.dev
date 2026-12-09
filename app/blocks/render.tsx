@@ -2,7 +2,6 @@
 import { Link, useRouteLoaderData } from "react-router";
 import { useState, type CSSProperties, type ReactNode } from "react";
 import { pick, localePath, t, type Lang, type L10n } from "~/lib/i18n";
-import { renderMarkdown } from "~/lib/markdown";
 import { Illustration } from "~/components/rough/rough";
 import { PosterRail } from "~/components/site/Poster";
 import { SocialIcon } from "~/components/site/Social";
@@ -27,24 +26,24 @@ function Profile({ b, lang }: P) {
   const { site } = root;
   const bio = L(b.data.bio, lang) || pick(site.bio, lang);
   return (
-    <header className="relative isolate overflow-hidden rounded-[28px] border border-line bg-paper px-6 py-14 text-center sm:py-20">
+    <header className="relative isolate overflow-hidden rounded-[28px] border border-line bg-paper px-5 py-8 text-center sm:px-6 sm:py-20">
       <div aria-hidden className="absolute inset-0 -z-10 opacity-70 [background:radial-gradient(60%_50%_at_50%_0%,color-mix(in_srgb,var(--accent)_18%,transparent),transparent),radial-gradient(40%_40%_at_90%_100%,color-mix(in_srgb,var(--accent2)_14%,transparent),transparent)]" />
-      <div className="relative mx-auto mb-6 grid size-24 place-items-center rounded-3xl bg-linear-to-br from-accent to-accent2 text-3xl font-semibold text-white shadow-xl shadow-accent/25 animate-rise">
+      <div className="relative mx-auto mb-4 grid size-18 place-items-center rounded-[22px] sm:mb-6 sm:size-24 sm:rounded-3xl bg-linear-to-br from-accent to-accent2 text-2xl font-semibold text-white shadow-xl sm:text-3xl shadow-accent/25 animate-rise">
         {site.name.split(" ").slice(-2).map((w) => w[0]).join("")}
         <span className="absolute -right-1 -bottom-1 grid size-6 place-items-center rounded-full bg-paper ring-4 ring-paper"><span className="size-3 rounded-full bg-success" /></span>
       </div>
-      <h1 className="text-4xl font-semibold tracking-tight text-balance sm:text-5xl animate-rise">{site.name}</h1>
+      <h1 className="text-[28px] font-semibold tracking-tight text-balance sm:text-5xl animate-rise">{site.name}</h1>
       <div className="mt-1 text-sm text-muted">@{site.handle}</div>
-      <p className="mx-auto mt-5 max-w-xl text-lg text-pretty text-muted">
+      <p className="mx-auto mt-3 max-w-xl text-[15px] text-pretty text-muted sm:mt-5 sm:text-lg">
         {bio.split("**").map((s, i) => (i % 2 ? <b key={i} className="font-semibold text-ink">{s}</b> : s))}
       </p>
       {b.data.showChips !== false && (
-        <div className="mt-6 flex flex-wrap justify-center gap-2">
-          {(site.chips[lang] ?? site.chips.vi ?? []).map((c) => <span key={c} className="rounded-full border border-line bg-bg/60 px-3 py-1 text-sm font-medium">{c}</span>)}
+        <div className="mt-4 flex flex-wrap justify-center gap-1.5 sm:mt-6 sm:gap-2">
+          {(site.chips[lang] ?? site.chips.vi ?? []).map((c) => <span key={c} className="rounded-full border border-line bg-bg/60 px-2.5 py-0.5 text-[13px] font-medium sm:px-3 sm:py-1 sm:text-sm">{c}</span>)}
         </div>
       )}
       {b.data.showSocials !== false && (
-        <nav className="mt-7 flex justify-center gap-2" aria-label="Social">
+        <nav className="mt-5 flex justify-center gap-2 sm:mt-7" aria-label="Social">
           {site.socials.map((s) => (
             <a key={s.url} href={s.url} target="_blank" rel="noopener" aria-label={s.kind}
               className="grid size-11 place-items-center rounded-2xl border border-line bg-paper text-ink/80 transition hover:-translate-y-0.5 hover:text-accent hover:shadow-md">
@@ -106,7 +105,7 @@ function Cards({ b, lang }: P) {
         const card = (
           <div className={`card h-full overflow-hidden ${it.url ? "card-hover" : ""}`}>
             {srcs[i] && <img src={srcs[i]!} alt="" className="aspect-[16/10] w-full object-cover" loading="lazy" />}
-            <div className="p-6">
+            <div className="p-5 sm:p-6">
               <h3 className="text-lg font-semibold tracking-tight">{pick(it.title, lang)}{it.url && <span className="ml-1 text-accent">→</span>}</h3>
               {pick(it.text, lang) && <p className="mt-2 text-muted text-pretty">{pick(it.text, lang)}</p>}
             </div>
@@ -128,7 +127,7 @@ function Faq({ b, lang }: P) {
             {pick(it.q, lang)}
             <span className="grid size-7 shrink-0 place-items-center rounded-full bg-fill text-muted transition group-open:rotate-45">+</span>
           </summary>
-          <div className="prose-cms mt-3 !text-base text-muted" dangerouslySetInnerHTML={{ __html: renderMarkdown(pick(it.a, lang)) }} />
+          <div className="prose-cms mt-3 !text-base text-muted" dangerouslySetInnerHTML={{ __html: (b.$?.html as string[] | undefined)?.[i] ?? "" }} />
         </details>
       ))}
     </div>
@@ -248,7 +247,7 @@ function IllustrationBlock({ b, lang }: P) {
       {art}
       <div>
         {title && <h2 className="text-3xl font-semibold tracking-tight text-balance">{title}</h2>}
-        {body && <div className="prose-cms mt-4 text-muted" dangerouslySetInnerHTML={{ __html: renderMarkdown(body) }} />}
+        {body && <div className="prose-cms mt-4 text-muted" dangerouslySetInnerHTML={{ __html: String(b.$?.html ?? "") }} />}
       </div>
     </div>
   );
@@ -256,14 +255,14 @@ function IllustrationBlock({ b, lang }: P) {
 
 const RENDER: Record<string, (p: P) => ReactNode> = {
   illustration: IllustrationBlock,
-  profile: Profile, heading: Heading, text: ({ b, lang }) => <div className="prose-cms" dangerouslySetInnerHTML={{ __html: renderMarkdown(L(b.data.body, lang)) }} />,
+  profile: Profile, heading: Heading, text: ({ b }) => <div className="prose-cms" dangerouslySetInnerHTML={{ __html: String(b.$?.html ?? "") }} />,
   image: Img, buttons: Buttons, cards: Cards, faq: Faq, child_pages: ChildPages, spacer: Spacer,
   poster_rail: PosterBlock, latest_posts: LatestPosts, contact_form: ({ b, lang }) => <ContactForm lang={lang} title={L(b.data.title, lang)} />,
   embed: Embed, gallery: Gallery,
 };
 
 const WIDTH: Record<string, string> = { narrow: "max-w-[720px]", normal: "max-w-[1100px]", full: "max-w-none" };
-const SPACE: Record<string, string> = { none: "", sm: "mt-6", md: "mt-16", lg: "mt-28" };
+const SPACE: Record<string, string> = { none: "", sm: "mt-4 sm:mt-6", md: "mt-10 sm:mt-16", lg: "mt-14 sm:mt-28" };
 const BG: Record<string, string> = {
   none: "", paper: "bg-paper border-y border-line", subtle: "bg-fill/60",
   accent: "bg-accent text-white [--ink:#fff] [--muted:rgb(255_255_255/.8)] [--line:rgb(255_255_255/.2)] [--paper:rgb(255_255_255/.1)] [--fill:rgb(255_255_255/.12)]",
@@ -278,7 +277,7 @@ export function BlockView({ b, lang }: P) {
   const fullBleed = b.type === "poster_rail";
   return (
     <section id={d._anchor ? String(d._anchor).replace(/^#/, "") : undefined} data-block={b.type}
-      className={`scroll-mt-24 ${SPACE[String(d._space ?? "md")] ?? "mt-16"} ${bg !== "none" ? `py-16 sm:py-20 ${BG[bg] ?? ""}` : ""}`}>
+      className={`scroll-mt-24 ${SPACE[String(d._space ?? "md")] ?? "mt-16"} ${bg !== "none" ? `py-10 sm:py-20 ${BG[bg] ?? ""}` : ""}`}>
       <div className={`mx-auto w-full ${WIDTH[String(d._width ?? "normal")] ?? WIDTH.normal} ${fullBleed ? "" : "px-5 sm:px-6"}`}>
         <R b={b} lang={lang} />
       </div>

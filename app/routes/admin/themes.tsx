@@ -7,6 +7,7 @@ import { audit, db, now, run, uid, json } from "~/lib/db.server";
 import { listThemes, DEFAULT_THEME, type ThemeTokens } from "~/lib/site.server";
 import { PageHead, useActionToast } from "~/components/admin/ui";
 import { Illustration, RoughProvider } from "~/components/rough/rough";
+import { Select } from "~/components/ui";
 
 const color = z.string().regex(/^#[0-9a-fA-F]{3,8}$/);
 const palette = z.object({ bg: color, ink: color, muted: color, paper: color, accent: color, accent2: color });
@@ -105,7 +106,7 @@ function ThemeCard({ t }: { t: { id: string; name: string; is_active: number; to
         ))}
         <div className="grid gap-4 sm:grid-cols-2">
           <label className="field">Phông chữ
-            <select className="input" value={tk.font} onChange={(e) => setTk({ ...tk, font: e.target.value })}>{FONTS.map((f) => <option key={f}>{f}</option>)}</select>
+            <Select label="Phông chữ" value={tk.font} onChange={(v) => setTk({ ...tk, font: v })} options={FONTS} />
           </label>
           <label className="field">Bo góc: {tk.radius}px
             <input type="range" min={0} max={32} value={tk.radius} onChange={(e) => setTk({ ...tk, radius: Number(e.target.value) })} className="accent-accent" />
@@ -118,7 +119,7 @@ function ThemeCard({ t }: { t: { id: string; name: string; is_active: number; to
             <label className="field">Độ cong: {tk.rough.bowing}<input type="range" min={0} max={6} step={0.1} value={tk.rough.bowing} onChange={(e) => setRough("bowing", Number(e.target.value))} className="accent-accent" /></label>
             <label className="field">Độ dày nét: {tk.rough.strokeWidth}<input type="range" min={0.5} max={5} step={0.1} value={tk.rough.strokeWidth} onChange={(e) => setRough("strokeWidth", Number(e.target.value))} className="accent-accent" /></label>
             <label className="field">Kiểu tô
-              <select className="input" value={tk.rough.fillStyle} onChange={(e) => setRough("fillStyle", e.target.value)}>{FILLS.map((f) => <option key={f}>{f}</option>)}</select>
+              <Select label="Kiểu tô" value={tk.rough.fillStyle} onChange={(v) => setRough("fillStyle", v)} options={[...FILLS]} />
             </label>
           </div>
         </div>

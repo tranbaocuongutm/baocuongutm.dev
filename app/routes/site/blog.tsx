@@ -28,10 +28,10 @@ export default function Blog() {
   const { lang, posts, page, hasNext } = useLoaderData<typeof loader>();
   const fmt = new Intl.DateTimeFormat(lang === "vi" ? "vi-VN" : "en-US", { dateStyle: "long", timeZone: "Asia/Ho_Chi_Minh" });
   return (
-    <div className="mx-auto max-w-[1100px] px-5 py-14 sm:px-6 sm:py-20">
-      <header className="mb-12 max-w-2xl">
+    <div className="mx-auto max-w-[1100px] px-4 py-8 sm:px-6 sm:py-20">
+      <header className="mb-6 max-w-2xl sm:mb-12">
         <p className="eyebrow">Blog</p>
-        <h1 className="mt-2 text-4xl font-semibold tracking-tight sm:text-5xl">{t(lang, "blog.title")}</h1>
+        <h1 className="mt-1 text-3xl font-semibold tracking-tight sm:mt-2 sm:text-5xl">{t(lang, "blog.title")}</h1>
       </header>
       {posts.length === 0 && (
         <div className="card grid place-items-center gap-4 p-12 text-center">

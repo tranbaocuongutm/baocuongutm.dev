@@ -13,6 +13,7 @@ import { AiPanel } from "~/components/admin/AiPanel";
 import { MediaPicker } from "~/components/admin/MediaPicker";
 import { actions, useAppDispatch, useAppSelector } from "~/store";
 import type { PostRow, PostTr } from "~/lib/posts.server";
+import { Select } from "~/components/ui";
 
 type Tr = Pick<PostTr, "title" | "slug" | "excerpt" | "body" | "seo_title" | "seo_desc">;
 const EMPTY: Tr = { title: "", slug: "", excerpt: "", body: "", seo_title: "", seo_desc: "" };
@@ -195,19 +196,15 @@ export default function PostEdit() {
           )}
           <div className="card p-4 grid gap-3">
             <label className="field">Trạng thái
-              <select className="input" name="status" defaultValue={post?.status ?? "draft"}>
-                <option value="draft">Nháp</option>
-                <option value="review">Chờ duyệt</option>
-                {canPublish && <><option value="scheduled">Hẹn giờ</option><option value="published">Đăng</option><option value="archived">Lưu trữ</option></>}
-              </select>
+              <Select label="Trạng thái" name="status" defaultValue={post?.status ?? "draft"} options={[
+                { value: "draft", label: "Nháp" }, { value: "review", label: "Chờ duyệt" },
+                ...(canPublish ? [{ value: "scheduled", label: "Hẹn giờ" }, { value: "published", label: "Đăng" }, { value: "archived", label: "Lưu trữ" }] : []),
+              ]} />
             </label>
             {canPublish && <label className="field">Thời điểm đăng (giờ VN)<input className="input" type="datetime-local" name="published_at" defaultValue={toLocalInput(post?.published_at)} /></label>}
             {type === "post" && (
               <label className="field">Chuyên mục
-                <select className="input" name="category_id" defaultValue={post?.category_id ?? ""}>
-                  <option value="">—</option>
-                  {cats.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-                </select>
+                <Select label="Chuyên mục" name="category_id" defaultValue={post?.category_id ?? ""} options={[{ value: "", label: "— Không —" }, ...cats.map((c) => ({ value: c.id, label: c.name }))]} />
               </label>
             )}
             {type === "post" && <label className="field">Tag (phẩy để ngăn cách)<input className="input" name="tags" defaultValue={tags} /></label>}

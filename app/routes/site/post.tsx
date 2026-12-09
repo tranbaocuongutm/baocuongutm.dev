@@ -36,18 +36,18 @@ export default function Post() {
   const other = (Object.keys(alternates) as Lang[]).find((l) => l !== lang);
   const fmt = new Intl.DateTimeFormat(lang === "vi" ? "vi-VN" : "en-US", { dateStyle: "long", timeZone: "Asia/Ho_Chi_Minh" });
   return (
-    <article className="mx-auto max-w-[720px] px-5 py-14 sm:py-20">
+    <article className="mx-auto max-w-[720px] px-4 py-8 sm:px-5 sm:py-20">
       <Link to={localePath(lang, "/blog")} className="text-sm font-medium text-muted hover:text-ink">{t(lang, "blog.back")}</Link>
-      <header className="mt-8 mb-10">
+      <header className="mt-5 mb-8 sm:mt-8 sm:mb-10">
         <div className="flex flex-wrap items-center gap-2 text-sm text-muted">
           <time>{fmt.format(post.published_at * 1000)}</time><span>·</span><span>{post.minutes} {t(lang, "blog.minutes")}</span>
           {post.category && <span className="badge">{post.category}</span>}
         </div>
-        <h1 className="mt-3 text-4xl font-semibold leading-[1.1] tracking-tight text-balance sm:text-5xl">{post.title}</h1>
-        {post.excerpt && <p className="mt-5 text-xl text-muted text-pretty">{post.excerpt}</p>}
+        <h1 className="mt-3 text-[30px] font-semibold leading-[1.15] tracking-tight text-balance sm:text-5xl">{post.title}</h1>
+        {post.excerpt && <p className="mt-4 text-lg text-muted text-pretty sm:mt-5 sm:text-xl">{post.excerpt}</p>}
         {other && <Link to={alternates[other]!} hrefLang={other} className="mt-4 inline-block text-sm font-medium text-accent hover:underline">{t(lang, "blog.otherLang")}</Link>}
       </header>
-      {post.cover && <img src={post.cover} alt="" className="mb-12 w-full rounded-3xl border border-line" />}
+      {post.cover && <img src={post.cover} alt="" className="mb-8 w-full rounded-2xl border border-line sm:mb-12 sm:rounded-3xl" decoding="async" fetchPriority="high" />}
       <div className="prose-cms" dangerouslySetInnerHTML={{ __html: post.html }} />
       {tags.length > 0 && (
         <div className="mt-12 flex flex-wrap gap-2 border-t border-line pt-6">{tags.map((g) => <span key={g.slug} className="badge">#{g.name}</span>)}</div>

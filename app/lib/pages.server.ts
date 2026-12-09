@@ -1,3 +1,4 @@
+import { renderMarkdown } from "./markdown";
 // Trang dựng bằng khối: cây trang, đường dẫn, trang chủ, phiên bản, và nạp dữ liệu cho khối động.
 import type { RouterContextProvider } from "react-router";
 import { all, db, json, one } from "./db.server";
@@ -120,6 +121,12 @@ export async function resolveBlocks(context: Readonly<RouterContextProvider>, bl
         const kids = pages.filter((p) => p.parent_id === pageId && meta.has(p.id));
         return { ...b, $: { pages: kids.map((p) => ({ path: paths.get(p.id)!, title: pick(meta.get(p.id)!.title, lang), desc: pick(meta.get(p.id)!.desc, lang) })) } };
       }
+      case "text":
+        return { ...b, $: { html: renderMarkdown(pick(d.body as L10n, lang)) } };
+      case "illustration":
+        return { ...b, $: { html: d.body ? renderMarkdown(pick(d.body as L10n, lang)) : "" } };
+      case "faq":
+        return { ...b, $: { html: ((d.items as { a: L10n }[]) ?? []).map((it) => renderMarkdown(pick(it.a, lang))) } };
       case "image":
         return { ...b, $: { src: mediaUrl(String(d.media)) } };
       case "cards":

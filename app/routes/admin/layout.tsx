@@ -1,5 +1,6 @@
 import { Form, Link, NavLink, Outlet, useLoaderData, useLocation } from "react-router";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { Route } from "./+types/layout";
 import { authMiddleware, requireUser } from "~/lib/auth.server";
 import { getSite } from "~/lib/site.server";
@@ -44,8 +45,11 @@ export default function AdminLayout() {
   useEffect(() => { dispatch(actions.setAdminLang(user.locale)); }, [user.locale, dispatch]);
   useEffect(() => { dispatch(actions.toggleSidebar(false)); }, [loc.pathname, dispatch]);
   const items = NAV.filter((n) => can(user.role, n.perm) && (!n.ext || modules[n.ext]));
+  // React Query chỉ cần trong khu quản trị → không nằm trong gói JS của trang công khai
+  const [qc] = useState(() => new QueryClient({ defaultOptions: { queries: { staleTime: 30_000, refetchOnWindowFocus: false } } }));
   const label = (k: string) => (k.includes(" ") || /[A-ZĐ]/.test(k[0]) ? k : at(lang, k as AKey));
   return (
+    <QueryClientProvider client={qc}>
     <div className="admin min-h-dvh lg:grid lg:grid-cols-[248px_1fr]">
       <aside className={`glass fixed lg:sticky top-0 z-40 h-dvh w-[248px] border-r border-line px-3 py-4 flex flex-col transition-transform ${open ? "translate-x-0" : "-translate-x-full lg:translate-x-0"}`}>
         <Link to="/admin" className="flex items-center gap-2 px-2 mb-3">
@@ -68,13 +72,14 @@ export default function AdminLayout() {
       </aside>
       {open && <div className="fixed inset-0 z-30 bg-black/30 lg:hidden" onClick={() => dispatch(actions.toggleSidebar(false))} />}
       <div className="min-w-0">
-        <div className="glass lg:hidden sticky top-0 z-20 flex items-center gap-3 px-4 py-2.5 border-b border-line">
+        <div className="glass lg:hidden sticky top-0 z-20 flex h-14 items-center gap-3 px-3 border-b border-line">
           <button className="icon-btn" onClick={() => dispatch(actions.toggleSidebar())} aria-label="Menu"><Icon name="menu" /></button>
           <span className="font-semibold">baocuongutm</span>
         </div>
-        <main className="px-5 py-6 lg:px-10 lg:py-8 max-w-[1280px]"><Outlet /></main>
+        <main className="px-4 py-5 sm:px-6 lg:px-10 lg:py-8 max-w-[1280px] pb-[max(1.25rem,env(safe-area-inset-bottom))]"><Outlet /></main>
       </div>
       <Toasts />
     </div>
+    </QueryClientProvider>
   );
 }

@@ -4,7 +4,7 @@ import { t, type Lang } from "~/lib/i18n";
 export function ContactForm({ lang, title }: { lang: Lang; title?: string }) {
   const f = useFetcher<{ ok?: boolean; error?: string }>();
   return (
-    <div className="card mx-auto max-w-2xl p-6 sm:p-10">
+    <div className="card mx-auto max-w-2xl p-5 sm:p-10">
       <h2 className="text-2xl font-semibold tracking-tight sm:text-3xl">{title || t(lang, "contact.title")}</h2>
       {f.data?.ok ? (
         <div className="mt-6 flex items-center gap-3 rounded-2xl bg-success/10 p-4 font-medium text-success">

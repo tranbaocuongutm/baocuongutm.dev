@@ -1,7 +1,11 @@
 // rough.js CHỈ dùng để vẽ minh hoạ (khối "Minh hoạ vẽ tay"). Giao diện dùng Tailwind.
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
-import rough from "roughjs";
 import type { Options } from "roughjs/bin/core";
+import type { RoughSVG } from "roughjs/bin/svg";
+
+// tải roughjs khi lần đầu cần vẽ (không nằm trong gói JS ban đầu)
+let roughP: Promise<typeof import("roughjs").default> | null = null;
+const loadRough = () => (roughP ??= import("roughjs").then((m) => m.default));
 
 type RoughCfg = { roughness: number; bowing: number; strokeWidth: number; fillStyle: string };
 const RoughCtx = createContext<RoughCfg>({ roughness: 1.6, bowing: 1.2, strokeWidth: 2, fillStyle: "hachure" });
@@ -18,7 +22,8 @@ function resolveVars<T>(o: T): T {
   return Object.fromEntries(Object.entries(o as object).map(([k, v]) => [k, fix(v)])) as T;
 }
 
-function drawInto(svg: SVGSVGElement, paint: (rc: { [K in keyof ReturnType<typeof rough.svg>]: ReturnType<typeof rough.svg>[K] }) => SVGGElement[]) {
+async function drawInto(svg: SVGSVGElement, paint: (rc: RoughSVG) => SVGGElement[]) {
+  const rough = await loadRough();
   while (svg.firstChild) svg.removeChild(svg.firstChild);
   const base = rough.svg(svg);
   // bọc mọi hàm vẽ để tự giải biến CSS trong options (luôn là đối số cuối)
@@ -50,7 +55,7 @@ function useThemeTick() {
   return tick;
 }
 
-type RC = Parameters<Parameters<typeof drawInto>[1]>[0];
+type RC = RoughSVG;
 type Paint = (rc: RC, o: (seed: number, extra?: Options) => Options, cfg: RoughCfg) => SVGGElement[];
 
 /** Các mẫu minh hoạ. viewBox chung 360×200 */
@@ -123,7 +128,7 @@ export function Illustration({ preset = "workspace", className, label }: { prese
     if (!svgRef.current) return;
     const p = PRESETS[preset] ?? PRESETS.workspace;
     const o = (seed: number, extra: Options = {}) => ({ ...cfg, seed, stroke: "var(--ink)", ...extra }) as Options;
-    drawInto(svgRef.current, (rc) => p.paint(rc as RC, o, cfg));
+    void drawInto(svgRef.current, (rc) => p.paint(rc, o, cfg));
   }, [cfg, tick, preset]);
   return <svg ref={svgRef} viewBox="0 0 360 200" className={className} style={{ overflow: "visible" }} role={label ? "img" : undefined} aria-label={label} aria-hidden={label ? undefined : true} />;
 }

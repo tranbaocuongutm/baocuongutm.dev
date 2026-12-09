@@ -3,6 +3,7 @@ import type { Route } from "./+types/account";
 import { hashPassword, passwordProblem, requireUser, verifyPassword, createSession } from "~/lib/auth.server";
 import { all, audit, db, one, run } from "~/lib/db.server";
 import { PageHead, fmtDate, useActionToast } from "~/components/admin/ui";
+import { Select } from "~/components/ui";
 
 export async function loader({ context }: Route.LoaderArgs) {
   const u = requireUser(context);
@@ -47,7 +48,7 @@ export default function Account() {
           <input type="hidden" name="intent" value="profile" />
           <div className="text-sm text-muted font-bold">{u.email} · {u.role}</div>
           <label className="field">Tên hiển thị<input className="input" name="name" defaultValue={u.name} /></label>
-          <label className="field">Ngôn ngữ giao diện<select className="input" name="locale" defaultValue={u.locale}><option value="vi">Tiếng Việt</option><option value="en">English</option></select></label>
+          <label className="field">Ngôn ngữ giao diện<Select label="Ngôn ngữ giao diện" name="locale" defaultValue={u.locale} options={[{ value: "vi", label: "Tiếng Việt" }, { value: "en", label: "English" }]} /></label>
           <button className="btn btn-primary justify-self-start">Lưu</button>
         </Form>
         <Form method="post" className="card p-4 grid gap-3">

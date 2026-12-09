@@ -4,6 +4,7 @@ import type { Field } from "~/blocks/defs";
 import { defaultData } from "~/blocks/defs";
 import { MediaPicker } from "./MediaPicker";
 import { Icon } from "./icons";
+import { Select } from "~/components/ui";
 
 type L10n = { vi?: string; en?: string };
 type Opts = { collections?: { value: string; label: string }[] };
@@ -91,7 +92,7 @@ export function FieldInput({ f, value, onChange, opts = {} }: { f: Field; value:
         return (
           <div className="seg">{options.map((o) => <button type="button" key={o.value} className={String(value ?? f.default) === o.value ? "on" : ""} onClick={() => onChange(o.value)}>{o.label}</button>)}</div>
         );
-      return <select className="input" value={String(value ?? "")} onChange={(e) => onChange(e.target.value)}><option value="">— Chọn —</option>{options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}</select>;
+      return <Select label={f.label} value={String(value ?? "")} onChange={onChange} options={f.required ? options : [{ value: "", label: "— Không chọn —" }, ...options]} />;
     }
     case "media": return <MediaInput value={String(value ?? "")} onChange={onChange} />;
     case "list": return <ListInput f={f} value={value as Record<string, unknown>[]} onChange={onChange} opts={opts} />;

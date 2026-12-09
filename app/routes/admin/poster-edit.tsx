@@ -9,6 +9,7 @@ import { Poster } from "~/components/site/Poster";
 import { PageHead, useActionToast } from "~/components/admin/ui";
 import { MediaPicker } from "~/components/admin/MediaPicker";
 import { LANGS, type Lang } from "~/lib/i18n";
+import { Select } from "~/components/ui";
 
 export async function loader({ params, context }: Route.LoaderArgs) {
   requirePerm(context, "posters.write");
@@ -105,7 +106,7 @@ function PosterEditor({ p, index, total }: { p: Raw; index: number; total: numbe
           <label className="field">Ảnh nền (khoá R2)<input className="input !w-56" name="bg_media" value={bg.media} onChange={(e) => setBg({ ...bg, media: e.target.value })} /></label>
           <button type="button" className="btn btn-sm" onClick={() => setPick(true)}>Chọn ảnh</button>
           <label className="field">Link khi bấm<input className="input !w-56" name="href" value={href} onChange={(e) => setHref(e.target.value)} placeholder="https://…" /></label>
-          <label className="field">Trạng thái<select className="input" name="status" defaultValue={p.status}><option value="published">Hiện</option><option value="draft">Ẩn</option></select></label>
+          <label className="field">Trạng thái<Select label="Trạng thái" name="status" defaultValue={p.status} options={[{ value: "published", label: "Hiện" }, { value: "draft", label: "Ẩn" }]} /></label>
         </div>
         <label className="field">Các lớp (JSON) — <span className="text-muted">bubble · image · sticker · cta · num · burst · ground; chữ {"{vi,en}"}; *nhấn*, ~nhỏ~</span>
           <textarea className="input font-mono text-xs !min-h-72" name="layers" value={layers} onChange={(e) => setLayers(e.target.value)} spellCheck={false} />
@@ -140,7 +141,7 @@ export default function PosterEdit() {
         <label className="field">Link chính (chơi thử…)<input className="input" name="link_url" defaultValue={c.link_url ?? ""} /></label>
         {LANGS.map((l) => <label key={l} className="field">Nhãn link ({l})<input className="input" name={`link_label.${l}`} defaultValue={c.link_label[l] ?? ""} /></label>)}
         <div className="flex gap-4 items-center sm:col-span-2">
-          <select className="input !w-auto" name="status" defaultValue={c.status}><option value="published">Công khai</option><option value="draft">Nháp</option></select>
+          <Select label="Trạng thái bộ" name="status" defaultValue={c.status} wrapClassName="w-40" options={[{ value: "published", label: "Công khai" }, { value: "draft", label: "Nháp" }]} />
           <label className="font-bold flex gap-2 items-center"><input type="checkbox" name="is_featured" defaultChecked={!!c.is_featured} /> Hiện ở trang chủ</label>
           <button className="btn btn-primary ml-auto">Lưu thông tin bộ</button>
         </div>

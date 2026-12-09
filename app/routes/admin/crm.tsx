@@ -5,6 +5,7 @@ import { requirePerm } from "~/lib/auth.server";
 import { all, audit, db, now, run, uid } from "~/lib/db.server";
 import { can } from "~/lib/perms";
 import { PageHead, Status, fmtDate, fmtVnd, useActionToast } from "~/components/admin/ui";
+import { Select } from "~/components/ui";
 
 const STAGES = ["lead", "contacted", "qualified", "customer", "churned"] as const;
 const DEAL_STAGES = ["new", "proposal", "negotiation", "won", "lost"] as const;
@@ -114,7 +115,7 @@ export default function Crm() {
           <label className="field">Email<input className="input" name="email" type="email" /></label>
           <label className="field">Điện thoại<input className="input" name="phone" /></label>
           <label className="field">Công ty / quán<input className="input" name="company" /></label>
-          <label className="field">Nguồn<select className="input" name="source">{["manual", "website", "zalo", "facebook", "tiktok", "referral", "walk-in"].map((s) => <option key={s}>{s}</option>)}</select></label>
+          <label className="field">Nguồn<Select label="Nguồn" name="source" defaultValue="manual" options={["manual", "website", "email", "zalo", "facebook", "tiktok", "referral", "walk-in"]} /></label>
           <div className="flex items-end"><button className="btn btn-primary">Tạo</button></div>
         </Form>
       )}
@@ -122,10 +123,8 @@ export default function Crm() {
         <>
           <Form className="flex flex-wrap gap-2 mb-4">
             <input type="hidden" name="view" value="contacts" />
-            <input className="input max-w-xs" name="q" placeholder="Tên, email, SĐT, công ty…" defaultValue={sp.get("q") ?? ""} />
-            <select className="input max-w-[170px]" name="stage" defaultValue={sp.get("stage") ?? ""}>
-              <option value="">Mọi giai đoạn</option>{STAGES.map((s) => <option key={s}>{s}</option>)}
-            </select>
+            <input className="input basis-full sm:basis-auto sm:max-w-xs" type="search" enterKeyHint="search" name="q" placeholder="Tên, email, SĐT, công ty…" defaultValue={sp.get("q") ?? ""} />
+            <Select label="Giai đoạn" name="stage" defaultValue={sp.get("stage") ?? ""} wrapClassName="flex-1 sm:w-44 sm:flex-none" options={[{ value: "", label: "Mọi giai đoạn" }, ...STAGES]} />
             <button className="btn">Lọc</button>
           </Form>
           <div className="card overflow-x-auto">
@@ -135,12 +134,12 @@ export default function Crm() {
                 {contacts.map((c) => (
                   <tr key={c.id}>
                     <td><Link to={`/admin/crm/${c.id}`} className="font-bold hover:underline">{c.name}</Link>{c.company && <div className="text-xs text-muted">{c.company}</div>}</td>
-                    <td className="text-sm">{c.email}<div>{c.phone}</div></td>
-                    <td><Status s={c.stage} /></td>
-                    <td className="text-sm">{c.source}</td>
-                    <td className="text-sm font-bold">{c.open_value ? fmtVnd(c.open_value) : "—"}</td>
-                    <td className="text-sm">{c.owner ?? "—"}</td>
-                    <td className="text-sm text-muted">{fmtDate(c.updated_at)}</td>
+                    <td data-label="Liên lạc" className="text-sm">{c.email}<div>{c.phone}</div></td>
+                    <td data-label="Giai đoạn"><Status s={c.stage} /></td>
+                    <td data-label="Nguồn" className="text-sm">{c.source}</td>
+                    <td data-label="Deal mở" className="text-sm font-bold">{c.open_value ? fmtVnd(c.open_value) : "—"}</td>
+                    <td data-label="Phụ trách" className="text-sm">{c.owner ?? "—"}</td>
+                    <td data-label="Cập nhật" className="text-sm text-muted">{fmtDate(c.updated_at)}</td>
                   </tr>
                 ))}
                 {!contacts.length && <tr><td colSpan={7} className="text-center text-muted font-bold py-10">Chưa có khách nào. Form liên hệ trên trang chủ sẽ tự tạo lead ở đây.</td></tr>}

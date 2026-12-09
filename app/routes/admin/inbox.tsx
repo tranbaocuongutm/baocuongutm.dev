@@ -83,10 +83,10 @@ export default function Inbox() {
             <Link key={k} to={`?box=${k}`} className={`rounded-lg px-3 py-1 text-[13px] font-medium ${box === k ? "bg-paper shadow-sm" : "text-ink/80"}`}>{l}</Link>
           ))}
         </div>
-        <Form className="ml-auto"><input type="hidden" name="box" value={box} /><input className="input !w-64" name="q" defaultValue={q} placeholder="Tìm thư…" /></Form>
+        <Form className="w-full sm:ml-auto sm:w-64"><input type="hidden" name="box" value={box} /><input className="input" type="search" enterKeyHint="search" name="q" defaultValue={q} placeholder="Tìm thư…" /></Form>
       </div>
       <div className="grid gap-4 lg:grid-cols-[380px_1fr]">
-        <div className="card max-h-[70dvh] overflow-y-auto">
+        <div className={`card overflow-y-auto lg:max-h-[70dvh] ${sel ? "max-lg:hidden" : ""}`}>
           {msgs.map((m) => (
             <Link key={m.id} to={link({ id: m.id })} className={`block border-t border-line px-4 py-3 first:border-t-0 ${sel?.id === m.id ? "bg-accent/10" : "hover:bg-fill/50"}`}>
               <div className="flex items-center gap-2">
@@ -100,7 +100,8 @@ export default function Inbox() {
           ))}
           {!msgs.length && <div className="grid place-items-center gap-2 p-12 text-center text-muted"><Icon name="mail" size={28} />Chưa có thư.</div>}
         </div>
-        <div className="card min-h-[50dvh] p-6">
+        <div className={`card p-4 sm:p-6 lg:min-h-[50dvh] ${sel ? "" : "max-lg:hidden"}`}>
+          {sel && <Link to={link({ id: null })} className="mb-3 inline-flex items-center gap-1 text-sm font-medium text-accent lg:hidden">‹ Hộp thư</Link>}
           {!sel ? <p className="py-20 text-center text-muted">Chọn một thư để đọc.</p> : (
             <article className="grid gap-4">
               <header>

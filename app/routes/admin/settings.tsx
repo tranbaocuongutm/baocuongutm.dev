@@ -104,7 +104,7 @@ export default function Settings() {
         <table className="table text-sm">
           <thead><tr><th>Tên</th><th>Tiền tố</th><th>Phạm vi</th><th>Chủ</th><th>Dùng lần cuối</th><th>Hết hạn</th><th></th></tr></thead>
           <tbody>{tokens.map((t) => (
-            <tr key={t.id}><td className="font-bold">{t.name}</td><td className="font-mono">{t.prefix}…</td><td>{JSON.parse(t.scopes).join(", ")}</td><td>{t.owner}</td><td>{fmtDate(t.last_used_at)}</td><td>{fmtDate(t.expires_at)}</td>
+            <tr key={t.id}><td className="font-bold">{t.name}</td><td data-label="Tiền tố" className="font-mono">{t.prefix}…</td><td data-label="Phạm vi">{JSON.parse(t.scopes).join(", ")}</td><td data-label="Chủ">{t.owner}</td><td data-label="Dùng lần cuối">{fmtDate(t.last_used_at)}</td><td data-label="Hết hạn">{fmtDate(t.expires_at)}</td>
               <td><Form method="post"><input type="hidden" name="id" value={t.id} /><button className="btn btn-sm btn-danger" name="intent" value="revoke">Thu hồi</button></Form></td></tr>
           ))}</tbody>
         </table>

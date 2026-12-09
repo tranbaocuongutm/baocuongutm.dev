@@ -6,6 +6,7 @@ import { audit, db, json, now, one, run, slugify, uid } from "~/lib/db.server";
 import { allPages, buildPaths, homePageId, EMPTY_CONTENT, type PageContent } from "~/lib/pages.server";
 import { PageHead, fmtDate, useActionToast } from "~/components/admin/ui";
 import { Icon } from "~/components/admin/icons";
+import { Select } from "~/components/ui";
 
 export async function loader({ context }: Route.LoaderArgs) {
   requirePerm(context, "pages.write");
@@ -140,10 +141,8 @@ export default function Pages() {
           <input type="hidden" name="intent" value="create" />
           <label className="field flex-1 min-w-60">Tên trang<input className="input" name="title" required autoFocus placeholder="Ví dụ: Giới thiệu" /></label>
           <label className="field min-w-60">Trang cha
-            <select className="input" name="parent_id" defaultValue="">
-              <option value="">— Cấp gốc —</option>
-              {tree.map(({ p, depth }) => <option key={p.id} value={p.id}>{"— ".repeat(depth)}{p.title.vi || p.slug}</option>)}
-            </select>
+            <Select label="Trang cha" name="parent_id" defaultValue=""
+              options={[{ value: "", label: "— Cấp gốc —" }, ...tree.map(({ p, depth }) => ({ value: p.id, label: `${"— ".repeat(depth)}${p.title.vi || p.slug}`, hint: p.path }))]} />
           </label>
           <button className="btn btn-primary">Tạo & mở trình dựng</button>
         </Form>

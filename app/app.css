@@ -94,9 +94,9 @@
 
 /* Nội dung Markdown */
 @layer components {
-  .prose-cms { @apply text-[17px] leading-[1.75] text-ink/90; }
+  .prose-cms { @apply text-base leading-[1.7] text-ink/90 sm:text-[17px] sm:leading-[1.75]; }
   .prose-cms > * + * { @apply mt-5; }
-  .prose-cms h2 { @apply mt-12 text-2xl font-semibold tracking-tight text-ink; }
+  .prose-cms h2 { @apply mt-9 sm:mt-12 text-xl sm:text-2xl font-semibold tracking-tight text-ink; }
   .prose-cms h3 { @apply mt-8 text-xl font-semibold tracking-tight text-ink; }
   .prose-cms a { @apply font-medium text-accent underline decoration-accent/30 underline-offset-4 hover:decoration-accent; }
   .prose-cms strong { @apply font-semibold text-ink; }
@@ -105,7 +105,7 @@
   .prose-cms li + li { @apply mt-1.5; }
   .prose-cms blockquote { @apply border-l-2 border-accent pl-5 text-muted italic; }
   .prose-cms code { @apply rounded-md bg-fill px-1.5 py-0.5 font-mono text-[.88em]; }
-  .prose-cms pre { @apply overflow-x-auto rounded-2xl bg-zinc-950 p-5 text-sm text-zinc-100; }
+  .prose-cms pre { @apply -mx-4 overflow-x-auto rounded-none bg-zinc-950 p-4 sm:mx-0 sm:rounded-2xl sm:p-5 text-sm text-zinc-100; }
   .prose-cms pre code { @apply bg-transparent p-0; }
   .prose-cms img { @apply rounded-2xl border border-line; }
   .prose-cms hr { @apply border-line; }
@@ -127,6 +127,28 @@
     --bg: #000; --paper: #1c1c1e; --ink: #f5f5f7; --muted: #98989d; --accent: #0a84ff; --line: rgb(255 255 255 / .1); --fill: rgb(118 118 128 / .24);
   }
 }
+
+/* Điện thoại: chữ ô nhập 16px để iOS không tự phóng to; vùng chạm ≥ 44px */
+@media (max-width: 639px) {
+  .input { font-size: 16px; min-height: 44px; }
+  .btn { min-height: 44px; }
+  .btn-sm { min-height: 36px; }
+  .icon-btn { width: 40px; height: 40px; }
+}
+/* Bảng → thẻ gọn 2 cột trên điện thoại (ô có data-label hiện nhãn nhỏ phía trên giá trị) */
+@media (max-width: 639px) {
+  .table thead { display: none; }
+  .table, .table tbody { display: block; width: 100%; }
+  .table tr { display: grid; grid-template-columns: 1fr 1fr; gap: .45rem 1rem; padding: .8rem 1rem; border-top: 1px solid var(--line); }
+  .table tbody tr:first-child { border-top: 0; }
+  .table td { display: flex; flex-direction: column; align-items: flex-start; border: 0; padding: 0; min-width: 0; overflow-wrap: anywhere; }
+  .table td:first-child, .table td[colspan] { grid-column: 1 / -1; font-size: 15px; }
+  .table td[data-label]::before { content: attr(data-label); color: var(--muted); font-size: 11px; font-weight: 400; text-transform: none; letter-spacing: 0; }
+  .table td:empty { display: none; }
+  .table td[colspan] { align-items: center; }
+}
+@keyframes fade { from { opacity: 0; } }
+@keyframes sheet { from { transform: translateY(100%); } }
 
 /* Hiệu ứng xuất hiện nhẹ khi cuộn */
 @keyframes rise { from { opacity: 0; transform: translateY(12px); } }

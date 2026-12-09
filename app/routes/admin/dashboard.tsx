@@ -33,7 +33,7 @@ export default function Dashboard() {
         <Link to="/admin/pages" className="btn">Quản lý trang</Link>
         <Link to="/admin/posts/new" className="btn btn-primary">+ Bài viết mới</Link>
       </PageHead>
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         {tiles.map((t, i) => (
           <Link key={t.label} to={t.to}>
             <div className="card p-5 hover:shadow-md transition" data-i={i}>

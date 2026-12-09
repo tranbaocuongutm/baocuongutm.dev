@@ -8,6 +8,7 @@ import { can } from "~/lib/perms";
 import { PageHead, Status, fmtDate, fmtVnd, useActionToast } from "~/components/admin/ui";
 import { useAi } from "~/components/admin/AiPanel";
 import { actions, useAppDispatch } from "~/store";
+import { Select } from "~/components/ui";
 
 type Contact = { id: string; name: string; email: string | null; phone: string | null; company: string | null; source: string; stage: string; tags: string; owner_id: string | null; notes: string | null; ai_summary: string | null; created_at: number; updated_at: number };
 
@@ -123,8 +124,8 @@ export default function ContactPage() {
               <label className="field">Công ty / quán<input className="input" name="company" defaultValue={c.company ?? ""} /></label>
               <label className="field">Email<input className="input" name="email" defaultValue={c.email ?? ""} /></label>
               <label className="field">Điện thoại<input className="input" name="phone" defaultValue={c.phone ?? ""} /></label>
-              <label className="field">Giai đoạn<select className="input" name="stage" defaultValue={c.stage}>{["lead", "contacted", "qualified", "customer", "churned"].map((s) => <option key={s}>{s}</option>)}</select></label>
-              <label className="field">Phụ trách<select className="input" name="owner_id" defaultValue={c.owner_id ?? ""}><option value="">—</option>{users.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}</select></label>
+              <label className="field">Giai đoạn<Select label="Giai đoạn" name="stage" defaultValue={c.stage} options={["lead", "contacted", "qualified", "customer", "churned"]} /></label>
+              <label className="field">Phụ trách<Select label="Phụ trách" name="owner_id" defaultValue={c.owner_id ?? ""} options={[{ value: "", label: "— Chưa giao —" }, ...users.map((u) => ({ value: u.id, label: u.name }))]} /></label>
               <label className="field">Nguồn<input className="input" name="source" defaultValue={c.source} /></label>
               <label className="field">Tag<input className="input" name="tags" defaultValue={c.tags.join(", ")} /></label>
               <label className="field sm:col-span-2">Ghi chú<textarea className="input" name="notes" defaultValue={c.notes ?? ""} /></label>
@@ -165,7 +166,7 @@ export default function ContactPage() {
             {canWrite && (
               <Form method="post" className="card p-3 flex flex-wrap gap-2 mb-3" onSubmit={(e) => setTimeout(() => (e.target as HTMLFormElement).reset())}>
                 <input type="hidden" name="intent" value="activity" />
-                <select className="input !w-auto" name="kind">{["note", "call", "email", "meeting", "task"].map((k) => <option key={k}>{k}</option>)}</select>
+                <Select label="Loại hoạt động" name="kind" defaultValue="note" wrapClassName="w-full sm:w-36" options={[{ value: "note", label: "Ghi chú" }, { value: "call", label: "Gọi điện" }, { value: "email", label: "Email" }, { value: "meeting", label: "Gặp mặt" }, { value: "task", label: "Việc cần làm" }]} />
                 <input className="input flex-1 min-w-60" name="content" placeholder="Nội dung…" required />
                 <input className="input !w-auto" type="datetime-local" name="due_at" title="Hạn (cho task)" />
                 <button className="btn">Thêm</button>

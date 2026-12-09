@@ -21,5 +21,4 @@ export type Layer = z.infer<typeof LayerSchema>;
 
 export type PosterData = { id: string; bg_color: string | null; bg_url: string | null; href: string | null; layers: Layer[] };
 
-/** Ảnh trong poster: khoá R2 → /media/..., đường dẫn tuyệt đối giữ nguyên */
-export const assetUrl = (src: string) => (/^(https?:)?\//.test(src) ? src : `/media/${src}`);
+export { assetUrl } from "./poster-asset";

@@ -4,6 +4,7 @@ import { requirePerm } from "~/lib/auth.server";
 import { all, db } from "~/lib/db.server";
 import { can } from "~/lib/perms";
 import { PageHead, Status, fmtDate } from "~/components/admin/ui";
+import { Select } from "~/components/ui";
 
 export async function loader({ request, context }: Route.LoaderArgs) {
   const u = requirePerm(context, "posts.read");
@@ -39,11 +40,8 @@ export default function Posts() {
       </PageHead>
       <Form className="flex flex-wrap gap-2 mb-4">
         <input type="hidden" name="type" value={type} />
-        <input className="input max-w-xs" name="q" placeholder="Tìm theo tiêu đề…" defaultValue={sp.get("q") ?? ""} />
-        <select className="input max-w-[180px]" name="status" defaultValue={sp.get("status") ?? ""}>
-          <option value="">Mọi trạng thái</option>
-          {["draft", "review", "scheduled", "published", "archived"].map((s) => <option key={s}>{s}</option>)}
-        </select>
+        <input className="input basis-full sm:basis-auto sm:max-w-xs" type="search" enterKeyHint="search" name="q" placeholder="Tìm theo tiêu đề…" defaultValue={sp.get("q") ?? ""} />
+        <Select label="Trạng thái" name="status" defaultValue={sp.get("status") ?? ""} wrapClassName="flex-1 sm:w-44 sm:flex-none" options={[{ value: "", label: "Mọi trạng thái" }, "draft", "review", "scheduled", "published", "archived"]} />
         <button className="btn">Lọc</button>
       </Form>
       <div className="card overflow-x-auto">
@@ -53,11 +51,11 @@ export default function Posts() {
             {posts.map((p) => (
               <tr key={p.id}>
                 <td><Link className="font-bold hover:underline" to={`/admin/posts/${p.id}`}>{p.title || "(chưa có tiêu đề)"}</Link></td>
-                <td className="uppercase text-sm font-bold">{p.langs}</td>
-                <td><Status s={p.status} /></td>
-                <td className="text-sm">{p.author ?? "—"}</td>
-                <td className="text-sm">{fmtDate(p.published_at)}</td>
-                <td className="text-sm text-muted">{fmtDate(p.updated_at)}</td>
+                <td data-label="Ngôn ngữ" className="uppercase text-sm font-bold">{p.langs}</td>
+                <td data-label="Trạng thái"><Status s={p.status} /></td>
+                <td data-label="Tác giả" className="text-sm">{p.author ?? "—"}</td>
+                <td data-label="Đăng lúc" className="text-sm">{fmtDate(p.published_at)}</td>
+                <td data-label="Sửa lúc" className="text-sm text-muted">{fmtDate(p.updated_at)}</td>
               </tr>
             ))}
             {!posts.length && <tr><td colSpan={6} className="text-center text-muted font-bold py-10">Chưa có gì ở đây.</td></tr>}

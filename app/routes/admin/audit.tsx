@@ -22,8 +22,8 @@ export default function Audit() {
         <table className="table text-sm">
           <thead><tr><th>Lúc</th><th>Người</th><th>Hành động</th><th>Đối tượng</th><th>IP</th><th>Chi tiết</th></tr></thead>
           <tbody>{rows.map((r) => (
-            <tr key={r.id}><td className="whitespace-nowrap">{fmtDate(r.at)}</td><td>{r.user ?? "—"}</td><td className="font-bold">{r.action}</td>
-              <td>{r.entity}{r.entity_id ? ` · ${r.entity_id}` : ""}</td><td className="text-muted">{r.ip}</td><td className="font-mono text-xs text-muted max-w-xs truncate">{r.meta}</td></tr>
+            <tr key={r.id}><td className="whitespace-nowrap">{fmtDate(r.at)}</td><td data-label="Người">{r.user ?? "—"}</td><td data-label="Hành động" className="font-bold">{r.action}</td>
+              <td data-label="Đối tượng">{r.entity}{r.entity_id ? ` · ${r.entity_id}` : ""}</td><td data-label="IP" className="text-muted">{r.ip}</td><td data-label="Chi tiết" className="font-mono text-xs text-muted max-w-xs truncate">{r.meta}</td></tr>
           ))}</tbody>
         </table>
       </div>

@@ -63,7 +63,7 @@ export default function SiteLayout() {
   return (
     <div className="flex min-h-dvh flex-col">
       <header className="glass sticky top-0 z-40 border-b border-line">
-        <div className="mx-auto flex h-16 w-full max-w-[1100px] items-center gap-2 px-5 sm:px-6">
+        <div className="mx-auto flex h-14 w-full max-w-[1100px] items-center gap-2 px-4 sm:h-16 sm:px-6">
           <Link to={localePath(lang)} className="mr-auto flex items-center gap-2.5 font-semibold tracking-tight">
             <span className="grid size-8 place-items-center rounded-xl bg-linear-to-br from-accent to-accent2 text-xs font-bold text-white">BC</span>
             <span className="hidden sm:inline">{root?.site.name ?? "baocuongutm"}</span>

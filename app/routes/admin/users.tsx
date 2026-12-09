@@ -4,6 +4,7 @@ import { hashPassword, listUsers, passwordProblem, requirePerm } from "~/lib/aut
 import { audit, db, now, one, run, uid } from "~/lib/db.server";
 import { ROLES } from "~/lib/perms";
 import { PageHead, fmtDate, useActionToast } from "~/components/admin/ui";
+import { Select } from "~/components/ui";
 
 export async function loader({ context }: Route.LoaderArgs) {
   const me = requirePerm(context, "users.manage");
@@ -77,12 +78,12 @@ export default function Users() {
                     <input type="hidden" name="id" value={u.id} />
                     <input className="input !w-44" name="name" defaultValue={u.name} />
                     <span className="text-sm text-muted w-52 truncate">{u.email}</span>
-                    <select className="input !w-32" name="role" defaultValue={u.role}>{ROLES.filter((r) => r !== "owner" || me.role === "owner" || u.role === "owner").map((r) => <option key={r}>{r}</option>)}</select>
+                    <Select label="Vai trò" name="role" defaultValue={u.role} wrapClassName="w-32" options={ROLES.filter((r) => r !== "owner" || me.role === "owner" || u.role === "owner")} />
                     <button className="btn btn-sm" name="intent" value="update">Lưu</button>
                   </Form>
                 </td>
-                <td><span className={`badge ${u.status === "active" ? "text-success" : "text-danger"}`}>{u.status}</span></td>
-                <td className="text-sm">{fmtDate(u.last_login_at)}</td>
+                <td data-label="Trạng thái"><span className={`badge ${u.status === "active" ? "text-success" : "text-danger"}`}>{u.status}</span></td>
+                <td data-label="Đăng nhập cuối" className="text-sm">{fmtDate(u.last_login_at)}</td>
                 <td>
                   {u.id !== me.id && (
                     <div className="flex gap-1">
@@ -104,7 +105,7 @@ export default function Users() {
         <label className="field">Tên<input className="input" name="name" required /></label>
         <label className="field">Email<input className="input" name="email" type="email" required /></label>
         <label className="field">Mật khẩu tạm<input className="input" name="password" type="password" autoComplete="new-password" required minLength={10} /></label>
-        <label className="field">Vai trò<select className="input" name="role" defaultValue="author">{ROLES.filter((r) => r !== "owner" || me.role === "owner").map((r) => <option key={r}>{r}</option>)}</select></label>
+        <label className="field">Vai trò<Select label="Vai trò" name="role" defaultValue="author" options={ROLES.filter((r) => r !== "owner" || me.role === "owner")} /></label>
         <button className="btn btn-primary">+ Thêm người</button>
       </Form>
       <div className="mt-6 text-sm text-muted grid gap-1">
