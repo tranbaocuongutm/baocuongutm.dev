@@ -1,8 +1,8 @@
 // Mini App quản trị mở trong Telegram (nút "Quản trị" chỉ đặt cho chat của người quản trị).
 // Trang không chứa dữ liệu: mọi dữ liệu lấy qua /api/tg-app bằng initData đã ký → người lạ mở link cũng chỉ thấy màn hình khoá.
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { AlertTriangle, BarChart3, Check, FileText, Inbox, Info, LayoutGrid, RefreshCw, WifiOff } from "lucide-react";
-import { type Adm, admCall, ApiError, App, type AppCtx, type Boot, CSS, ErrorState, setInit, Locked, useApp, type Say, type Tab, type ToastItem, Toaster, call, haptic, tg } from "~/components/tg/kit";
+import { Active, Sk, type Adm, admCall, ApiError, App, type AppCtx, type Boot, CSS, ErrorState, setInit, Locked, useApp, type Say, type Tab, type ToastItem, Toaster, call, haptic, tg } from "~/components/tg/kit";
 import type { Route } from "./+types/tg-app";
 import { PwLinkRow } from "~/components/tg/sections/system/account";
 import { Css } from "~/components/tg/sections/system/shared";
@@ -20,6 +20,8 @@ export default function TgApp() {
   const [failMsg, setFailMsg] = useState("");
   const [boot, setBoot] = useState<Boot | null>(null);
   const [tab, setTab] = useState<Tab>("home");
+  const [seen, setSeen] = useState<Tab[]>(["home"]);
+  useEffect(() => { setSeen((x) => (x.includes(tab) ? x : [...x, tab])); }, [tab]);
   const [refreshing, setRefreshing] = useState(false);
   const [toasts, setToasts] = useState<ToastItem[]>([]);
   const [online, setOnline] = useState(true);
@@ -78,18 +80,19 @@ export default function TgApp() {
       <style>{CSS}</style>
       <script src="https://telegram.org/js/telegram-web-app.js" />
       {!online && <div className="offline" role="alert"><WifiOff size={15} /> Mất kết nối</div>}
-      {state === "loading" && <div className="center"><div className="spin" /></div>}
+      {state === "loading" && <BootSkeleton />}
       {state === "outside" && <Locked title="Mở trong Telegram" text="Trang này là app quản trị, chỉ mở được từ bot baocuongutm.dev trong Telegram." />}
       {state === "locked" && <Locked title="Chỉ dành cho quản trị viên" text="Tài khoản Telegram này chưa được cấp quyền quản trị site." />}
       {state === "fail" && <div className="center"><ErrorState text={failMsg} retry={() => { setState("loading"); start(); }} /></div>}
       {state === "ok" && ctx && (
         <App.Provider value={ctx}>
-          <main className="page">
-            {tab === "home" && <Home refreshing={refreshing} reload={() => void load()} />}
-            {tab === "posts" && <Posts />}
-            {tab === "tasks" && <Tasks />}
-            {tab === "people" && <People />}
-            {tab === "more" && <More section={section} setSection={setSection} />}
+          <main className="panes">
+            {/* Tab đã mở được giữ sẵn: quay lại không tải lại từ đầu, giữ chỗ cuộn, không nhảy trang */}
+            {seen.includes("home") && <Pane on={tab === "home"}><Home refreshing={refreshing} reload={() => void load()} /></Pane>}
+            {seen.includes("posts") && <Pane on={tab === "posts"}><Posts /></Pane>}
+            {seen.includes("tasks") && <Pane on={tab === "tasks"}><Tasks /></Pane>}
+            {seen.includes("people") && <Pane on={tab === "people"}><People /></Pane>}
+            {seen.includes("more") && <More on={tab === "more"} section={section} setSection={setSection} />}
           </main>
           <nav className="tabs" aria-label="Điều hướng">
             {([["home", BarChart3, "Tổng quan"], ["posts", FileText, "Bài viết"], ["tasks", Check, "Việc"], ["people", Inbox, "Hộp thư"], ["more", LayoutGrid, "Thêm"]] as const).map(([k, I, l]) => (
@@ -123,13 +126,49 @@ export function ErrorBoundary() {
   );
 }
 
+/** Khung chờ lúc mở app: đúng bố cục Tổng quan để không bị nhảy khi dữ liệu về */
+function BootSkeleton() {
+  return (
+    <div className="panes" aria-busy="true" aria-label="Đang tải">
+      <div className="page">
+        <Sk h={14} w={90} /><div style={{ height: 8 }} /><Sk h={26} w={160} r={10} />
+        <div className="grid2" style={{ marginTop: 16 }}>{[0, 1, 2, 3].map((i) => <Sk key={i} h={96} r={14} />)}</div>
+        <div style={{ height: 14 }} /><Sk h={200} r={14} />
+        <div style={{ height: 14 }} /><Sk h={90} r={14} />
+      </div>
+      <nav className="tabs" aria-hidden="true">{[0, 1, 2, 3, 4].map((i) => <span key={i} style={{ flex: 1, display: "grid", placeItems: "center", padding: 6 }}><Sk h={20} w={20} r={6} /></span>)}</nav>
+    </div>
+  );
+}
+
+/** Một màn cuộn riêng; màn ẩn vẫn giữ trạng thái nhưng không giữ nút Telegram */
+function Pane({ on, children }: { on: boolean; children: ReactNode }) {
+  return <div className="page" hidden={!on}><Active.Provider value={on}>{children}</Active.Provider></div>;
+}
+
 // ───────── Tab "Thêm": mọi phân hệ còn lại của trang quản trị ─────────
-function More({ section, setSection }: { section: string | null; setSection: (k: string | null) => void }) {
+function More({ on, section, setSection }: { on: boolean; section: string | null; setSection: (k: string | null) => void }) {
+  // Giữ sẵn 4 phân hệ mở gần nhất để quay lại tức thì
+  const [kept, setKept] = useState<string[]>([]);
+  useEffect(() => { if (section) setKept((k) => [section, ...k.filter((x) => x !== section)].slice(0, 4)); }, [section]);
+  const shown = section && !kept.includes(section) ? [section, ...kept] : kept;
+  return (
+    <div className="stack" hidden={!on}>
+      <Pane on={on && !section}><MoreGrid setSection={setSection} /></Pane>
+      {shown.map((k) => {
+        const cur = SECTIONS.find((x) => x.key === k);
+        if (!cur) return null;
+        const C = cur.Comp;
+        return <Pane key={k} on={on && section === k}><C close={() => setSection(null)} /></Pane>;
+      })}
+    </div>
+  );
+}
+
+function MoreGrid({ setSection }: { setSection: (k: string | null) => void }) {
   const { boot } = useApp();
   const role = boot.me.webRole;
   const list = SECTIONS.filter((x) => !x.perm || can(role, x.perm) || (x.key === "bot"));
-  const cur = section ? SECTIONS.find((x) => x.key === section) : null;
-  if (cur) { const C = cur.Comp; return <C close={() => setSection(null)} />; }
   const groups = [...new Set(list.map((x) => x.group))];
   return (
     <>

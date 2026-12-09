@@ -227,3 +227,9 @@ a.poster:hover .cta { transform: translateX(-50%) translateY(-.6cqw); }
 .prose-cms figure img { border-radius: 1rem; border: 1px solid var(--line); width: 100%; height: auto; }
 .prose-cms figcaption { margin-top: .5rem; font-size: 13px; color: var(--muted); text-align: center; }
 @media (max-width: 639px) { .prose-cms .hash { display: none; } }
+
+/* Thanh chạy khi chuyển trang quản trị */
+.nav-progress { position: fixed; top: 0; left: 0; right: 0; height: 3px; z-index: 60; overflow: hidden; background: color-mix(in srgb, var(--accent, #2f6fed) 20%, transparent); }
+.nav-progress::after { content: ""; position: absolute; inset: 0; width: 40%; background: var(--accent, #2f6fed); border-radius: 3px; animation: nav-run 1s ease-in-out infinite; }
+@keyframes nav-run { from { transform: translateX(-100%); } to { transform: translateX(260%); } }
+@media (prefers-reduced-motion: reduce) { .nav-progress::after { animation-duration: 2.5s; } }

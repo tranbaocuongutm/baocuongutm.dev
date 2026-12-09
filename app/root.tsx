@@ -33,7 +33,7 @@ export const links: Route.LinksFunction = () => [
 export function Layout({ children }: { children: React.ReactNode }) {
   const data = useRouteLoaderData<typeof loader>("root");
   return (
-    <html lang={data?.lang ?? "vi"} data-mode={data?.mode === "system" ? undefined : data?.mode}>
+    <html lang={data?.lang ?? "vi"} data-mode={data?.mode === "system" ? undefined : data?.mode} suppressHydrationWarning>
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />

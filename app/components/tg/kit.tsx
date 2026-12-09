@@ -196,6 +196,8 @@ export async function streamPost(idea: string, ext: AbortSignal, onText: (t: str
 export function useLoad<T>(fn: () => Promise<T>) {
   const [s, set] = useState<{ data: T | null; error: string | null; loading: boolean }>({ data: null, error: null, loading: true });
   const seq = useRef(0);
+  const active = useActive();
+  const wasActive = useRef(active);
   const run = useCallback(() => {
     const n = ++seq.current;
     set((p) => ({ ...p, error: null, loading: true }));
@@ -205,6 +207,8 @@ export function useLoad<T>(fn: () => Promise<T>) {
     );
   }, [fn]);
   useEffect(() => { run(); }, [run]);
+  // Quay lại màn đã mở: giữ nguyên dữ liệu đang có, làm mới ngầm
+  useEffect(() => { if (active && !wasActive.current) run(); wasActive.current = active; }, [active, run]);
   const patch = useCallback((f: (d: T) => T) => set((p) => (p.data ? { ...p, data: f(p.data) } : p)), []);
   return { ...s, reload: run, patch };
 }
@@ -228,21 +232,39 @@ export function useWhen(text: string, api: Api) {
 }
 
 /** Nút Back của Telegram đóng bảng đang mở */
+/** Màn đang hiện hay đang được giữ sẵn (ẩn) — màn ẩn không giữ nút Back/nút chính, không mở bảng */
+export const Active = createContext(true);
+export const useActive = () => useContext(Active);
+
+// Nút Back của Telegram: một ngăn xếp, bấm Back chỉ đóng thứ trên cùng (bảng → màn con → danh sách)
+const backStack: { id: number; fn: () => void }[] = [];
+let backBound = false, backSeq = 0;
+function syncBack() {
+  const b = tg()?.BackButton;
+  if (!b) return;
+  try {
+    if (!backBound) { b.onClick(() => backStack[backStack.length - 1]?.fn()); backBound = true; }
+    if (backStack.length) b.show(); else b.hide();
+  } catch { /* bản cũ */ }
+}
 export function useBack(onBack: () => void) {
+  const active = useActive();
   const ref = useRef(onBack);
   useEffect(() => { ref.current = onBack; });
   useEffect(() => {
-    const b = tg()?.BackButton;
-    if (!b) return;
-    const h = () => ref.current();
-    b.show(); b.onClick(h);
-    return () => { b.offClick(h); b.hide(); };
-  }, []);
+    if (!active) return;
+    const id = ++backSeq;
+    backStack.push({ id, fn: () => ref.current() });
+    syncBack();
+    return () => { const i = backStack.findIndex((x) => x.id === id); if (i >= 0) backStack.splice(i, 1); syncBack(); };
+  }, [active]);
 }
 
 /** Nút chính của Telegram (BottomButton). Trả về true nếu đang dùng nút Telegram → ẩn nút trong trang. */
 export let mbOwner = 0, mbSeq = 0;
-export function useMainButton({ text, enabled = true, loading = false, onClick, visible = true }: { text: string; enabled?: boolean; loading?: boolean; onClick: () => void; visible?: boolean }): boolean {
+export function useMainButton({ text, enabled = true, loading = false, onClick, visible: want = true }: { text: string; enabled?: boolean; loading?: boolean; onClick: () => void; visible?: boolean }): boolean {
+  const act = useActive();
+  const visible = want && act;
   const t = tg();
   const mb = t?.MainButton && t.isVersionAtLeast?.("6.0") ? t.MainButton : undefined;
   const id = useRef(0);
@@ -360,7 +382,10 @@ export function useLockScroll() {
   }, []);
 }
 
-export function Sheet({ close, children }: { close: () => void; children: ReactNode }) {
+export function Sheet(p: { close: () => void; children: ReactNode }) {
+  return useActive() ? <SheetIn {...p} /> : null;
+}
+function SheetIn({ close, children }: { close: () => void; children: ReactNode }) {
   useBack(close);
   useLockScroll();
   return (
@@ -407,8 +432,10 @@ export const CSS = `
 .tga button:disabled{cursor:default}
 .tga :focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .offline{display:flex;align-items:center;justify-content:center;gap:6px;background:var(--red);color:#fff;font-size:13px;font-weight:600;padding:calc(var(--tg-content-safe-area-inset-top,0px) + 6px) 10px 6px;flex:none}
-.page{flex:1;overflow-y:auto;padding:calc(var(--tg-content-safe-area-inset-top,0px) + 14px) 14px 96px;-webkit-overflow-scrolling:touch}
-.offline~.page{padding-top:14px}
+.panes{flex:1;min-height:0;display:flex;flex-direction:column}.panes [hidden]{display:none!important}.stack{flex:1;min-height:0;display:flex;flex-direction:column}
+.page:not([hidden]){animation:fade .14s ease-out}
+.page{flex:1;min-height:0;overflow-y:auto;overscroll-behavior-y:contain;padding:calc(var(--tg-content-safe-area-inset-top,0px) + 14px) 14px 96px;-webkit-overflow-scrolling:touch}
+.offline~.panes .page{padding-top:14px}
 .head{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}.head h1{margin:0;font-size:22px}
 .title{font-size:24px;margin:2px 2px 12px}.tga h2{font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(--hint);margin:20px 6px 8px;font-weight:600}
 .tga h3{margin:4px 0 6px;font-size:18px}

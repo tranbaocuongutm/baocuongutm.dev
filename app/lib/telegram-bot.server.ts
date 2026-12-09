@@ -86,29 +86,25 @@ const menu = (c: Ctx): Kb => [[{ text: "Mở app quản trị", web_app: { url: 
 
 const HELP = `<b>Bot quản trị baocuongutm.dev</b>
 
-<b>Đăng bài</b>
-• <code>/new ý tưởng…</code>: AI viết nháp, bạn bấm Đăng hoặc Hẹn giờ
-• Gửi <b>ảnh kèm chú thích</b>: ảnh làm bìa, chú thích là ý tưởng bài
-• Gửi ảnh không chú thích: lưu vào thư viện, rồi gửi ý tưởng để viết bài
-• Gửi ảnh kèm câu hỏi (có dấu ?): AI đọc ảnh và trả lời
+<b>Viết bài</b>
+• <code>/new ý tưởng</code>: AI viết nháp, bạn bấm Đăng hoặc Hẹn giờ
+• Gửi ảnh kèm chú thích: ảnh làm bìa, chú thích là ý tưởng
+• Gửi ảnh kèm câu hỏi: AI xem ảnh và trả lời
 
-<b>Ghi âm &amp; tài liệu</b>
-• Gửi <b>ghi âm</b>: bot nghe, chép lại và làm theo (thêm việc, hỏi đáp…)
-• Gửi <b>PDF, Word, Excel</b>: bot đọc (tới ~1 triệu token với DeepSeek), tóm tắt rồi hỏi tiếp được; /forget để bỏ
-• /posts, /queue: xem bài và lịch đăng
+<b>Ghi âm, tài liệu</b>
+• Gửi ghi âm: bot nghe và làm theo
+• Gửi PDF, Word, Excel: bot đọc và tóm tắt
 
-<b>Việc &amp; nhắc lịch</b>
-• <code>/task mai 9h gọi anh Vinh</code>
-• <code>/task mỗi ngày 8h đọc tin AI</code> (lặp lại)
-• <code>/task 30 phút nữa kiểm tra deploy</code>
-• /tasks: xem, bấm Xong / Hoãn
+<b>Việc cần làm</b>
+• <code>/task mai 9h gọi khách</code>
+• <code>/task mỗi ngày 8h đọc tin</code>
+• /tasks: xem và đánh dấu xong
 
-<b>Theo dõi</b>
-• /stats tổng quan · /leads khách mới · /mail thư mới
-• /cron bật tắt việc tự động (dịch bài, lời bình, nhắc việc, bản tin 8h sáng)
-• /invite mời thêm người quản trị
+<b>Khác</b>
+• /stats số liệu · /leads khách mới · /mail thư mới
+• /cron việc tự động · /invite mời người · /matkhau đặt mật khẩu web
 
-Nhắn chữ thường bất kỳ: bot hỏi bạn muốn biến nó thành bài viết hay việc cần làm.`;
+Nhắn chữ bất kỳ: bot hỏi bạn muốn biến thành bài viết hay việc.`;
 
 // ───────── Điều phối ─────────
 export async function handleUpdate(c: Ctx, u: Update) {
@@ -283,7 +279,7 @@ async function onCallback(c: Ctx, q: NonNullable<Update["callback_query"]>) {
     if (me.role !== "owner") return answer("Chỉ chủ site được đổi.");
     if (a === "seonow" && (b === "owner" || b === "gamer")) {
       await mutateTg(env, (cur) => ({ seoQueue: [...(cur.seoQueue ?? []), b].slice(-4) }));
-      return answer(`Đã xếp hàng: bài ${campaignLabel(b)}. AI sẽ tìm web và viết trong vài phút tới, xong sẽ gửi bản nháp để duyệt.`);
+      return answer(`Đã nhận: bài ${campaignLabel(b)}. Vài phút nữa bot gửi bản nháp để bạn duyệt.`);
     }
     const key = a as keyof TgConfig["auto"];
     if (key in cfg.auto) await mutateTg(env, (cur) => ({ auto: { ...cur.auto, [key]: !cur.auto[key] } }));
@@ -454,7 +450,7 @@ async function link(c: Ctx, cfg: TgConfig, chat: Chat, code: string) {
     const me: TgAdmin = { id: chat.id, name, role: "owner", userId: owner?.id, at: now() };
     await mutateTg(env, (cur) => ({ chatId: chat.id, chatName: name, linkCode: undefined, linkedAt: now(), admins: [me, ...(cur.admins ?? []).filter((a) => a.id !== chat.id)] }));
     await tgMenuButton(env, chat.id, true);
-    await send(c, chat.id, `<b>Đã kết nối</b> với ${esc(SITE(c))}${isFirst ? " — bạn là <b>quản trị viên chính</b>" : ""}.\nLời nhắn form, thư mới và cảnh báo đăng nhập sẽ về đây. Bạn cũng có thể đăng bài, hẹn giờ và quản lý việc ngay trong chat này.`, menu(c));
+    await send(c, chat.id, `<b>Đã kết nối</b> với ${esc(SITE(c))}${isFirst ? " — bạn là <b>quản trị viên chính</b>" : ""}.\nTin nhắn khách, thư mới và cảnh báo đăng nhập sẽ về đây.`, menu(c));
     return;
   }
   if (cfg.invite && code === cfg.invite.code && cfg.invite.exp > now()) {
@@ -479,7 +475,7 @@ async function invite(c: Ctx, chat: number, cfg: TgConfig) {
   const code = "inv" + uid().slice(0, 14);
   await saveTg(envOf(c), { invite: { code, exp: now() + 86400 } });
   const url = `https://t.me/${cfg.bot}?start=${code}`;
-  return send(c, chat, `Gửi link này cho người bạn muốn thêm (dùng một lần, hết hạn sau 24 giờ). Người đó sẽ là <b>biên tập viên</b>: viết nháp, quản lý việc, xem số liệu; không đăng/lưu trữ bài.\n\n${url}`);
+  return send(c, chat, `Gửi link này cho người cần thêm (dùng 1 lần, hết hạn sau 24 giờ). Người đó viết nháp và quản lý việc, không tự đăng bài được.\n\n${url}`);
 }
 
 function adminsView(cfg: TgConfig, me: TgAdmin): [string, Kb] {
@@ -823,6 +819,6 @@ async function sendSeoDraft(c: Ctx, chat: number, camp: "owner" | "gamer", autho
   }
   const [card, kb] = await postCard(c, r.postId);
   const src = r.sources.slice(0, 5).map((s, i) => `${i + 1}. <a href="${esc(s.url)}">${esc(s.title.slice(0, 70))}</a>`).join("\n");
-  const warn = r.searched ? "" : "\n<i>Không tìm được trên web (có thể hết tín dụng AI Gateway: Cloudflare → AI → AI Gateway → Credits). Bài viết từ kiến thức sẵn có, hãy soát kỹ trước khi đăng.</i>";
+  const warn = r.searched ? "" : "\n<i>Lần này không tra cứu được trên mạng nên bài viết từ kiến thức có sẵn. Đọc kỹ trước khi đăng nhé.</i>";
   await send(c, chat, `<b>Bài SEO mới · ${esc(label)}</b> — bản nháp chờ duyệt\n\n${card}${src ? `\n\n<b>Nguồn đã đọc</b>\n${src}` : ""}${warn}`, kb);
 }
