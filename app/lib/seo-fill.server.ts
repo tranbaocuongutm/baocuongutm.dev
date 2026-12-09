@@ -124,9 +124,9 @@ async function fillCovers(c: Ctx, limit: number) {
      WHERE p.type = 'post' AND p.cover_media IS NULL AND p.status != 'archived' ORDER BY p.updated_at DESC LIMIT ?`, limit);
   const done: string[] = [];
   for (const r of rows) {
-    const ask = `Describe in English, in one sentence of at most 40 words, a concrete visual scene (objects, people, place, lighting) that would illustrate a blog post titled "${r.title}"${r.excerpt ? ` (${r.excerpt})` : ""}. Do not mention any words, titles, logos, signs, screens with text or quotes. Reply with the sentence only.`;
+    const ask = `Describe in English, in one sentence of at most 40 words, a concrete visual scene (objects, people, place, lighting) that would illustrate a blog post titled "${r.title}"${r.excerpt ? ` (${r.excerpt})` : ""}. Do not include anything that carries writing: no whiteboards, posters, signs, books with titles, screens, labels, logos or quotes. Prefer simple objects and people. Reply with the sentence only.`;
     const scene = cut((await runAi(c, "chat", { text: ask }).catch(() => null))?.text, 300).replace(/["“”]/g, "") || "a cozy desk with a laptop, a notebook and a cup of coffee";
-    const prompt = `${scene}. Flat modern editorial illustration, soft warm colors, clean composition, wordless image without any text, letters, numbers, signs or watermark.`;
+    const prompt = `${scene}. Flat modern editorial illustration, soft warm colors, clean composition, simple shapes, minimal background, wordless image with absolutely no text, no letters, no writing, no numbers, no signs, no watermark.`;
     const res = (await env(c).AI.run(COVER_MODEL as never, { prompt, steps: 6 } as never).catch(() => null)) as { image?: string } | null;
     if (!res?.image) continue;
     const bytes = b64ToBytes(res.image);
