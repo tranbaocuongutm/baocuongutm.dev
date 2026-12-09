@@ -13,7 +13,7 @@ const FRESH_S = 60;
 const MAX_S = 86_400;
 const VERSION_TTL_MS = 1_000;
 const CACHEABLE_TYPE = /^(text\/html|application\/xml|text\/xml|application\/rss\+xml|text\/plain|text\/x-script|application\/json)/;
-const BYPASS = /^\/(admin|api|media|set-mode|__)/;
+const BYPASS = /^\/(admin|api|media|set-mode|email|__)/; // email/*: trang cá nhân theo link ký, không cache
 const DROP_PARAMS = /^(utm_\w+|fbclid|gclid|gbraid|wbraid|msclkid|yclid|igshid|mc_\w+|ref|_ga|v)$/i;
 
 let ver: { v: number; at: number } | null = null;

@@ -95,6 +95,11 @@ export async function handleInbound(message: ForwardableEmailMessage, env: Env, 
   const text = (mail.text ?? (mail.html ? mail.html.replace(/<[^>]+>/g, " ") : "")).slice(0, 50_000);
   const msgId = message.headers.get("message-id");
   const auto = message.headers.get("auto-submitted");
+  // Huỷ bản tin qua mailto (List-Unsubscribe): tiêu đề "unsubscribe <id>" từ đúng địa chỉ đã đăng ký
+  if (/^unsubscribe\s+sb_/i.test(subject)) {
+    const { handleMailtoUnsubscribe } = await import("./newsletter.server");
+    if (await handleMailtoUnsubscribe(env, from, subject)) return;
+  }
   const isBot = BOT_SENDER.test(from) || (auto && auto !== "no") || message.headers.has("list-id");
   const spamScore = Number(message.headers.get("x-cf-spamh-score") ?? 0);
 

@@ -86,6 +86,8 @@ export async function action({ params, request, context }: Route.ActionArgs) {
   const type = existing?.type ?? (String(f.get("type")) === "page" ? "page" : "post");
   const cover = String(f.get("cover_media") ?? "") || null;
   const category = String(f.get("category_id") ?? "") || null;
+  const cg = String(f.get("campaign") ?? "");
+  const campaign = cg === "owner" || cg === "gamer" ? cg : null;
 
   const trs: { lang: Lang; tr: z.infer<typeof TrSchema> }[] = [];
   for (const lang of LANGS) {
@@ -102,8 +104,8 @@ export async function action({ params, request, context }: Route.ActionArgs) {
   const old = Object.fromEntries((await all<PostTr>(d, "SELECT * FROM post_translations WHERE post_id = ?", id)).map((t) => [t.lang, t]));
   const stmts: D1PreparedStatement[] = [];
   stmts.push(existing
-    ? d.prepare("UPDATE posts SET status=?, cover_media=?, category_id=?, published_at=?, updated_at=? WHERE id=?").bind(status, cover, category, publishedAt, now(), id)
-    : d.prepare("INSERT INTO posts (id, type, status, author_id, cover_media, category_id, published_at) VALUES (?,?,?,?,?,?,?)").bind(id, type, status, u.id, cover, category, publishedAt));
+    ? d.prepare("UPDATE posts SET status=?, cover_media=?, category_id=?, campaign=?, published_at=?, updated_at=? WHERE id=?").bind(status, cover, category, campaign, publishedAt, now(), id)
+    : d.prepare("INSERT INTO posts (id, type, status, author_id, cover_media, category_id, campaign, published_at) VALUES (?,?,?,?,?,?,?,?)").bind(id, type, status, u.id, cover, category, campaign, publishedAt));
   const keep = trs.map((t) => t.lang);
   stmts.push(d.prepare(`DELETE FROM post_translations WHERE post_id = ? AND lang NOT IN (${keep.map(() => "?").join(",")})`).bind(id, ...keep));
   for (const { lang, tr } of trs) {
@@ -234,6 +236,7 @@ export default function PostEdit() {
             {type === "post" && (
               <label className="field">Chuyên mục
                 <Select label="Chuyên mục" name="category_id" defaultValue={post?.category_id ?? ""} options={[{ value: "", label: "— Không —" }, ...cats.map((c) => ({ value: c.id, label: c.name }))]} />
+                <Select label="Chiến dịch / đối tượng" name="campaign" defaultValue={post?.campaign ?? ""} options={[{ value: "", label: "— Chưa gắn —" }, { value: "owner", label: "☕ Chủ quán" }, { value: "gamer", label: "🎮 Cộng đồng game" }]} />
               </label>
             )}
             {type === "post" && <label className="field">Tag (phẩy để ngăn cách)<input className="input" name="tags" value={tagText} onChange={(e) => { setTagText(e.target.value); dispatch(actions.setDirty(true)); }} /></label>}

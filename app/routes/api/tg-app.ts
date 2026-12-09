@@ -177,6 +177,12 @@ export async function action({ request, context }: Route.ActionArgs) {
       request.signal?.addEventListener("abort", () => { gone = true; });
       return new Response(readable, { headers: { "Content-Type": "application/x-ndjson; charset=utf-8", "Cache-Control": "no-store" } });
     }
+    case "seoNow": {
+      if (!owner) return J({ error: "Chỉ chủ site được dùng." }, 403);
+      const camp = body.campaign === "gamer" ? "gamer" : "owner";
+      await mutateTg(env, (cur) => ({ seoQueue: [...(cur.seoQueue ?? []), camp].slice(-4) }));
+      return J({ ok: true });
+    }
     case "toggleAuto": {
       if (!owner) return J({ error: "Chỉ chủ site được đổi." }, 403);
       const k = body.key as keyof TgAuto;

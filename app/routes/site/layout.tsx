@@ -90,7 +90,11 @@ export default function SiteLayout() {
       <footer className="border-t border-line">
         <div className="mx-auto flex w-full max-w-[1100px] flex-col items-center justify-between gap-3 px-5 py-5 sm:py-8 text-sm text-muted sm:flex-row sm:px-6">
           <span>© {new Date().getFullYear()} {root?.site.name} · {t(lang, "footer.rights")}</span>
-          <span className="flex gap-3 sm:gap-4">
+          <span className="flex flex-wrap justify-center gap-x-4 gap-y-1.5">
+            <a href={localePath(lang, "/chinh-sach/quyen-rieng-tu")} className="hover:text-ink">{lang === "vi" ? "Quyền riêng tư" : "Privacy"}</a>
+            <a href={localePath(lang, "/chinh-sach/dieu-khoan")} className="hover:text-ink">{lang === "vi" ? "Điều khoản" : "Terms"}</a>
+            <a href={localePath(lang, "/chinh-sach/ban-tin-email")} className="hover:text-ink">{lang === "vi" ? "Bản tin" : "Newsletter"}</a>
+            <a href={localePath(lang, "/chinh-sach/cookie")} className="hover:text-ink">{lang === "vi" ? "Cookie" : "Cookies"}</a>
             {blogOn && <a href="/rss.xml" className="hover:text-ink">RSS</a>}
             <a href="/llms.txt" className="hover:text-ink">llms.txt</a>
           </span>

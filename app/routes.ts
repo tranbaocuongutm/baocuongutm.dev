@@ -8,9 +8,14 @@ export default [
     route(":lang?/blog/:slug", "routes/site/post.tsx"),
     route(":lang?/posters/:slug", "routes/site/posters.tsx"),
     route(":lang?/p/:slug", "routes/site/page.tsx"),
+    route(":lang?/chinh-sach/:slug", "routes/site/policy.tsx"),
     route("*", "routes/site/page-view.tsx"),
   ]),
   route("contact", "routes/site/contact.ts"),
+  route("email/subscribe", "routes/email/subscribe.ts"),
+  route("email/unsubscribe", "routes/email/unsubscribe.tsx"),
+  route("email/confirm", "routes/email/confirm.tsx"),
+  route("email/preferences", "routes/email/preferences.tsx"),
   route("set-mode", "routes/site/set-mode.ts"),
 
   // ── Tài nguyên máy chủ ──
@@ -23,6 +28,7 @@ export default [
 
   // ── Quản trị (bảo vệ bằng middleware phía máy chủ) ──
   route("admin/login", "routes/admin/login.tsx"),
+  route("admin/setup", "routes/admin/setup.tsx"),
   route("admin/logout", "routes/admin/logout.ts"),
   route("admin/preview/:id", "routes/admin/preview.tsx"),
   route("admin/tg", "routes/admin/tg-app.tsx"),
@@ -45,6 +51,7 @@ export default [
     route("modules", "routes/admin/modules-redirect.ts"),
     route("users", "routes/admin/users.tsx"),
     route("tasks", "routes/admin/tasks.tsx"),
+    route("newsletter", "routes/admin/newsletter.tsx"),
     route("settings", "routes/admin/settings.tsx"),
     route("audit", "routes/admin/audit.tsx"),
     route("account", "routes/admin/account.tsx"),

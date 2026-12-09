@@ -5,7 +5,7 @@ export type TgEvent = "contact" | "email" | "login";
 export type TgRole = "owner" | "editor";
 export type TgAdmin = { id: number; name: string; role: TgRole; userId?: string; at: number };
 export type TgPending = { kind: "schedule" | "idea" | "cover"; id?: string; text?: string; at: number };
-export type TgAuto = { translate: boolean; notes: boolean; digest: boolean; remind: boolean };
+export type TgAuto = { translate: boolean; notes: boolean; digest: boolean; remind: boolean; seo: boolean };
 export type TgConfig = {
   chatId?: number; chatName?: string; bot?: string; linkCode?: string; linkedAt?: number;
   events: Record<TgEvent, boolean>;
@@ -22,9 +22,13 @@ export type TgConfig = {
   /** Tin trả lời mặc định cho người lạ (không phải quản trị viên); strangerReply=false → im lặng */
   reply?: string;
   strangerReply: boolean;
+  /** Yêu cầu viết bài SEO ngay (từ nút bấm) — cron lấy ra xử lý vì việc này kéo dài vài phút */
+  seoQueue?: ("owner" | "gamer")[];
+  /** Link một lần để chủ site tự đặt mật khẩu web (tạo qua /matkhau, hết hạn 15 phút) */
+  setup?: { nonce: string; exp: number; chat: number };
 };
 export const DEFAULT_REPLY = "Chào bạn 👋 Đây là bot riêng của baocuongutm.dev nên mình không nhận tin nhắn ở đây.\nMuốn trao đổi công việc, bạn để lại lời nhắn tại {site}/#contact — mình thường phản hồi trong 24 giờ.";
-const DEFAULTS: TgConfig = { events: { contact: true, email: true, login: true }, auto: { translate: true, notes: true, digest: true, remind: true }, strangerReply: true };
+const DEFAULTS: TgConfig = { events: { contact: true, email: true, login: true }, auto: { translate: true, notes: true, digest: true, remind: true, seo: true }, strangerReply: true };
 /** Tăng khi đổi cấu hình webhook (allowed_updates…) → cron tự cài lại, không cần token thủ công */
 export const HOOK_VER = 5;
 const UPDATES = ["message", "callback_query", "stopped_message_generation", "my_chat_member"];
@@ -127,6 +131,7 @@ export const COMMANDS = [
   { command: "help", description: "Hướng dẫn" },
   { command: "cancel", description: "Huỷ thao tác đang chờ" },
   { command: "forget", description: "Bỏ tài liệu đang dùng làm ngữ cảnh" },
+  { command: "matkhau", description: "Tạo/đặt lại mật khẩu đăng nhập web (chủ site)" },
 ];
 
 /** Nút menu mở Mini App quản trị — chỉ đặt riêng cho chat của người quản trị (người khác chỉ thấy nút lệnh) */

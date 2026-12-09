@@ -13,6 +13,7 @@ import type { loader as rootLoader } from "~/root";
 import { ArrowLeft, ArrowRight, ListTree } from "lucide-react";
 import { BRAND } from "~/lib/brand";
 import { renderNote } from "~/lib/note";
+import { Subscribe } from "~/components/site/Subscribe";
 
 export async function loader({ params, context }: Route.LoaderArgs) {
   const lang = resolveLang(params.lang);
@@ -124,6 +125,7 @@ export default function Post() {
           <p className="mt-1 text-sm text-muted">{t(lang, "blog.authorBio")}</p>
         </div>
       </aside>
+      <Subscribe source={"post:" + post.slug} lang={lang === "en" ? "en" : "vi"} defaultSegments={post.campaign === "owner" || post.campaign === "gamer" ? [post.campaign] : undefined} />
       {related.length > 0 && (
         <section className="mt-8 sm:mt-14">
           <h2 className="mb-3 text-xl font-semibold tracking-tight sm:mb-5">{t(lang, "blog.related")}</h2>

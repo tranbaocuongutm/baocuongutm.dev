@@ -40,7 +40,7 @@ const confirmTg = (msg: string) => new Promise<boolean>((res) => {
 
 // ───────── Kiểu dữ liệu ─────────
 type Stats = { posts: Record<string, number>; leads: number; leadsWeek: number; unread: number; tasks: number; late: number; needEn: number };
-type Auto = { translate: boolean; notes: boolean; digest: boolean; remind: boolean };
+type Auto = { translate: boolean; notes: boolean; digest: boolean; remind: boolean; seo: boolean };
 type Charts = { days: string[]; leads: number[]; mail: number[]; posts: number[] };
 type Boot = { charts: Charts; me: { name: string; role: "owner" | "editor" }; site: string; auto: Auto; lastCron: number | null; ai: boolean; stats: Stats };
 type Post = { id: string; status: string; title: string; slug: string; excerpt: string | null; published_at: number | null; updated_at: number; cover: string | null; en: boolean };
@@ -869,6 +869,7 @@ function AutoSection() {
     ["notes", "Lời bình của tác giả", "AI soạn lời bình cho bài chưa có"],
     ["remind", "Nhắc việc", "Gửi tin nhắc đúng giờ, việc lặp tự chuyển lần kế tiếp"],
     ["digest", "Bản tin 8:00 sáng", "Tổng quan, việc hôm nay và bài sắp đăng"],
+    ["seo", "Bài SEO 6:00 sáng", "AI tìm web, viết bài luân phiên Chủ quán / Cộng đồng game, lưu nháp và gửi bạn duyệt"],
   ];
   const flip = async (k: keyof Auto): Promise<void> => {
     if (!owner) return say("Chỉ chủ site được đổi.", "info");
@@ -892,6 +893,23 @@ function AutoSection() {
         <div className="row"><div className="grow"><b>Đăng bài hẹn giờ</b><small className="hint">Luôn bật · bot báo khi bài lên sóng</small></div><Send size={16} className="accent" /></div>
       </div>
       <p className="hint small pad0">Chạy mỗi 5 phút · lần gần nhất {boot.lastCron ? fmtDateTime(boot.lastCron) : "—"}</p>
+      {owner && (
+        <>
+          <h2>Viết bài SEO ngay</h2>
+          <div className="list">
+            {(["owner", "gamer"] as const).map((k) => (
+              <button key={k} className="row" onClick={async () => {
+                haptic("tap");
+                try { await api("seoNow", { campaign: k }); say(`Đã xếp hàng bài ${k === "owner" ? "Chủ quán" : "Cộng đồng game"} — vài phút nữa bot gửi bản nháp để duyệt.`, "success"); }
+                catch (e) { say((e as Error).message, "error"); }
+              }}>
+                <div className="grow"><b>{k === "owner" ? "☕ Chủ quán" : "🎮 Cộng đồng game"}</b><small className="hint">AI tìm web, đọc nguồn, viết nháp chuẩn SEO</small></div>
+                <Send size={16} className="accent" />
+              </button>
+            ))}
+          </div>
+        </>
+      )}
       {!owner && <p className="note"><Info size={16} /> Bạn là biên tập viên nên chỉ xem được các cài đặt này.</p>}
     </>
   );

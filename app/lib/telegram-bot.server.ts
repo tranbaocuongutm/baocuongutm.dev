@@ -12,6 +12,8 @@ import { stampImage } from "./image-meta";
 import { slugify, uniqueSlug } from "./slug";
 import { fmtDateTime, fmtDay } from "./time";
 import { nextRepeat, parseWhen, type Repeat } from "./vn-when";
+import { randomToken } from "./auth.server";
+import { campaignForDay, campaignLabel, writeSeoPost } from "./seo-writer.server";
 import { DEFAULT_REPLY, mutateTg, saveTg, tgApi, tgMenuButton, tgConfig, tgDownload, tgEsc as esc, type TgAdmin, type TgConfig, type TgPending } from "./telegram.server";
 
 type Ctx = Readonly<RouterContextProvider>;
@@ -150,6 +152,13 @@ async function onMessage(c: Ctx, m: Msg) {
     case "/start": case "/menu": return send(c, m.chat.id, `Chào ${esc(me.name)} 👋 Chọn việc cần làm:`, menu(c));
     case "/help": return send(c, m.chat.id, HELP, menu(c));
     case "/ping": return send(c, m.chat.id, "🏓 Bot vẫn chạy.");
+    case "/matkhau": case "/password": {
+      if (me.role !== "owner") return send(c, m.chat.id, "Chỉ chủ site được dùng lệnh này.");
+      const nonce = randomToken(24);
+      await mutateTg(envOf(c), () => ({ setup: { nonce, exp: now() + 900, chat: m.chat.id } }));
+      return send(c, m.chat.id, "🔑 <b>Đặt mật khẩu đăng nhập web</b>\nBấm nút bên dưới, nhập email và mật khẩu <b>do bạn tự chọn</b>. Link chỉ dùng được <b>một lần</b>, hết hạn sau 15 phút. Đừng chuyển tiếp tin này cho ai.",
+        [[{ text: "🔑 Mở trang đặt mật khẩu", url: `${SITE(c)}/admin/setup?t=${nonce}` }]]);
+    }
     case "/cancel": await setPending(c, m.chat.id, null); return send(c, m.chat.id, "Đã huỷ.");
     case "/forget": await run(db(c), "DELETE FROM tg_context WHERE chat_id = ?", m.chat.id); return send(c, m.chat.id, "Đã bỏ tài liệu đang dùng làm ngữ cảnh.");
     case "/new": case "/bai":
@@ -270,6 +279,10 @@ async function onCallback(c: Ctx, q: NonNullable<Update["callback_query"]>) {
 
   if (kind === "c") {
     if (me.role !== "owner") return answer("Chỉ chủ site được đổi.");
+    if (a === "seonow" && (b === "owner" || b === "gamer")) {
+      await mutateTg(env, (cur) => ({ seoQueue: [...(cur.seoQueue ?? []), b].slice(-4) }));
+      return answer(`Đã xếp hàng: bài ${campaignLabel(b)}. AI sẽ tìm web và viết trong vài phút tới, xong sẽ gửi bản nháp để duyệt.`);
+    }
     const key = a as keyof TgConfig["auto"];
     if (key in cfg.auto) await mutateTg(env, (cur) => ({ auto: { ...cur.auto, [key]: !cur.auto[key] } }));
     return show(await cronView(c, me));
@@ -493,7 +506,7 @@ const postLite = (c: Ctx, id: string) => one<PostLite>(db(c),
   `SELECT p.id, p.status, p.published_at, t.title, t.slug, t.body, m.key AS cover FROM posts p
    JOIN post_translations t ON t.post_id = p.id AND t.lang = 'vi' LEFT JOIN media m ON m.id = p.cover_media WHERE p.id = ?`, id);
 
-async function postCard(c: Ctx, id: string): Promise<[string, Kb]> {
+export async function postCard(c: Ctx, id: string): Promise<[string, Kb]> {
   const p = await postLite(c, id);
   if (!p) return ["Không tìm thấy bài này.", [[{ text: "« Bài viết", callback_data: "m:posts" }]]];
   const words = p.body.split(/\s+/).filter(Boolean).length;
@@ -724,11 +737,14 @@ ${on(a.translate)} Dịch bài đã đăng sang tiếng Anh (2 bài/lượt)
 ${on(a.notes)} AI viết lời bình cho bài chưa có
 ${on(a.remind)} Nhắc việc đúng giờ
 ${on(a.digest)} Bản tin 8:00 sáng mỗi ngày
+${on(a.seo)} AI tìm web và viết bài SEO lúc 6:00 (luân phiên Chủ quán / Cộng đồng game), lưu nháp chờ duyệt
 ✅ Đăng bài hẹn giờ + báo khi lên sóng (luôn bật)
 Lần chạy gần nhất: ${cfg.lastCron ? fmtDateTime(cfg.lastCron) : "—"}`;
   const kb: Kb = me.role === "owner" ? [
     [{ text: `${on(a.translate)} Dịch`, callback_data: "c:translate" }, { text: `${on(a.notes)} Lời bình`, callback_data: "c:notes" }],
     [{ text: `${on(a.remind)} Nhắc việc`, callback_data: "c:remind" }, { text: `${on(a.digest)} Bản tin 8h`, callback_data: "c:digest" }],
+    [{ text: `${on(a.seo)} Bài SEO 6h`, callback_data: "c:seo" }],
+    [{ text: "✍️ Viết ngay: Chủ quán", callback_data: "c:seonow:owner" }, { text: "🎮 Viết ngay: Game", callback_data: "c:seonow:gamer" }],
     [{ text: "« Menu", callback_data: "m:home" }],
   ] : [[{ text: "« Menu", callback_data: "m:home" }]];
   return [html, kb];
@@ -763,8 +779,16 @@ export async function tgCron(c: Ctx, scheduledTime: number, justPublished: strin
     }
   }
 
-  // 8:00 giờ VN = 01:00 UTC
   const st = new Date(scheduledTime);
+  // Bài SEO: 06:00 giờ VN (23:00 UTC) hoặc khi có yêu cầu "Viết ngay" — mỗi lượt cron tối đa 1 bài
+  const queued = cfg.seoQueue ?? [];
+  if (owner && (queued.length || (cfg.auto.seo && st.getUTCHours() === 23 && st.getUTCMinutes() < 5))) {
+    const camp = queued[0] ?? campaignForDay(t);
+    if (queued.length) await mutateTg(env, (cur) => ({ seoQueue: (cur.seoQueue ?? []).slice(1) }));
+    await sendSeoDraft(c, owner, camp, cfg.admins.find((x) => x.role === "owner")?.userId ?? null);
+  }
+
+  // 8:00 giờ VN = 01:00 UTC
   if (cfg.auto.digest && owner && st.getUTCHours() === 1 && st.getUTCMinutes() < 5) {
     const endOfDay = t + 16 * 3600;
     const today = await all<{ title: string; due_at: number }>(db(c), "SELECT title, due_at FROM tasks WHERE done = 0 AND due_at IS NOT NULL AND due_at <= ? ORDER BY due_at LIMIT 8", endOfDay);
@@ -783,4 +807,20 @@ export async function tgCron(c: Ctx, scheduledTime: number, justPublished: strin
     db(c).prepare("DELETE FROM tg_context WHERE at < ?").bind(t - 2 * 86400),
   ]);
   await saveTg(env, { lastCron: t });
+}
+
+/** Viết bài SEO theo chiến dịch rồi gửi bản nháp cho chủ site duyệt */
+async function sendSeoDraft(c: Ctx, chat: number, camp: "owner" | "gamer", authorId: string | null) {
+  const label = campaignLabel(camp);
+  let r: Awaited<ReturnType<typeof writeSeoPost>>;
+  try { r = await writeSeoPost(c, camp, authorId); }
+  catch (e) { r = { ok: false, error: e instanceof Error ? e.message : String(e), campaign: camp }; }
+  if (!r.ok) {
+    await send(c, chat, `⚠️ Chưa viết được bài SEO <b>${esc(label)}</b>: ${esc(r.error.slice(0, 300))}`);
+    return;
+  }
+  const [card, kb] = await postCard(c, r.postId);
+  const src = r.sources.slice(0, 5).map((s, i) => `${i + 1}. <a href="${esc(s.url)}">${esc(s.title.slice(0, 70))}</a>`).join("\n");
+  const warn = r.searched ? "" : "\n⚠️ <i>Không tìm được trên web (có thể hết tín dụng AI Gateway: Cloudflare → AI → AI Gateway → Credits). Bài viết từ kiến thức sẵn có, hãy soát kỹ trước khi đăng.</i>";
+  await send(c, chat, `✍️ <b>Bài SEO mới · ${esc(label)}</b> — bản nháp chờ duyệt\n\n${card}${src ? `\n\n<b>Nguồn đã đọc</b>\n${src}` : ""}${warn}`, kb);
 }

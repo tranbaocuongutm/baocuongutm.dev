@@ -13,7 +13,7 @@ const STATUSES = ["draft", "review", "scheduled", "published", "archived"] as co
 const TARGET: Record<string, string> = { draft: "draft", review: "review", archived: "archived", restore: "draft" };
 const MAX_BULK = 80; // D1: tối đa 100 tham số mỗi câu lệnh
 
-type Row = { id: string; status: string; published_at: number | null; updated_at: number; title: string | null; langs: string | null; author: string | null; author_id: string | null };
+type Row = { id: string; campaign: string | null; status: string; published_at: number | null; updated_at: number; title: string | null; langs: string | null; author: string | null; author_id: string | null };
 
 export async function loader({ request, context }: Route.LoaderArgs) {
   const u = requirePerm(context, "posts.read");
@@ -22,16 +22,20 @@ export async function loader({ request, context }: Route.LoaderArgs) {
   const st = sp.get("status") ?? "";
   const status = (STATUSES as readonly string[]).includes(st) ? st : "";
   const type = sp.get("type") === "page" ? "page" : "post";
+  const cp = sp.get("camp") ?? "";
+  const camp = cp === "owner" || cp === "gamer" || cp === "none" ? cp : "";
   const canWriteAll = can(u.role, "posts.write");
   const own = !canWriteAll ? "AND p.author_id = ?" : "";
   const tail: unknown[] = [];
   if (q) tail.push(`%${q}%`);
+  if (camp === "owner" || camp === "gamer") tail.push(camp);
   if (own) tail.push(u.id);
-  const qSql = q ? "AND EXISTS (SELECT 1 FROM post_translations t WHERE t.post_id = p.id AND t.title LIKE ?)" : "";
+  const qSql = (q ? "AND EXISTS (SELECT 1 FROM post_translations t WHERE t.post_id = p.id AND t.title LIKE ?)" : "")
+    + (camp === "none" ? " AND p.campaign IS NULL" : camp ? " AND p.campaign = ?" : "");
   const d = db(context);
   const [posts, cnt] = await Promise.all([
     all<Row>(d,
-      `SELECT p.id, p.status, p.published_at, p.updated_at, p.author_id, u.name author,
+      `SELECT p.id, p.campaign, p.status, p.published_at, p.updated_at, p.author_id, u.name author,
          (SELECT title FROM post_translations WHERE post_id = p.id ORDER BY lang = 'vi' DESC LIMIT 1) title,
          (SELECT group_concat(lang) FROM post_translations WHERE post_id = p.id) langs
        FROM posts p LEFT JOIN users u ON u.id = p.author_id
@@ -46,7 +50,7 @@ export async function loader({ request, context }: Route.LoaderArgs) {
   for (const c of cnt) { counts[c.status] = c.n; total += c.n; }
   counts[""] = total;
   return {
-    posts, type, q, status, counts,
+    posts, type, q, status, counts, camp,
     canDelete: can(u.role, "posts.delete"),
     canWrite: canWriteAll || can(u.role, "posts.write_own"),
     now: Math.floor(Date.now() / 1000),
@@ -92,7 +96,7 @@ function rel(ts: number, now: number) {
 }
 
 export default function Posts() {
-  const { posts, type, q, status, counts, canDelete, canWrite, now } = useLoaderData<typeof loader>();
+  const { posts, type, q, status, counts, camp, canDelete, canWrite, now } = useLoaderData<typeof loader>();
   const [sp] = useSearchParams();
   const fetcher = useFetcher<{ ok?: boolean; message?: string; error?: string }>();
   const dispatch = useAppDispatch();
@@ -110,6 +114,11 @@ export default function Posts() {
     else if (r.ok) { dispatch(actions.toast("ok", r.message ?? "Đã lưu")); setSel([]); }
   }, [fetcher.data, fetcher.state, dispatch]);
 
+  const campHref = (k: string) => {
+    const n = new URLSearchParams(sp);
+    if (k) n.set("camp", k); else n.delete("camp");
+    return `?${n}`;
+  };
   const tabHref = (s: string) => {
     const n = new URLSearchParams(sp);
     if (s) n.set("status", s); else n.delete("status");
@@ -154,8 +163,18 @@ export default function Posts() {
         </div>
       </div>
 
+      {type === "post" && (
+        <div className="mb-3 flex flex-wrap gap-1.5 text-[13px]" aria-label="Lọc theo chiến dịch">
+          {([["", "Mọi chiến dịch"], ["owner", "☕ Chủ quán"], ["gamer", "🎮 Cộng đồng game"], ["none", "Chưa gắn"]] as const).map(([k, l]) => (
+            <Link key={k} to={campHref(k)} preventScrollReset
+              className={`rounded-full border px-3 py-1 font-medium ${camp === k ? "border-accent bg-accent/10 text-accent" : "border-line text-ink/80"}`}>{l}</Link>
+          ))}
+        </div>
+      )}
+
       <Form className="flex gap-2 mb-3 sm:mb-4">
         <input type="hidden" name="type" value={type} />
+        {camp && <input type="hidden" name="camp" value={camp} />}
         {status && <input type="hidden" name="status" value={status} />}
         <input className="input flex-1 sm:max-w-xs sm:flex-none" type="search" enterKeyHint="search" name="q" placeholder="Tìm theo tiêu đề…" defaultValue={q} />
         <button className="btn">Tìm</button>
@@ -185,6 +204,7 @@ export default function Posts() {
                   <Link className="font-bold leading-snug hover:underline break-words" to={`/admin/posts/${p.id}`}>{p.title || "(chưa có tiêu đề)"}</Link>
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
                     <Status s={p.status} />
+                    <CampBadge c={p.campaign} />
                     {p.langs && <span className="uppercase text-xs font-bold text-muted">{p.langs}</span>}
                   </div>
                   <div className="text-xs">{when(p)}</div>
@@ -200,7 +220,7 @@ export default function Posts() {
                 {posts.map((p) => (
                   <tr key={p.id} className={chosen.includes(p.id) ? "bg-accent/5" : ""}>
                     {selectable && <td>{check(p.id)}</td>}
-                    <td><Link className="font-bold hover:underline" to={`/admin/posts/${p.id}`}>{p.title || "(chưa có tiêu đề)"}</Link></td>
+                    <td><Link className="font-bold hover:underline" to={`/admin/posts/${p.id}`}>{p.title || "(chưa có tiêu đề)"}</Link> <CampBadge c={p.campaign} /></td>
                     <td className="uppercase text-sm font-bold">{p.langs}</td>
                     <td><Status s={p.status} /></td>
                     <td className="text-sm">{p.author ?? "—"}</td>
@@ -237,3 +257,7 @@ export default function Posts() {
   );
 }
 
+function CampBadge({ c }: { c: string | null }) {
+  if (c !== "owner" && c !== "gamer") return null;
+  return <span className={`whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-semibold ${c === "owner" ? "bg-amber-500/15 text-amber-700 dark:text-amber-300" : "bg-violet-500/15 text-violet-700 dark:text-violet-300"}`}>{c === "owner" ? "☕ Chủ quán" : "🎮 Game"}</span>;
+}

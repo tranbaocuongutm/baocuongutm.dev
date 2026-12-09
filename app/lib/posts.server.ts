@@ -4,7 +4,7 @@ import type { Lang } from "./i18n";
 
 export type PostRow = {
   id: string; type: string; status: string; author_id: string | null; cover_media: string | null;
-  category_id: string | null; published_at: number | null; created_at: number; updated_at: number;
+  category_id: string | null; campaign?: string | null; published_at: number | null; created_at: number; updated_at: number;
 };
 export type PostTr = {
   post_id: string; lang: string; slug: string; title: string; excerpt: string | null; body: string;
@@ -29,8 +29,8 @@ export async function listPublished(context: Readonly<RouterContextProvider>, la
 }
 
 export async function getPublishedBySlug(context: Readonly<RouterContextProvider>, lang: Lang, slug: string) {
-  const post = await one<PostTr & { published_at: number; cover_key: string | null; author: string | null; category: string | null }>(db(context),
-    `SELECT t.*, p.published_at, m.key cover_key, u.name author, c.name category FROM post_translations t
+  const post = await one<PostTr & { published_at: number; cover_key: string | null; author: string | null; category: string | null; campaign: string | null }>(db(context),
+    `SELECT t.*, p.published_at, p.campaign, m.key cover_key, u.name author, c.name category FROM post_translations t
      JOIN posts p ON p.id = t.post_id LEFT JOIN media m ON m.id = p.cover_media
      LEFT JOIN users u ON u.id = p.author_id LEFT JOIN categories c ON c.id = p.category_id
      WHERE t.lang = ? AND t.slug = ? AND (${PUBLIC} OR p.type = 'page' AND p.status = 'published')`, lang, slug);

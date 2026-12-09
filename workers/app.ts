@@ -1,3 +1,4 @@
+import { processCampaigns } from "../app/lib/newsletter.server";
 import { createRequestHandler, RouterContextProvider } from "react-router";
 import { cfContext } from "../app/lib/context";
 import { fillAuthorNotes, NOTE_DUE, translatePost } from "../app/lib/ai.server";
@@ -32,7 +33,9 @@ export default {
     // Chống CSRF: mọi request ghi dữ liệu bằng cookie phải đến từ chính origin này.
     // API dùng Bearer token và webhook Telegram (tự kiểm mã bí mật, không dùng cookie) được miễn.
     const exempt = request.headers.get("authorization")?.startsWith("Bearer ")
-      || (url.pathname === "/api/telegram" && request.headers.has("x-telegram-bot-api-secret-token"));
+      || (url.pathname === "/api/telegram" && request.headers.has("x-telegram-bot-api-secret-token"))
+      // Huỷ một chạm từ ứng dụng mail (RFC 8058): không có Origin; tự kiểm chữ ký HMAC, chỉ huỷ đúng người sở hữu link
+      || url.pathname === "/email/unsubscribe";
     if (!SAFE.has(request.method) && !exempt) {
       const origin = request.headers.get("origin");
       const site = request.headers.get("sec-fetch-site");
@@ -70,6 +73,8 @@ export default {
     const tg = await tgConfig(env);
     await tgEnsureWebhook(env).catch((e) => console.error("tg hook", e));
     await tgCron(context, event.scheduledTime, justPublished).catch((e) => console.error("tg cron", e));
+    // Bản tin email: gửi dần chiến dịch đến hạn (không chặn các việc khác nếu lỗi)
+    await processCampaigns(env).catch((e) => console.error("newsletter", e));
     if (await moduleOn(context, "ai")) {
       const due = (await env.DB.prepare(`SELECT DISTINCT p.id FROM posts p JOIN post_translations t ON t.post_id = p.id
         WHERE p.type = 'post' AND p.status = 'published' AND ${NOTE_DUE.replace(/author_note/g, "t.author_note")} AND length(t.body) > 200
