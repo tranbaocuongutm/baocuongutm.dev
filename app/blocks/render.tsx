@@ -29,9 +29,8 @@ function Profile({ b, lang }: P) {
   const bio = L(b.data.bio, lang) || pick(site.bio, lang);
   return (
     <header className="relative isolate overflow-hidden rounded-[28px] border border-line bg-paper px-5 py-8 text-center sm:px-6 sm:py-20">
-      <div aria-hidden className="absolute inset-0 -z-10 opacity-70 [background:radial-gradient(60%_50%_at_50%_0%,color-mix(in_srgb,var(--accent)_18%,transparent),transparent),radial-gradient(40%_40%_at_90%_100%,color-mix(in_srgb,var(--accent2)_14%,transparent),transparent)]" />
-      <div className="relative mx-auto mb-4 grid size-18 place-items-center rounded-[22px] sm:mb-6 sm:size-24 sm:rounded-3xl bg-linear-to-br from-accent to-accent2 text-2xl font-semibold text-white shadow-xl sm:text-3xl shadow-accent/25 animate-rise">
-        {site.name.split(" ").slice(-2).map((w) => w[0]).join("")}
+      <div className="relative mx-auto mb-4 size-18 sm:mb-6 sm:size-24 animate-rise">
+        <img src="/avatar.svg" alt={site.name} width={96} height={96} className="size-full rounded-full" />
         <span className="absolute -right-1 -bottom-1 grid size-6 place-items-center rounded-full bg-paper ring-4 ring-paper"><span className="size-3 rounded-full bg-success" /></span>
       </div>
       <h1 className="text-[28px] font-semibold tracking-tight text-balance sm:text-5xl animate-rise">{site.name}</h1>
