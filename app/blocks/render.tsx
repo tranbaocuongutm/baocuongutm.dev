@@ -10,6 +10,7 @@ import { ContactForm } from "~/components/site/ContactForm";
 import type { ResolvedBlock } from "~/lib/pages.server";
 import type { loader as rootLoader } from "~/root";
 import { ArrowRight, ChevronRight, Plus } from "lucide-react";
+import { BRAND } from "~/lib/brand";
 
 type P = { b: ResolvedBlock; lang: Lang };
 const L = (v: unknown, lang: Lang) => pick(v as L10n, lang);
@@ -30,7 +31,7 @@ function Profile({ b, lang }: P) {
   return (
     <header className="relative isolate overflow-hidden rounded-[28px] border border-line bg-paper px-5 py-8 text-center sm:px-6 sm:py-20">
       <div className="relative mx-auto mb-4 size-18 sm:mb-6 sm:size-24 animate-rise">
-        <img src="/avatar.svg" alt={site.name} width={96} height={96} className="size-full rounded-full" />
+        <img src={BRAND.avatar} alt={site.name} width={96} height={96} className="size-full rounded-full" />
         <span className="absolute -right-1 -bottom-1 grid size-6 place-items-center rounded-full bg-paper ring-4 ring-paper"><span className="size-3 rounded-full bg-success" /></span>
       </div>
       <h1 className="text-[28px] font-semibold tracking-tight text-balance sm:text-5xl animate-rise">{site.name}</h1>

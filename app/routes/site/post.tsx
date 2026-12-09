@@ -11,6 +11,7 @@ import { json } from "~/lib/db.server";
 import { abs, breadcrumbLd, personLd, seo, SITE, websiteLd } from "~/lib/seo";
 import type { loader as rootLoader } from "~/root";
 import { ArrowLeft, ArrowRight, ListTree } from "lucide-react";
+import { BRAND } from "~/lib/brand";
 
 export async function loader({ params, context }: Route.LoaderArgs) {
   const lang = resolveLang(params.lang);
@@ -100,7 +101,7 @@ export default function Post() {
       {post.author_note && (
         <section className="mt-6 rounded-2xl border border-accent/20 bg-accent/5 p-4 sm:mt-10 sm:p-6" aria-labelledby="loi-binh">
           <div className="mb-3 flex items-center gap-3">
-            <img src="/avatar.svg" alt="" width={40} height={40} className="size-10 shrink-0 rounded-full" loading="lazy" />
+            <img src={BRAND.avatar} alt="" width={40} height={40} className="size-10 shrink-0 rounded-full" loading="lazy" />
             <div className="min-w-0">
               <h2 id="loi-binh" className="text-base font-semibold tracking-tight sm:text-lg">{t(lang, "blog.note")}</h2>
               <div className="text-xs text-muted">{post.author ?? "Trần Bảo Cường"}{post.author_note_at ? <> · <time dateTime={isoVN(post.author_note_at)}>{fmtDay(post.author_note_at)}</time></> : null}</div>
@@ -116,7 +117,7 @@ export default function Post() {
         <div className="mt-6 flex flex-wrap gap-2 border-t border-line pt-4 sm:mt-12 sm:pt-6">{tags.map((g) => <span key={g.slug} className="badge">#{g.name}</span>)}</div>
       )}
       <aside className="card mt-6 flex items-start gap-3 p-4 sm:mt-10 sm:p-5" aria-label={t(lang, "blog.author")}>
-        <img src="/avatar.svg" alt="" width={44} height={44} className="size-11 shrink-0 rounded-full" loading="lazy" />
+        <img src={BRAND.avatar} alt="" width={44} height={44} className="size-11 shrink-0 rounded-full" loading="lazy" />
         <div>
           <div className="text-xs text-muted">{t(lang, "blog.author")}</div>
           <div className="font-semibold">{post.author ?? "Trần Bảo Cường"}</div>

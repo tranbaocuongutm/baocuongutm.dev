@@ -1,8 +1,9 @@
 // Vẽ logo + avatar mặc định bằng rough.js (nét tay, màu đặc, không chuyển màu) → public/*.svg|png + ảnh chia sẻ OG.
 // Chạy: node scripts/draw-brand.mjs   (cần rsvg-convert)
 import rough from "roughjs";
-import { writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
 
 const C = { brand: "#ff6a3d", ink: "#1d1d1f", paper: "#ffffff", cream: "#fff1e8", mint: "#18c3a4" };
 const gen = rough.generator();
@@ -96,4 +97,17 @@ writeFileSync(`${P}/logo-512.png`, rs(["-w", "512", `${P}/logo.svg`]));
 writeFileSync(`${P}/avatar-256.png`, rs(["-w", "256", `${P}/avatar.svg`]));
 writeFileSync(`${P}/apple-touch-icon.png`, rs(["-w", "180", "-b", C.brand, `${P}/logo.svg`]));
 writeFileSync(`${P}/og.png`, rs(["-w", "1200", "-h", "630", "docs/og-source.svg"]));
+// favicon.ico (16/32/48) cho trình duyệt cũ và trình đọc RSS
+execFileSync("magick", ["-background", "none", "-density", "384", `${P}/logo.svg`, "-define", "icon:auto-resize=48,32,16", `${P}/favicon.ico`]);
+// Mã phiên bản theo nội dung → URL đổi mỗi lần vẽ lại, trình duyệt/CDN không giữ bản cũ
+const h = (f) => createHash("sha1").update(readFileSync(f)).digest("hex").slice(0, 8);
+writeFileSync("app/lib/brand.ts", `// Tự sinh bởi scripts/draw-brand.mjs — đừng sửa tay\nexport const BRAND = {
+  logo: "/logo.svg?v=${h(`${P}/logo.svg`)}",
+  favicon: "/favicon.svg?v=${h(`${P}/favicon.svg`)}",
+  avatar: "/avatar.svg?v=${h(`${P}/avatar.svg`)}",
+  logoPng: "/logo-512.png?v=${h(`${P}/logo-512.png`)}",
+  avatarPng: "/avatar-256.png?v=${h(`${P}/avatar-256.png`)}",
+  appleIcon: "/apple-touch-icon.png?v=${h(`${P}/apple-touch-icon.png`)}",
+  og: "/og.png?v=${h(`${P}/og.png`)}",
+} as const;\n`);
 console.log("ok");

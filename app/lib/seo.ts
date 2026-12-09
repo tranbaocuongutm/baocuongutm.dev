@@ -2,6 +2,7 @@ import { isoVN } from "./time";
 // SEO + AI-SEO: thẻ meta đầy đủ cho Google/Bing/Cốc Cốc/Yandex/Naver và cho trình thu thập AI
 // (GPTBot, ClaudeBot, PerplexityBot…). JSON-LD gộp thành @graph.
 import { LANGS, localePath, type Lang } from "./i18n";
+import { BRAND } from "~/lib/brand";
 export const SITE = "https://baocuongutm.dev";
 export const SITE_NAME = "baocuongutm";
 export const abs = (u: string) => (u.startsWith("http") ? u : SITE + u);
@@ -13,7 +14,7 @@ export function seo(o: {
 }) {
   const url = SITE + localePath(o.lang, o.path);
   const alts = o.alternates ?? Object.fromEntries(LANGS.map((l) => [l, localePath(l, o.path)]));
-  const img = abs(o.image ?? "/og.png");
+  const img = abs(o.image ?? BRAND.og);
   const ld = o.jsonLd ? (Array.isArray(o.jsonLd) ? { "@context": "https://schema.org", "@graph": o.jsonLd } : o.jsonLd) : null;
   const a = o.article;
   return [
@@ -49,12 +50,12 @@ export function seo(o: {
 /** Người viết — thực thể chính của trang (E-E-A-T) */
 export const personLd = (name: string, sameAs: string[] = []) => ({
   "@type": "Person", "@id": `${SITE}/#person`, name, url: SITE, sameAs,
-  image: { "@type": "ImageObject", url: `${SITE}/avatar-256.png`, width: 256, height: 256 },
+  image: { "@type": "ImageObject", url: `${SITE}${BRAND.avatarPng}`, width: 256, height: 256 },
   knowsAbout: ["Phát triển game", "Đồ hoạ máy tính", "Pixel art", "Ứng dụng web", "Kinh doanh cà phê", "Vận hành quán cà phê"],
 });
 export const websiteLd = (lang: Lang) => ({
   "@type": "WebSite", "@id": `${SITE}/#website`, url: SITE, name: SITE_NAME, inLanguage: lang, publisher: { "@id": `${SITE}/#person` },
-  image: { "@type": "ImageObject", url: `${SITE}/logo-512.png`, width: 512, height: 512 },
+  image: { "@type": "ImageObject", url: `${SITE}${BRAND.logoPng}`, width: 512, height: 512 },
 });
 export const breadcrumbLd = (items: { name: string; path: string }[]) => ({
   "@type": "BreadcrumbList",

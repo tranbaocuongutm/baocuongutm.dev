@@ -37,11 +37,11 @@ export function isCacheable(request: Request, url: URL) {
   return true;
 }
 
-function cacheKey(request: Request, url: URL, v: number) {
+function cacheKey(request: Request, url: URL, v: number, build: string) {
   const mode = request.headers.get("cookie")?.match(/bc_mode=(light|dark|system)/)?.[1] ?? "system";
   const q = [...url.searchParams].filter(([k]) => !DROP_PARAMS.test(k)).sort(([a], [b]) => a.localeCompare(b));
   const qs = q.length ? "?" + new URLSearchParams(q).toString() : "";
-  return new Request(`https://page-cache.internal/v${v}/${mode}${url.pathname}${qs}`, { method: "GET" });
+  return new Request(`https://page-cache.internal/${build}/v${v}/${mode}${url.pathname}${qs}`, { method: "GET" });
 }
 
 async function etagOf(buf: ArrayBuffer) {
@@ -94,7 +94,9 @@ async function renderAndStore(key: Request, render: () => Promise<Response>, ctx
 
 export async function cachedPage(request: Request, url: URL, env: Env, ctx: ExecutionContext, render: () => Promise<Response>): Promise<Response> {
   const v = await contentVersion(env);
-  const key = cacheKey(request, url, v);
+  // Khoá = bản build + phiên bản nội dung: deploy code mới hay sửa bài đều làm trang được dựng lại
+  const build = (env as { CF_VERSION_METADATA?: { id: string } }).CF_VERSION_METADATA?.id.slice(0, 8) ?? "dev";
+  const key = cacheKey(request, url, v, build);
   const hit = await caches.default.match(key);
   if (hit) {
     const age = (Date.now() - Number(hit.headers.get("x-cached-at") ?? 0)) / 1000;

@@ -10,6 +10,7 @@ import { isLang, DEFAULT_LANG } from "./lib/i18n";
 import "./app.css";
 import { ArrowLeft } from "lucide-react";
 import { seoSettings, VERIFY_META } from "./lib/indexnow.server";
+import { BRAND } from "~/lib/brand";
 
 export async function loader({ request, context }: Route.LoaderArgs) {
   const [{ site, theme, modules }, seoCfg] = await Promise.all([getSite(context), seoSettings(context)]);
@@ -21,8 +22,8 @@ export async function loader({ request, context }: Route.LoaderArgs) {
 }
 
 export const links: Route.LinksFunction = () => [
-  { rel: "icon", href: "/favicon.svg", type: "image/svg+xml" },
-  { rel: "apple-touch-icon", href: "/apple-touch-icon.png" },
+  { rel: "icon", href: BRAND.favicon, type: "image/svg+xml" },
+  { rel: "apple-touch-icon", href: BRAND.appleIcon },
   ...(import.meta.env.PROD ? [{ rel: "preconnect", href: MEDIA_CDN }] : []),
   { rel: "preconnect", href: "https://fonts.googleapis.com" },
   { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },

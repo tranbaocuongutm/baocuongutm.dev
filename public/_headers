@@ -4,10 +4,13 @@
   X-Frame-Options: DENY
   Permissions-Policy: camera=(), microphone=(), geolocation=()
 
+# Logo/avatar/ảnh: trang web gọi kèm ?v=<mã nội dung> nên luôn lấy bản mới; link ngoài không có mã → giữ ngắn 1 giờ
 /*.svg
-  Cache-Control: public, max-age=86400
+  Cache-Control: public, max-age=3600, stale-while-revalidate=86400
 /*.png
-  Cache-Control: public, max-age=86400
+  Cache-Control: public, max-age=3600, stale-while-revalidate=86400
+/favicon.ico
+  Cache-Control: public, max-age=3600, stale-while-revalidate=86400
 
 # Tệp build có mã băm trong tên → không bao giờ đổi nội dung: trình duyệt giữ 1 năm, không hỏi lại
 /assets/*

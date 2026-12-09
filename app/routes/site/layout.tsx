@@ -7,6 +7,7 @@ import { LANGS, LANG_NAMES, localePath, t, DEFAULT_LANG, type Lang } from "~/lib
 import { actions, useAppDispatch, useAppSelector, type Mode } from "~/store";
 import type { loader as rootLoader } from "~/root";
 import { Menu, Moon, Sun, SunMoon, X } from "lucide-react";
+import { BRAND } from "~/lib/brand";
 
 /** Đổi URL hiện tại sang ngôn ngữ khác (blog có slug riêng → về trang blog) */
 function switchPath(pathname: string, from: Lang, to: Lang) {
@@ -62,7 +63,7 @@ export default function SiteLayout() {
       <header className="glass sticky top-0 z-40 border-b border-line">
         <div className="mx-auto flex h-12 w-full max-w-[1100px] items-center gap-1.5 px-3 sm:h-16 sm:gap-2 sm:px-6">
           <Link to={localePath(lang)} className="mr-auto flex items-center gap-2.5 font-semibold tracking-tight">
-            <img src="/logo.svg" alt="" width={32} height={32} className="size-8 rounded-[9px]" />
+            <img src={BRAND.logo} alt="" width={32} height={32} className="size-8 rounded-[9px]" />
             <span className="hidden sm:inline">{root?.site.name ?? "baocuongutm"}</span>
           </Link>
           <nav className="hidden items-center gap-1 md:flex">

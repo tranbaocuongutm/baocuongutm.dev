@@ -2,6 +2,7 @@ import { Form, redirect, useActionData, useNavigation, data } from "react-router
 import type { Route } from "./+types/login";
 import { createSession, getSessionUser, recordFailure, tooManyAttempts, verifyPassword } from "~/lib/auth.server";
 import { audit, db, one } from "~/lib/db.server";
+import { BRAND } from "~/lib/brand";
 
 const safeNext = (n: string | null) => (n && n.startsWith("/admin") && !n.startsWith("//") ? n : "/admin");
 
@@ -40,7 +41,7 @@ export default function Login() {
     <main className="admin min-h-dvh grid place-items-center p-3.5 sm:p-5">
       <div className="w-full max-w-sm">
         <div className="text-center mb-4 sm:mb-6">
-          <img src="/logo.svg" alt="baocuongutm" width={56} height={56} className="inline-block size-14 rounded-2xl mb-3 sm:mb-4" />
+          <img src={BRAND.logo} alt="baocuongutm" width={56} height={56} className="inline-block size-14 rounded-2xl mb-3 sm:mb-4" />
           <h1 className="text-2xl font-semibold">Đăng nhập</h1>
           <p className="text-muted">baocuongutm CMS</p>
         </div>
