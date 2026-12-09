@@ -28,8 +28,10 @@ export default {
     if (url.pathname.startsWith("/media/")) return serveMedia(request, env, ctx);
 
     // Chống CSRF: mọi request ghi dữ liệu bằng cookie phải đến từ chính origin này.
-    // API dùng Bearer token được miễn vì không dựa vào cookie.
-    if (!SAFE.has(request.method) && !request.headers.get("authorization")?.startsWith("Bearer ")) {
+    // API dùng Bearer token và webhook Telegram (tự kiểm mã bí mật, không dùng cookie) được miễn.
+    const exempt = request.headers.get("authorization")?.startsWith("Bearer ")
+      || (url.pathname === "/api/telegram" && request.headers.has("x-telegram-bot-api-secret-token"));
+    if (!SAFE.has(request.method) && !exempt) {
       const origin = request.headers.get("origin");
       const site = request.headers.get("sec-fetch-site");
       const sameOrigin = origin ? origin === url.origin : site ? site === "same-origin" || site === "none" : false;

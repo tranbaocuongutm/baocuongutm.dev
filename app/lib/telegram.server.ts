@@ -83,7 +83,7 @@ export async function tgHandleUpdate(env: object, u: Update) {
   const m = u.message;
   if (!m?.text || m.chat.type !== "private") return;
   const c = await tgConfig(env);
-  const reply = (text: string) => tgApi(env, "sendMessage", { chat_id: m.chat.id, text, parse_mode: "HTML" });
+  const reply = (text: string) => tgApi(env, "sendMessage", { chat_id: m.chat.id, text, parse_mode: "HTML", link_preview_options: { is_disabled: true } });
   const [cmd, arg] = m.text.trim().split(/\s+/, 2);
   const site = (env as TgEnv).SITE_URL ?? "https://baocuongutm.dev";
 
