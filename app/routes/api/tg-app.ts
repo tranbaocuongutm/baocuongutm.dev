@@ -47,7 +47,7 @@ export async function action({ request, context }: Route.ActionArgs) {
       const pick = (rows: { d: string; n: number }[]) => days.map((x) => rows.find((r) => r.d === x)?.n ?? 0);
       return J({
         charts: { days, leads: pick(cl), mail: pick(cm), posts: pick(cp) },
-        me: { name: me.name, role: me.role }, site, auto: cfg.auto, lastCron: cfg.lastCron ?? null, ai: await moduleOn(context, "ai"),
+        me: { name: me.name, role: me.role, webRole: me.userId ? ((await one<{ role: string }>(d, "SELECT role FROM users WHERE id = ? AND status = 'active'", me.userId))?.role ?? null) : null }, site, auto: cfg.auto, lastCron: cfg.lastCron ?? null, ai: await moduleOn(context, "ai"),
         stats: { posts: Object.fromEntries(posts.map((r) => [r.status, r.n])), leads: leads?.n ?? 0, leadsWeek: leads?.w ?? 0, unread: mail?.n ?? 0, tasks: tasks?.n ?? 0, late: tasks?.late ?? 0, needEn: en?.n ?? 0 },
       });
     }

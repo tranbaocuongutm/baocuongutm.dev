@@ -145,7 +145,8 @@ export async function apiPrincipal(context: Readonly<RouterContextProvider>, req
     const { scopes, expires_at: _e, tid: _t, ...user } = row;
     return { user, scopes: JSON.parse(scopes), via: "token" };
   }
-  const user = await getSessionUser(context, request);
+  // Người đã xác thực sẵn trong context (vd. cầu nối Mini App Telegram) được coi như phiên đăng nhập
+  const user = context.get(userContext) ?? await getSessionUser(context, request);
   if (!user) return null;
   const scopes: Scope[] = ["content:read"];
   if (can(user.role, "posts.write") || can(user.role, "posts.write_own")) scopes.push("content:write");

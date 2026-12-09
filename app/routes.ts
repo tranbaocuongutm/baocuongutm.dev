@@ -68,5 +68,6 @@ export default [
     route("v1/contacts", "routes/api/v1-contacts.ts"),
     route("telegram", "routes/api/telegram.ts"),
     route("tg-app", "routes/api/tg-app.ts"),
+    route("tg-admin", "routes/api/tg-admin.ts"),
   ]),
 ] satisfies RouteConfig;
