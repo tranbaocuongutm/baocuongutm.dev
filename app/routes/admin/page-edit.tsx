@@ -6,6 +6,7 @@ import { requirePerm } from "~/lib/auth.server";
 import { all, audit, db, json, now, one, run, slugify, uid } from "~/lib/db.server";
 import { can } from "~/lib/perms";
 import { allPages, buildPaths, homePageId, EMPTY_CONTENT, type PageContent } from "~/lib/pages.server";
+import { LANGS, localePath } from "~/lib/i18n";
 import { enabledExtensions } from "~/lib/site.server";
 import { BLOCKS, BLOCK_MAP, COMMON_FIELDS, defaultData, validateBlocks, type Block } from "~/blocks/defs";
 import { EXT_MAP } from "~/extensions/registry";
@@ -15,6 +16,7 @@ import { fmtDate } from "~/components/admin/ui";
 import { actions, pe, useAppDispatch, useAppSelector } from "~/store";
 import type { EditorDoc } from "~/store/pageEditor";
 import { Select } from "~/components/ui";
+import { pingLater } from "~/lib/indexnow.server";
 
 // ───────── Máy chủ ─────────
 export async function loader({ params, context }: Route.LoaderArgs) {
@@ -97,6 +99,7 @@ export async function action({ params, request, context }: Route.ActionArgs) {
         d.prepare("UPDATE pages SET status = 'published', published_version = ?, published_at = ? WHERE id = ?").bind(version, now(), page.id),
       ]);
       await audit(context, request, u.id, "page.publish", "page", page.id, { version });
+      { const [ps, home] = await Promise.all([allPages(context), homePageId(context)]); const p = buildPaths(ps, home).get(page.id) ?? "/"; pingLater(context, LANGS.map((l) => localePath(l, p))); }
       return { ok: true, message: `Đã xuất bản phiên bản ${version}`, version };
     }
     case "unpublish": {

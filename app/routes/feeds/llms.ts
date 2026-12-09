@@ -13,7 +13,13 @@ export async function loader({ context }: Route.LoaderArgs) {
     "Site is bilingual: Vietnamese at `/`, English at `/en`.", "",
     "## Blog (Tiếng Việt)", ...vi.map((p) => `- [${p.title}](https://baocuongutm.dev/blog/${p.slug})${p.excerpt ? `: ${p.excerpt}` : ""}`), "",
     "## Blog (English)", ...en.map((p) => `- [${p.title}](https://baocuongutm.dev/en/blog/${p.slug})${p.excerpt ? `: ${p.excerpt}` : ""}`), "",
+    "## Chủ đề chính / Topics",
+    "- Phát triển game, đồ hoạ máy tính, pixel art, shader, tối ưu đồ hoạ cho game indie",
+    "- Kinh doanh & vận hành quán cà phê, cà phê mang đi, menu, giá vốn, marketing địa phương",
+    "- Ứng dụng web, phần mềm đa nền tảng",
+    "",
     "## Machine-readable",
+    "- [Toàn văn mọi bài (Markdown)](https://baocuongutm.dev/llms-full.txt)",
     "- [RSS](https://baocuongutm.dev/rss.xml)", "- [Sitemap](https://baocuongutm.dev/sitemap.xml)",
     ...(modules.api?.enabled ? ["- [Content API (JSON, read is public; write needs Bearer token)](https://baocuongutm.dev/api/v1)"] : []),
   ];

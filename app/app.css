@@ -218,3 +218,12 @@
 a.poster:hover .cta { transform: translateX(-50%) translateY(-.6cqw); }
 
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; scroll-behavior: auto !important; } }
+
+/* Neo tiêu đề trong bài: hiện # khi rê chuột, chừa chỗ cho header dính khi nhảy tới */
+.prose-cms h2, .prose-cms h3 { scroll-margin-top: 5rem; position: relative; }
+.prose-cms .hash { position: absolute; left: -1.1em; opacity: 0; color: var(--muted); text-decoration: none; font-weight: 400; }
+.prose-cms h2:hover .hash, .prose-cms h3:hover .hash { opacity: 1; }
+.prose-cms figure { margin-inline: 0; }
+.prose-cms figure img { border-radius: 1rem; border: 1px solid var(--line); width: 100%; height: auto; }
+.prose-cms figcaption { margin-top: .5rem; font-size: 13px; color: var(--muted); text-align: center; }
+@media (max-width: 639px) { .prose-cms .hash { display: none; } }

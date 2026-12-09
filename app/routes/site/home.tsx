@@ -6,6 +6,7 @@ import { loadPublicPage } from "~/lib/page-route.server";
 import { PageBlocks } from "~/blocks/render";
 import { seo } from "~/lib/seo";
 import type { loader as rootLoader } from "~/root";
+import { personLd, websiteLd } from "~/lib/seo";
 
 export async function loader({ params, context }: Route.LoaderArgs) {
   // /gioi-thieu cũng khớp mẫu ":lang?" → coi là trang con cấp 1 tiếng Việt
@@ -21,7 +22,12 @@ export const meta: Route.MetaFunction = (args) => {
   const name = root?.site.name ?? "Trần Bảo Cường";
   return seo({
     title: d.seoTitle || `${name} — baocuongutm`, description: d.seoDesc || (root?.site.bio[d.lang] ?? "").replace(/\*\*/g, ""), lang: d.lang, path: "/",
-    jsonLd: { "@context": "https://schema.org", "@type": "Person", name, alternateName: "baocuongutm", url: "https://baocuongutm.dev/", jobTitle: "Software developer" },
+    type: "profile",
+    jsonLd: [
+      { ...personLd(name, ((root as { site: { socials?: { url: string }[] } } | undefined)?.site.socials ?? []).map((s) => s.url)), alternateName: "baocuongutm", jobTitle: d.lang === "vi" ? "Nhà phát triển phần mềm & game, chủ quán True Cafe" : "Software & game developer, owner of True Cafe", description: (root?.site.bio[d.lang] ?? "").replace(/\*\*/g, "") },
+      { ...websiteLd(d.lang), potentialAction: undefined },
+      { "@type": "ProfilePage", "@id": "https://baocuongutm.dev/#profile", url: "https://baocuongutm.dev/", mainEntity: { "@id": "https://baocuongutm.dev/#person" }, inLanguage: d.lang },
+    ],
   });
 };
 

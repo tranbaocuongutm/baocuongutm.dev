@@ -17,6 +17,9 @@ export default [
   route("sitemap.xml", "routes/feeds/sitemap.ts"),
   route("rss.xml", "routes/feeds/rss.ts"),
   route("llms.txt", "routes/feeds/llms.ts"),
+  route("llms-full.txt", "routes/feeds/llms-full.ts"),
+  route("indexnow.txt", "routes/feeds/indexnow.ts"),
+  route("robots.txt", "routes/feeds/robots.ts"),
 
   // ── Quản trị (bảo vệ bằng middleware phía máy chủ) ──
   route("admin/login", "routes/admin/login.tsx"),

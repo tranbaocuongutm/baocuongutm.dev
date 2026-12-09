@@ -1,13 +1,14 @@
 import { Link, useLoaderData } from "react-router";
 import type { Route } from "./+types/post";
 import { localePath, pick, resolveLang, t, type Lang } from "~/lib/i18n";
-import { getPublishedBySlug } from "~/lib/posts.server";
+import { getPublishedBySlug, listPublished } from "~/lib/posts.server";
 import { requireModule } from "~/lib/site.server";
-import { renderMarkdown, readingMinutes } from "~/lib/markdown";
+import { faqs, images, plainText, readingMinutes, renderMarkdown, toc, wordCount } from "~/lib/markdown";
 import { mediaUrl } from "~/lib/media.server";
 import { json } from "~/lib/db.server";
-import { seo } from "~/lib/seo";
-import { ArrowLeft } from "lucide-react";
+import { abs, breadcrumbLd, personLd, seo, SITE, websiteLd } from "~/lib/seo";
+import type { loader as rootLoader } from "~/root";
+import { ArrowLeft, ArrowRight, ListTree } from "lucide-react";
 
 export async function loader({ params, context }: Route.LoaderArgs) {
   const lang = resolveLang(params.lang);
@@ -15,43 +16,109 @@ export async function loader({ params, context }: Route.LoaderArgs) {
   const found = await getPublishedBySlug(context, lang, params.slug);
   if (!found) throw new Response("Not found", { status: 404 });
   const { post, alternates, tags } = found;
+  const latest = await listPublished(context, lang, 8);
+  const category = post.category ? pick(json(post.category, {}), lang) : null;
+  const related = latest.filter((p) => p.post_id !== post.post_id)
+    .sort((a, b) => Number(b.category === post.category) - Number(a.category === post.category)).slice(0, 3)
+    .map((p) => ({ slug: p.slug, title: p.title, excerpt: p.excerpt, cover: mediaUrl(p.cover_key) }));
   return {
-    lang, tags,
-    post: { ...post, html: renderMarkdown(post.body), minutes: readingMinutes(post.body), cover: mediaUrl(post.cover_key), category: post.category ? pick(json(post.category, {}), lang) : null },
+    lang, tags, related,
+    post: {
+      ...post, html: renderMarkdown(post.body), minutes: readingMinutes(post.body), words: wordCount(post.body),
+      cover: mediaUrl(post.cover_key), category, toc: toc(post.body), faqs: faqs(post.body),
+      images: images(post.body).map((i) => abs(i.src)), summary: plainText(post.body).slice(0, 300),
+    },
     alternates: Object.fromEntries(alternates.map((a) => [a.lang, localePath(a.lang as Lang, `/blog/${a.slug}`)])) as Partial<Record<Lang, string>>,
   };
 }
 
-export const meta: Route.MetaFunction = ({ loaderData: d }) => {
+export const meta: Route.MetaFunction = ({ loaderData: d, matches }) => {
   if (!d) return [];
   const { post, lang } = d;
+  const root = matches.find((m) => m?.id === "root")?.loaderData as Awaited<ReturnType<typeof rootLoader>> | undefined;
+  const name = post.author ?? root?.site.name ?? "Trần Bảo Cường";
+  const url = SITE + localePath(lang, `/blog/${post.slug}`);
+  const desc = post.seo_desc || post.excerpt || post.summary.slice(0, 158);
+  const imgs = [post.cover, ...post.images].filter(Boolean).map((i) => abs(i!));
   return seo({
-    title: post.seo_title || post.title, description: post.seo_desc || post.excerpt || undefined, lang, path: `/blog/${post.slug}`,
-    image: post.cover ?? undefined, type: "article", alternates: d.alternates,
-    jsonLd: { "@context": "https://schema.org", "@type": "BlogPosting", headline: post.title, datePublished: new Date(post.published_at * 1000).toISOString(), dateModified: new Date(post.updated_at * 1000).toISOString(), author: { "@type": "Person", name: post.author ?? "Trần Bảo Cường" }, inLanguage: lang, image: post.cover ? `https://baocuongutm.dev${post.cover}` : undefined },
+    title: post.seo_title || post.title, description: desc, lang, path: `/blog/${post.slug}`,
+    image: post.cover ?? undefined, imageAlt: post.title, type: "article", alternates: d.alternates,
+    article: { published: post.published_at, modified: post.updated_at, author: name, section: post.category, tags: d.tags.map((g) => g.name) },
+    jsonLd: [
+      {
+        "@type": "BlogPosting", "@id": `${url}#article`, mainEntityOfPage: url, url,
+        headline: post.title.slice(0, 110), alternativeHeadline: post.seo_title || undefined, description: desc,
+        image: imgs.length ? imgs : undefined, inLanguage: lang,
+        datePublished: new Date(post.published_at * 1000).toISOString(), dateModified: new Date(post.updated_at * 1000).toISOString(),
+        author: { "@id": `${SITE}/#person`, name }, publisher: { "@id": `${SITE}/#person` }, isPartOf: { "@id": `${SITE}/#website` },
+        articleSection: post.category ?? undefined, keywords: d.tags.map((g) => g.name).join(", ") || undefined,
+        wordCount: post.words, timeRequired: `PT${post.minutes}M`, abstract: post.excerpt || undefined,
+        hasPart: post.toc.map((h) => ({ "@type": "WebPageElement", name: h.text, url: `${url}#${h.id}` })),
+        speakable: { "@type": "SpeakableSpecification", cssSelector: ["h1", ".post-lead"] },
+      },
+      breadcrumbLd([{ name: lang === "vi" ? "Trang chủ" : "Home", path: localePath(lang, "/") }, { name: "Blog", path: localePath(lang, "/blog") }, { name: post.title, path: localePath(lang, `/blog/${post.slug}`) }]),
+      ...(post.faqs.length ? [{ "@type": "FAQPage", "@id": `${url}#faq`, mainEntity: post.faqs.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })) }] : []),
+      personLd(name, (root?.site.socials ?? []).map((s) => s.url)),
+      websiteLd(lang),
+    ],
   });
 };
 
 export default function Post() {
-  const { lang, post, alternates, tags } = useLoaderData<typeof loader>();
+  const { lang, post, alternates, tags, related } = useLoaderData<typeof loader>();
   const other = (Object.keys(alternates) as Lang[]).find((l) => l !== lang);
   const fmt = new Intl.DateTimeFormat(lang === "vi" ? "vi-VN" : "en-US", { dateStyle: "long", timeZone: "Asia/Ho_Chi_Minh" });
+  const updated = post.updated_at - post.published_at > 86400;
   return (
     <article className="mx-auto max-w-[720px] px-4 py-5 sm:px-5 sm:py-20">
-      <Link to={localePath(lang, "/blog")} className="inline-flex items-center gap-1 text-sm font-medium text-muted hover:text-ink"><ArrowLeft size={15} aria-hidden />{t(lang, "blog.back")}</Link>
-      <header className="mt-5 mb-8 sm:mt-8 sm:mb-10">
-        <div className="flex flex-wrap items-center gap-2 text-sm text-muted">
-          <time>{fmt.format(post.published_at * 1000)}</time><span>·</span><span>{post.minutes} {t(lang, "blog.minutes")}</span>
-          {post.category && <span className="badge">{post.category}</span>}
+      <nav aria-label="Breadcrumb" className="flex items-center gap-1 text-sm text-muted">
+        <Link to={localePath(lang, "/blog")} className="inline-flex items-center gap-1 font-medium hover:text-ink"><ArrowLeft size={15} aria-hidden />{t(lang, "blog.back")}</Link>
+        {post.category && <><span aria-hidden>/</span><span className="truncate">{post.category}</span></>}
+      </nav>
+      <header className="mt-4 mb-6 sm:mt-8 sm:mb-10">
+        <h1 className="text-[28px] font-semibold leading-[1.15] tracking-tight text-balance sm:text-5xl">{post.title}</h1>
+        {post.excerpt && <p className="post-lead mt-3 text-lg text-muted text-pretty sm:mt-5 sm:text-xl">{post.excerpt}</p>}
+        <div className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted sm:mt-5">
+          <span className="font-medium text-ink">{post.author ?? "Trần Bảo Cường"}</span><span aria-hidden>·</span>
+          <time dateTime={new Date(post.published_at * 1000).toISOString()}>{fmt.format(post.published_at * 1000)}</time>
+          {updated && <><span aria-hidden>·</span><span>{t(lang, "blog.updated")} <time dateTime={new Date(post.updated_at * 1000).toISOString()}>{fmt.format(post.updated_at * 1000)}</time></span></>}
+          <span aria-hidden>·</span><span>{post.minutes} {t(lang, "blog.minutes")}</span>
         </div>
-        <h1 className="mt-3 text-[30px] font-semibold leading-[1.15] tracking-tight text-balance sm:text-5xl">{post.title}</h1>
-        {post.excerpt && <p className="mt-4 text-lg text-muted text-pretty sm:mt-5 sm:text-xl">{post.excerpt}</p>}
-        {other && <Link to={alternates[other]!} hrefLang={other} className="mt-3 sm:mt-4 inline-block text-sm font-medium text-accent hover:underline">{t(lang, "blog.otherLang")}</Link>}
+        {other && <Link to={alternates[other]!} hrefLang={other} className="mt-2 inline-block text-sm font-medium text-accent hover:underline">{t(lang, "blog.otherLang")}</Link>}
       </header>
-      {post.cover && <img src={post.cover} alt="" className="mb-8 w-full rounded-2xl border border-line sm:mb-12 sm:rounded-3xl" decoding="async" fetchPriority="high" />}
+      {post.cover && <img src={post.cover} alt={post.title} width={1200} height={630} className="mb-6 aspect-[1200/630] w-full rounded-2xl border border-line object-cover sm:mb-12 sm:rounded-3xl" decoding="async" fetchPriority="high" />}
+      {post.toc.length >= 3 && (
+        <details className="card mb-6 p-3 sm:mb-10 sm:p-5" open>
+          <summary className="flex cursor-pointer list-none items-center gap-2 font-semibold [&::-webkit-details-marker]:hidden"><ListTree size={18} className="text-accent" aria-hidden />{t(lang, "blog.toc")}</summary>
+          <ol className="mt-2 grid gap-1 pl-6 text-[15px] list-decimal marker:text-muted">
+            {post.toc.map((h) => <li key={h.id}><a href={`#${h.id}`} className="text-ink/85 hover:text-accent">{h.text}</a></li>)}
+          </ol>
+        </details>
+      )}
       <div className="prose-cms" dangerouslySetInnerHTML={{ __html: post.html }} />
       {tags.length > 0 && (
-        <div className="mt-7 sm:mt-12 flex flex-wrap gap-2 border-t border-line pt-4 sm:pt-6">{tags.map((g) => <span key={g.slug} className="badge">#{g.name}</span>)}</div>
+        <div className="mt-6 flex flex-wrap gap-2 border-t border-line pt-4 sm:mt-12 sm:pt-6">{tags.map((g) => <span key={g.slug} className="badge">#{g.name}</span>)}</div>
+      )}
+      <aside className="card mt-6 flex items-start gap-3 p-4 sm:mt-10 sm:p-5" aria-label={t(lang, "blog.author")}>
+        <div className="grid size-11 shrink-0 place-items-center rounded-2xl bg-gradient-to-br from-accent to-accent2 font-semibold text-white">BC</div>
+        <div>
+          <div className="text-xs text-muted">{t(lang, "blog.author")}</div>
+          <div className="font-semibold">{post.author ?? "Trần Bảo Cường"}</div>
+          <p className="mt-1 text-sm text-muted">{t(lang, "blog.authorBio")}</p>
+        </div>
+      </aside>
+      {related.length > 0 && (
+        <section className="mt-8 sm:mt-14">
+          <h2 className="mb-3 text-xl font-semibold tracking-tight sm:mb-5">{t(lang, "blog.related")}</h2>
+          <ul className="grid gap-3 sm:grid-cols-3 sm:gap-4">
+            {related.map((r) => (
+              <li key={r.slug}><Link to={localePath(lang, `/blog/${r.slug}`)} className="card card-hover block h-full overflow-hidden">
+                {r.cover && <img src={r.cover} alt="" loading="lazy" decoding="async" className="aspect-[1200/630] w-full object-cover" />}
+                <div className="p-3 sm:p-4"><div className="font-semibold leading-snug">{r.title}</div><span className="mt-1 inline-flex items-center gap-1 text-sm text-accent">{t(lang, "blog.read")}<ArrowRight size={14} aria-hidden /></span></div>
+              </Link></li>
+            ))}
+          </ul>
+        </section>
       )}
     </article>
   );

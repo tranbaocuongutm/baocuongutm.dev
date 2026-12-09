@@ -6,6 +6,7 @@ import { all, audit, db, json, one, run, slugify, uid } from "~/lib/db.server";
 import { SCOPES, type Scope } from "~/lib/perms";
 import { PageHead, fmtDate, useActionToast } from "~/components/admin/ui";
 import type { SiteSettings } from "~/lib/site.server";
+import { allPublicPaths, pingIndexNow, saveSeo, seoSettings, VERIFY_META } from "~/lib/indexnow.server";
 
 export async function loader({ context }: Route.LoaderArgs) {
   const u = requirePerm(context, "settings.write");
@@ -14,7 +15,8 @@ export async function loader({ context }: Route.LoaderArgs) {
   const tokens = await all<{ id: string; name: string; prefix: string; scopes: string; last_used_at: number | null; expires_at: number | null; created_at: number; owner: string }>(d,
     "SELECT t.id, t.name, t.prefix, t.scopes, t.last_used_at, t.expires_at, t.created_at, u.name owner FROM api_tokens t JOIN users u ON u.id = t.user_id ORDER BY t.created_at DESC");
   const cats = await all<{ id: string; slug: string; name: string }>(d, "SELECT * FROM categories ORDER BY slug");
-  return { site, tokens, cats: cats.map((c) => ({ ...c, name: json<Record<string, string>>(c.name, {}) })), me: u };
+  const seoCfg = await seoSettings(context);
+  return { site, tokens, seo: { verify: seoCfg.verify ?? {}, lastPing: seoCfg.lastPing ?? null, key: !!seoCfg.indexnowKey }, cats: cats.map((c) => ({ ...c, name: json<Record<string, string>>(c.name, {}) })), me: u };
 }
 
 const SiteSchema = z.object({
@@ -44,6 +46,19 @@ export async function action({ request, context }: Route.ActionArgs) {
     await audit(context, request, u.id, "settings.site");
     return { ok: true };
   }
+  if (intent === "seo") {
+    const verify: Record<string, string> = Object.fromEntries(Object.keys(VERIFY_META).map((k) => [k, String(f.get(`v.${k}`) ?? "").trim().replace(/^.*content="([^"]+)".*$/s, "$1").slice(0, 200)]).filter(([, v]) => v));
+    if (Object.values(verify).some((v) => !/^[\w\-.:=+/]+$/.test(v))) return data({ error: "Mã xác minh chỉ gồm chữ, số và - _ . : = + /" }, { status: 400 });
+    await saveSeo(context, { verify });
+    await audit(context, request, u.id, "settings.seo");
+    return { ok: true, message: "Đã lưu mã xác minh" };
+  }
+  if (intent === "seo-ping") {
+    const paths = await allPublicPaths(context);
+    const status = await pingIndexNow(context, paths);
+    await audit(context, request, u.id, "seo.indexnow", undefined, undefined, { count: paths.length, status });
+    return status >= 200 && status < 300 ? { ok: true, message: `Đã gửi ${paths.length} URL cho Bing, Yandex, Naver, Seznam (IndexNow ${status})` } : data({ error: `IndexNow trả về ${status || "lỗi mạng"}` }, { status: 502 });
+  }
   if (intent === "token") {
     const scopes = f.getAll("scopes").map(String).filter((s): s is Scope => (SCOPES as readonly string[]).includes(s));
     if (!scopes.length) return data({ error: "Chọn ít nhất một phạm vi" }, { status: 400 });
@@ -69,7 +84,7 @@ export async function action({ request, context }: Route.ActionArgs) {
 export const meta = () => [{ title: "Cài đặt — CMS" }];
 
 export default function Settings() {
-  const { site, tokens, cats } = useLoaderData<typeof loader>();
+  const { site, tokens, cats, seo } = useLoaderData<typeof loader>();
   useActionToast();
   const a = useActionData<typeof action>() as { token?: string } | undefined;
   return (
@@ -89,6 +104,28 @@ export default function Settings() {
         </label>
         <button className="btn btn-primary justify-self-start">Lưu hồ sơ</button>
       </Form>
+
+      <section className="card p-3 sm:p-4 mb-5 sm:mb-8">
+        <h2 className="font-semibold text-lg">SEO & công cụ tìm kiếm</h2>
+        <p className="text-sm text-muted mb-3">Sitemap, robots.txt, llms.txt, RSS toàn văn và dữ liệu có cấu trúc đã bật sẵn. Bài đăng/sửa được tự báo qua IndexNow (Bing, Cốc Cốc, Yandex, Naver, Seznam). Google: thêm trang trong Search Console rồi dán mã xác minh dưới đây.</p>
+        <div className="flex flex-wrap gap-2 mb-3 text-sm">
+          {["/sitemap.xml", "/robots.txt", "/llms.txt", "/llms-full.txt", "/rss.xml", "/indexnow.txt"].map((p) => <a key={p} href={p} target="_blank" className="badge !text-[12px] hover:!text-accent">{p}</a>)}
+        </div>
+        <Form method="post" className="grid gap-2 sm:grid-cols-2">
+          <input type="hidden" name="intent" value="seo" />
+          {([["google", "Google Search Console"], ["bing", "Bing Webmaster"], ["yandex", "Yandex Webmaster"], ["naver", "Naver Search Advisor"], ["baidu", "Baidu"], ["coccoc", "Cốc Cốc"], ["pinterest", "Pinterest"], ["facebook", "Facebook (domain)"]] as const).map(([k, l]) => (
+            <label key={k} className="field">{l}<input className="input font-mono text-sm" name={`v.${k}`} defaultValue={(seo.verify as Record<string, string>)[k] ?? ""} placeholder="dán mã hoặc cả thẻ <meta …>" /></label>
+          ))}
+          <div className="flex flex-wrap items-center gap-2 sm:col-span-2">
+            <button className="btn btn-primary">Lưu mã xác minh</button>
+          </div>
+        </Form>
+        <Form method="post" className="mt-3 flex flex-wrap items-center gap-2 border-t border-line pt-3">
+          <input type="hidden" name="intent" value="seo-ping" />
+          <button className="btn">Gửi toàn bộ URL cho công cụ tìm kiếm</button>
+          <span className="text-xs text-muted">{seo.lastPing ? `Lần gần nhất: ${fmtDate(seo.lastPing.at)} · ${seo.lastPing.count} URL · mã ${seo.lastPing.status}` : "Chưa gửi lần nào"}</span>
+        </Form>
+      </section>
 
       <section className="card p-3 sm:p-4 mb-5 sm:mb-8">
         <h2 className="font-semibold text-lg">API token cho AI agent & tích hợp</h2>

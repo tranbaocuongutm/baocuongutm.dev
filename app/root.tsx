@@ -8,13 +8,15 @@ import { RoughProvider } from "./components/rough/rough";
 import { isLang, DEFAULT_LANG } from "./lib/i18n";
 import "./app.css";
 import { ArrowLeft } from "lucide-react";
+import { seoSettings, VERIFY_META } from "./lib/indexnow.server";
 
 export async function loader({ request, context }: Route.LoaderArgs) {
-  const { site, theme, modules } = await getSite(context);
+  const [{ site, theme, modules }, seoCfg] = await Promise.all([getSite(context), seoSettings(context)]);
   const mode = (request.headers.get("cookie")?.match(/bc_mode=(light|dark|system)/)?.[1] ?? "system") as Mode;
   const seg = new URL(request.url).pathname.split("/")[1];
   const lang = isLang(seg) ? seg : DEFAULT_LANG;
-  return { site, theme, modules, mode, lang, css: themeCss(theme.tokens) };
+  const verify = Object.entries(seoCfg.verify ?? {}).filter(([k, v]) => v && VERIFY_META[k]).map(([k, v]) => ({ name: VERIFY_META[k], content: v! }));
+  return { site, theme, modules, mode, lang, verify, css: themeCss(theme.tokens) };
 }
 
 export const links: Route.LinksFunction = () => [
@@ -31,6 +33,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+        {data?.verify.map((m) => <meta key={m.name} name={m.name} content={m.content} />)}
         <Meta />
         <Links />
         {data && <style dangerouslySetInnerHTML={{ __html: data.css }} />}

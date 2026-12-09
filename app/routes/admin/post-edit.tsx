@@ -15,6 +15,8 @@ import { actions, useAppDispatch, useAppSelector } from "~/store";
 import type { PostRow, PostTr } from "~/lib/posts.server";
 import { Select } from "~/components/ui";
 import { Icon } from "~/components/admin/icons";
+import { pingLater } from "~/lib/indexnow.server";
+import { SeoCheck } from "~/components/admin/SeoCheck";
 
 type Tr = Pick<PostTr, "title" | "slug" | "excerpt" | "body" | "seo_title" | "seo_desc">;
 const EMPTY: Tr = { title: "", slug: "", excerpt: "", body: "", seo_title: "", seo_desc: "" };
@@ -113,6 +115,8 @@ export async function action({ params, request, context }: Route.ActionArgs) {
   }
   await d.batch(stmts);
   await audit(context, request, u.id, existing ? "post.update" : "post.create", "post", id, { status });
+  // báo công cụ tìm kiếm (IndexNow) ngay khi bài công khai thay đổi
+  if (status === "published") pingLater(context, trs.map(({ lang, tr }) => localePath(lang, `/${type === "page" ? "p" : "blog"}/${tr.slug}`)));
   if (!existing) throw redirect(`/admin/posts/${id}`);
   return { ok: true, message: status === "published" ? "Đã lưu & đăng" : status === "scheduled" ? "Đã hẹn giờ đăng" : "Đã lưu" };
 }
@@ -219,6 +223,7 @@ export default function PostEdit() {
               {cover && <button type="button" className="btn btn-sm btn-ghost" onClick={() => { setCover(null); dispatch(actions.setDirty(true)); }}>Bỏ</button>}
             </div>
           </div>
+          {type === "post" && <SeoCheck tr={cur} hasCover={!!cover} />}
           {!!revisions.length && (
             <details className="card p-3 sm:p-4">
               <summary className="font-bold text-sm cursor-pointer">Lịch sử sửa ({revisions.length})</summary>

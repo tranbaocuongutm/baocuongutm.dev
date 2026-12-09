@@ -13,7 +13,8 @@
     "db:migrate:remote": "wrangler d1 migrations apply baocuongutm_cms --remote",
     "admin:create": "node scripts/create-admin.mjs",
     "seed:posters": "node scripts/seed-posters.mjs",
-    "setup": "git config core.hooksPath .githooks"
+    "setup": "git config core.hooksPath .githooks",
+    "seed:blog": "node scripts/seed-blog.mjs"
   },
   "dependencies": {
     "@reduxjs/toolkit": "^2.16.0",

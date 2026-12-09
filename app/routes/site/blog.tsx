@@ -23,7 +23,13 @@ export async function loader({ params, request, context }: Route.LoaderArgs) {
 }
 
 export const meta: Route.MetaFunction = ({ loaderData }) =>
-  loaderData ? seo({ title: `${t(loaderData.lang, "blog.title")} — Trần Bảo Cường`, lang: loaderData.lang, path: "/blog", description: loaderData.lang === "vi" ? "Ghi chép về lập trình, game và True Cafe." : "Notes on software, games and True Cafe." }) : [];
+  loaderData ? seo({
+    title: loaderData.lang === "vi" ? "Blog làm game, đồ hoạ & kinh doanh cà phê — Trần Bảo Cường" : "Blog on game dev, graphics & running a coffee shop — Trần Bảo Cường",
+    lang: loaderData.lang, path: "/blog", noindex: loaderData.page > 1,
+    description: loaderData.lang === "vi" ? "Hướng dẫn thực chiến về làm game, đồ hoạ, pixel art và mở – vận hành quán cà phê, viết từ kinh nghiệm tự làm." : "Hands-on guides to game development, graphics, pixel art and opening and running a coffee shop.",
+    jsonLd: [{ "@type": "CollectionPage", "@id": "https://baocuongutm.dev/blog#page", url: `https://baocuongutm.dev${loaderData.lang === "vi" ? "" : "/en"}/blog`, inLanguage: loaderData.lang,
+      mainEntity: { "@type": "ItemList", itemListElement: loaderData.posts.map((p, i) => ({ "@type": "ListItem", position: i + 1, url: `https://baocuongutm.dev${loaderData.lang === "vi" ? "" : "/en"}/blog/${p.slug}`, name: p.title })) } }],
+  }) : [];
 
 export default function Blog() {
   const { lang, posts, page, hasNext } = useLoaderData<typeof loader>();
