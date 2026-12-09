@@ -27,20 +27,48 @@ function logo() {
   ].join("");
 }
 
-// ---------- Avatar: nền kem, người cam đeo tai nghe đen ----------
+// ---------- Avatar: anh chàng lém lỉnh — tóc vểnh, nháy mắt, nhướn mày, cười nhếch, tai nghe đeo cổ ----------
 function avatar() {
-  const o = { seed: 11, roughness: 0.45, bowing: 0.35, disableMultiStroke: true, disableMultiStrokeFill: true, preserveVertices: true, curveStepCount: 14 };
+  const o = { seed: 11, roughness: 0.4, bowing: 0.3, disableMultiStroke: true, disableMultiStrokeFill: true, preserveVertices: true, curveStepCount: 16 };
   const solid = (fill, extra = {}) => ({ ...o, fill, fillStyle: "solid", stroke: C.ink, strokeWidth: 2, ...extra });
+  const line = (w, extra = {}) => ({ ...o, stroke: C.ink, strokeWidth: w, ...extra });
+  const skin = "#f7c59f", blush = "#ff9b7a";
   return `<defs><clipPath id="c"><circle cx="64" cy="64" r="62"/></clipPath></defs>` + [
     svg(gen.circle(64, 64, 124, solid(C.cream, { strokeWidth: 0 }))),
-    `<g clip-path="url(#c)">` + svg(gen.path("M16 134 C16 104 37 80 64 80 C91 80 112 104 112 134 Z", solid(C.brand))) + `</g>`,
-    svg(gen.circle(64, 52, 44, solid(C.brand, { seed: 12 }))),
-    svg(gen.arc(64, 56, 54, 54, Math.PI, 2 * Math.PI, false, { ...o, seed: 13, stroke: C.ink, strokeWidth: 4.5 })),
-    svg(gen.rectangle(34, 50, 9, 15, solid(C.ink, { seed: 14, roughness: 0.25 }))),
-    svg(gen.rectangle(85, 50, 9, 15, solid(C.ink, { seed: 15, roughness: 0.25 }))),
-    svg(gen.rectangle(95, 22, 6, 6, solid(C.mint, { seed: 16, roughness: 0.4, strokeWidth: 1.2 }))),
-    svg(gen.rectangle(104, 31, 4, 4, solid(C.brand, { seed: 17, roughness: 0.4, strokeWidth: 1 }))),
-    svg(gen.rectangle(23, 28, 4, 4, solid(C.mint, { seed: 18, roughness: 0.4, strokeWidth: 1 }))),
+    `<g clip-path="url(#c)">`,
+    // áo + cổ
+    svg(gen.path("M12 134 C12 108 34 94 64 94 C94 94 116 108 116 134 Z", solid(C.brand, { seed: 21 }))),
+    svg(gen.path("M55 80 H73 V96 Q64 102 55 96 Z", solid(skin, { seed: 22 }))),
+    // tai nghe đeo cổ
+    svg(gen.path("M38 98 Q64 116 90 98", line(5, { seed: 23 }))),
+    svg(gen.ellipse(37, 98, 12, 16, solid(C.ink, { seed: 24, roughness: 0.2 }))),
+    svg(gen.ellipse(91, 98, 12, 16, solid(C.ink, { seed: 25, roughness: 0.2 }))),
+    `</g>`,
+    // tai + mặt
+    svg(gen.ellipse(36, 60, 12, 16, solid(skin, { seed: 26 }))),
+    svg(gen.ellipse(92, 60, 12, 16, solid(skin, { seed: 27 }))),
+    svg(gen.ellipse(64, 58, 56, 62, solid(skin, { seed: 28 }))),
+    // tóc vểnh + lọn tóc dựng
+    svg(gen.path("M36 52 C33 31 47 22 64 22 C82 22 95 31 92 52 C88 40 82 34 76 37 C72 29 63 29 59 34 C51 29 40 31 36 52 Z", solid(C.ink, { seed: 29 }))),
+    svg(gen.path("M63 24 C60 14 67 9 73 13", line(3, { seed: 30 }))),
+    svg(gen.path("M69 23 C70 16 76 15 79 18", line(2.5, { seed: 31 }))),
+    // mày: trái nhướn, phải hạ
+    svg(gen.path("M45 47.5 Q50.5 41.5 57 45", line(3, { seed: 32 }))),
+    svg(gen.path("M71 48 L84 45", line(3, { seed: 33 }))),
+    // mắt trái mở (có đốm sáng), mắt phải nháy
+    svg(gen.circle(51, 53, 7.5, solid(C.ink, { seed: 34, roughness: 0.1 }))),
+    svg(gen.circle(52.6, 51.6, 2.2, solid(C.paper, { seed: 35, roughness: 0, strokeWidth: 0 }))),
+    svg(gen.path("M72 54 Q77.5 49 83 54", line(3, { seed: 36 }))),
+    // má hồng, mũi, cười nhếch + lúm
+    svg(gen.circle(45, 66, 8, solid(blush, { seed: 37, strokeWidth: 0 }))),
+    svg(gen.circle(84, 65, 8, solid(blush, { seed: 38, strokeWidth: 0 }))),
+    svg(gen.path("M64 57 Q60 64 66 65", line(2, { seed: 39 }))),
+    svg(gen.path("M53 71 Q66 80 79 67", line(3, { seed: 40 }))),
+    svg(gen.path("M79 67 L82 65", line(2.5, { seed: 41 }))),
+    // điểm ảnh lấp lánh
+    svg(gen.rectangle(101, 22, 6, 6, solid(C.mint, { seed: 16, roughness: 0.2, strokeWidth: 1.2 }))),
+    svg(gen.rectangle(109, 32, 4, 4, solid(C.brand, { seed: 17, roughness: 0.2, strokeWidth: 1 }))),
+    svg(gen.rectangle(18, 30, 4, 4, solid(C.mint, { seed: 18, roughness: 0.2, strokeWidth: 1 }))),
     svg(gen.circle(64, 64, 124, { ...o, seed: 23, roughness: 0.15, stroke: C.ink, strokeWidth: 2 })),
   ].join("");
 }
