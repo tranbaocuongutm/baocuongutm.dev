@@ -32,10 +32,9 @@ const l10nStr = (d: unknown) => (d && typeof d === "object" ? String((d as Recor
 /** Thiết lập chung cho mọi khối */
 export const COMMON_FIELDS: Field[] = [
   { key: "_width", label: "Độ rộng", type: "select", default: "normal", options: [{ value: "narrow", label: "Hẹp (720px)" }, { value: "normal", label: "Vừa (1100px)" }, { value: "full", label: "Tràn màn hình" }] },
-  { key: "_bg", label: "Nền", type: "select", default: "none", options: [{ value: "none", label: "Không" }, { value: "paper", label: "Giấy" }, { value: "accent", label: "Màu nhấn" }, { value: "ink", label: "Mực (tối)" }] },
+  { key: "_bg", label: "Nền", type: "select", default: "none", options: [{ value: "none", label: "Không" }, { value: "paper", label: "Thẻ" }, { value: "subtle", label: "Nhạt" }, { value: "accent", label: "Màu nhấn" }, { value: "ink", label: "Tối" }] },
   { key: "_space", label: "Khoảng cách trên", type: "select", default: "md", options: [{ value: "none", label: "Không" }, { value: "sm", label: "Nhỏ" }, { value: "md", label: "Vừa" }, { value: "lg", label: "Lớn" }] },
   { key: "_anchor", label: "Neo (#id)", type: "text", help: "Để liên kết tới khối, ví dụ #lien-he" },
-  { key: "_sketch", label: "Khung vẽ tay (rough.js)", type: "toggle", default: false },
 ];
 
 export const BLOCKS: BlockDef[] = [
@@ -49,13 +48,13 @@ export const BLOCKS: BlockDef[] = [
     ],
   },
   {
-    type: "heading", name: "Tiêu đề", icon: "heading", extension: "core", description: "Tiêu đề lớn, có thể gạch chân vẽ tay.",
+    type: "heading", name: "Tiêu đề", icon: "heading", extension: "core", description: "Tiêu đề lớn kèm dòng phụ.",
     fields: [
       { key: "text", label: "Chữ", type: "l10n", required: true },
       { key: "sub", label: "Dòng phụ", type: "l10n" },
       { key: "level", label: "Cỡ", type: "select", default: "2", options: [{ value: "1", label: "H1 — rất lớn" }, { value: "2", label: "H2 — lớn" }, { value: "3", label: "H3 — vừa" }, { value: "eyebrow", label: "Nhãn nhỏ in hoa" }] },
       { key: "align", label: "Căn", type: "select", default: "left", options: [{ value: "left", label: "Trái" }, { value: "center", label: "Giữa" }] },
-      { key: "mark", label: "Nét vẽ tay", type: "select", default: "none", options: [{ value: "none", label: "Không" }, { value: "underline", label: "Gạch chân" }, { value: "highlight", label: "Tô dạ quang" }, { value: "circle", label: "Khoanh tròn" }] },
+      { key: "style", label: "Kiểu chữ", type: "select", default: "plain", options: [{ value: "plain", label: "Thường" }, { value: "gradient", label: "Chuyển màu" }] },
     ],
     summary: (d) => l10nStr(d.text),
   },
@@ -109,11 +108,25 @@ export const BLOCKS: BlockDef[] = [
     fields: [{ key: "style", label: "Kiểu", type: "select", default: "cards", options: [{ value: "cards", label: "Thẻ" }, { value: "list", label: "Danh sách" }] }],
   },
   {
-    type: "spacer", name: "Khoảng trống / kẻ ngang", icon: "spacer", extension: "core", description: "Tạo khoảng trống hoặc đường kẻ vẽ tay.",
+    type: "spacer", name: "Khoảng trống / kẻ ngang", icon: "spacer", extension: "core", description: "Tạo khoảng trống hoặc đường kẻ.",
     fields: [
       { key: "size", label: "Cao (px)", type: "number", default: 40, min: 0, max: 400 },
-      { key: "line", label: "Kẻ ngang vẽ tay", type: "toggle", default: false },
+      { key: "line", label: "Kẻ ngang", type: "toggle", default: false },
     ],
+  },
+  {
+    type: "illustration", name: "Minh hoạ vẽ tay", icon: "sparkle", extension: "core", description: "Hình minh hoạ phác thảo bằng rough.js, có thể kèm chữ.",
+    fields: [
+      { key: "preset", label: "Hình", type: "select", default: "workspace", options: [
+        { value: "workspace", label: "Bàn làm việc" }, { value: "growth", label: "Tăng trưởng" }, { value: "chat", label: "Trò chuyện" },
+        { value: "rocket", label: "Tên lửa" }, { value: "arrow", label: "Mũi tên" }, { value: "divider", label: "Đường lượn" },
+      ] },
+      { key: "size", label: "Cỡ", type: "select", default: "md", options: [{ value: "sm", label: "Nhỏ" }, { value: "md", label: "Vừa" }, { value: "lg", label: "Lớn" }] },
+      { key: "side", label: "Vị trí chữ", type: "select", default: "none", options: [{ value: "none", label: "Chỉ hình" }, { value: "right", label: "Chữ bên phải" }, { value: "left", label: "Chữ bên trái" }] },
+      { key: "title", label: "Tiêu đề", type: "l10n" },
+      { key: "body", label: "Nội dung (Markdown)", type: "markdown" },
+    ],
+    summary: (d) => l10nStr(d.title) || String(d.preset ?? ""),
   },
   // ── Khối do extension cung cấp ──
   {

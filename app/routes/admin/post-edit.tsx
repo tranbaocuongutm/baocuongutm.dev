@@ -160,7 +160,7 @@ export default function PostEdit() {
           </div>
           {LANGS.map((l) => (
             <div key={l} className={l === activeLang ? "grid gap-4" : "hidden"}>
-              <input className="input !text-2xl !font-extrabold" name={`${l}.title`} placeholder="Tiêu đề" value={trs[l].title} onChange={(e) => set(l, { title: e.target.value })} />
+              <input className="input !text-2xl !font-semibold" name={`${l}.title`} placeholder="Tiêu đề" value={trs[l].title} onChange={(e) => set(l, { title: e.target.value })} />
               <label className="field">Slug (đường dẫn)
                 <input className="input font-mono text-sm" name={`${l}.slug`} placeholder={trs[l].title ? `tự tạo: ${trs[l].title.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/đ/g, "d").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")}` : "tự tạo từ tiêu đề"} value={trs[l].slug ?? ""} onChange={(e) => set(l, { slug: e.target.value })} />
               </label>
@@ -232,7 +232,7 @@ export default function PostEdit() {
           {post && (
             <button className="btn btn-sm btn-danger justify-self-start" name="intent" value="delete" onClick={(e) => { if (!confirm("Xoá vĩnh viễn bài này?")) e.preventDefault(); }}>Xoá bài</button>
           )}
-          <Link to="/admin/posts" className="text-sm font-bold text-muted">← Danh sách</Link>
+          <Link to="/admin/posts" className="text-sm font-medium text-muted">← Danh sách</Link>
         </aside>
       </div>
       {picking && <MediaPicker onClose={() => setPicking(false)} onPick={(m) => { setCover({ id: m.id, url: m.url }); setPicking(false); dispatch(actions.setDirty(true)); }} />}

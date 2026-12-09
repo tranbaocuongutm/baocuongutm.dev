@@ -57,6 +57,20 @@ export const EXTENSIONS: ExtensionManifest[] = [
     description: "REST /api/v1 với Bearer token theo phạm vi; llms.txt cho mô hình AI.",
   },
   {
+    key: "email", name: "Email Worker", version: "1.0.0", author: "baocuongutm", requires: ["crm"], adminNav: "/admin/inbox",
+    description: "Cloudflare Email Service: nhận thư vào CRM (Email Routing), báo lead mới, trả lời khách ngay trong CMS (Email Sending).",
+    settings: [
+      { key: "fromAddress", label: "Địa chỉ gửi", type: "text", default: "hello@baocuongutm.dev", help: "Thuộc tên miền đã bật Email Sending (wrangler email sending enable)" },
+      { key: "fromName", label: "Tên người gửi", type: "text", default: "Trần Bảo Cường" },
+      { key: "notifyTo", label: "Email nhận thông báo", type: "text", help: "Báo khi có lead/thư mới. Để trống = không báo" },
+      { key: "forwardTo", label: "Chuyển tiếp thư đến", type: "text", help: "Phải là địa chỉ đã xác minh trong Email Routing" },
+      { key: "inboundToCrm", label: "Thư đến tự tạo/ghép khách CRM", type: "toggle", default: true },
+      { key: "notifyOnContact", label: "Báo khi có người gửi form liên hệ", type: "toggle", default: true },
+      { key: "confirmToVisitor", label: "Gửi thư xác nhận cho người điền form", type: "toggle", default: false },
+      { key: "autoReply", label: "Tự trả lời thư đến (1 lần/ngày/người)", type: "toggle", default: false },
+    ],
+  },
+  {
     key: "embed", name: "Nhúng nội dung", version: "1.0.0", author: "baocuongutm", blocks: ["embed"],
     description: "Nhúng YouTube, Google Maps, TikTok vào trang (chỉ nguồn được phép).",
   },

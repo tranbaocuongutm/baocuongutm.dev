@@ -7,7 +7,8 @@ Trang cá nhân + CMS của Trần Bảo Cường, chạy toàn bộ trên Cloud
 | Router & SSR | React Router 8 (framework mode, middleware), chạy trong Worker |
 | Dữ liệu | D1 `baocuongutm_cms` (SQL, `migrations/`), R2 `baocuongutm-media` (ảnh/tệp, phục vụ tại `/media/*`) |
 | State | Redux Toolkit (UI, trình soạn, toast) · TanStack Query (dữ liệu tương tác ở admin) |
-| Giao diện | Tailwind 4 + theme lưu trong D1 (CSS vars chèn từ server) · rough.js cho nét vẽ tay |
+| Giao diện | Tailwind 4 (token màu theo theme lưu trong D1, chèn từ server) · rough.js **chỉ** cho khối minh hoạ vẽ tay |
+| Email | Cloudflare Email Service: Email Routing → `email()` handler (thư đến vào CRM) · `send_email` binding (báo lead, trả lời khách) |
 | AI | Workers AI (`AI` binding): viết nháp, dịch, SEO, tóm tắt/soạn tin CRM · API token + `llms.txt` cho AI agent |
 
 ## Tính năng
@@ -16,6 +17,9 @@ Trang cá nhân + CMS của Trần Bảo Cường, chạy toàn bộ trên Cloud
 - **Quản trị `/admin`** (bảo vệ bằng middleware phía server): bài viết đa ngôn ngữ (nháp → duyệt → hẹn giờ → đăng, lịch sử sửa, tag, chuyên mục, ảnh bìa), poster (soạn lớp JSON có xem trước), thư viện media R2 (kéo thả), CRM (danh bạ, pipeline kéo thả, hoạt động/nhắc việc, deal, AI tóm tắt), theme, bật/tắt module, người dùng & vai trò, cài đặt hồ sơ, API token, nhật ký.
 - **Bảo mật**: mật khẩu PBKDF2-SHA256 100k vòng, phiên lưu băm trong D1 (cookie HttpOnly/SameSite), khoá sau 8 lần sai/15 phút, chặn CSRF theo Origin, phân quyền 6 vai trò (`app/lib/perms.ts`), audit log, header bảo mật, `noindex` cho admin/API.
 - **API `/api/v1`** cho AI agent/tích hợp: đọc bài công khai không cần khoá; ghi bằng `Authorization: Bearer bc_…` theo phạm vi (`content:*`, `crm:*`, `media:write`, `ai:use`). Mô tả: `GET /api/v1`.
+
+- **Trang dựng bằng khối**: trang chủ + trang con lồng nhau, chọn trang chủ, phiên bản xuất bản/khôi phục, thư viện khối dùng chung, extension có phiên bản.
+- **Email Worker** (`/admin/inbox`): thư gửi tới tên miền vào Hộp thư + tự tạo/ghép khách CRM, chống trùng, lọc thư tự động/rác, chuyển tiếp, tự trả lời; báo lead mới; trả lời khách từ Hộp thư hoặc trang khách CRM (giữ luồng `In-Reply-To`).
 
 ## Chạy ở máy
 
@@ -39,5 +43,17 @@ npm run deploy
 ```
 
 Sau đó: `npm run setup` một lần để bật hook — mỗi `git push` lên `main` sẽ áp migration D1 rồi build + deploy. Bỏ qua: `SKIP_DEPLOY=1 git push`.
+
+### Bật Email Worker
+
+```bash
+npx wrangler email sending enable baocuongutm.dev     # cho phép gửi từ @baocuongutm.dev (thêm bản ghi DNS SPF/DKIM)
+npx wrangler email routing enable baocuongutm.dev     # nhận thư
+# Dashboard → Email Routing → Routing rules: hello@baocuongutm.dev → Send to Worker "baocuongutm"
+# (tuỳ chọn) xác minh địa chỉ chuyển tiếp: npx wrangler email routing addresses create ban@gmail.com
+```
+
+Rồi vào `/admin/extensions` → **Email Worker** → bật và điền địa chỉ gửi, email nhận thông báo.
+Thử nhận thư ở máy: `curl -X POST 'http://localhost:5173/cdn-cgi/handler/email?from=a@example.com&to=hello@baocuongutm.dev' --data-binary @thu.eml`.
 
 Trang tĩnh cũ được giữ ở `legacy-assets/` để tham khảo.

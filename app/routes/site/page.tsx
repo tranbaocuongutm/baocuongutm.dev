@@ -16,8 +16,8 @@ export const meta: Route.MetaFunction = ({ loaderData: d }) => d ? seo({ title: 
 export default function Page() {
   const d = useLoaderData<typeof loader>();
   return (
-    <article className="mx-auto max-w-[720px] px-5 py-10">
-      <h1 className="text-4xl font-extrabold mb-6">{d.title}</h1>
+    <article className="mx-auto max-w-[720px] px-5 py-14 sm:py-20">
+      <h1 className="mb-8 text-4xl font-semibold tracking-tight sm:text-5xl">{d.title}</h1>
       <div className="prose-cms" dangerouslySetInnerHTML={{ __html: d.html }} />
     </article>
   );

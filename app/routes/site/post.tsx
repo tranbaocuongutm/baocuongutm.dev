@@ -6,7 +6,6 @@ import { requireModule } from "~/lib/site.server";
 import { renderMarkdown, readingMinutes } from "~/lib/markdown";
 import { mediaUrl } from "~/lib/media.server";
 import { json } from "~/lib/db.server";
-import { RoughMark } from "~/components/rough/rough";
 import { seo } from "~/lib/seo";
 
 export async function loader({ params, context }: Route.LoaderArgs) {
@@ -35,22 +34,23 @@ export const meta: Route.MetaFunction = ({ loaderData: d }) => {
 export default function Post() {
   const { lang, post, alternates, tags } = useLoaderData<typeof loader>();
   const other = (Object.keys(alternates) as Lang[]).find((l) => l !== lang);
-  const fmt = new Intl.DateTimeFormat(lang === "vi" ? "vi-VN" : "en-US", { dateStyle: "long" });
+  const fmt = new Intl.DateTimeFormat(lang === "vi" ? "vi-VN" : "en-US", { dateStyle: "long", timeZone: "Asia/Ho_Chi_Minh" });
   return (
-    <article className="mx-auto max-w-[720px] px-5 py-10">
-      <Link to={localePath(lang, "/blog")} className="font-bold text-muted">{t(lang, "blog.back")}</Link>
-      <header className="mt-6 mb-8">
-        <div className="text-sm font-bold text-muted">
-          {fmt.format(post.published_at * 1000)} · {post.minutes} {t(lang, "blog.minutes")}{post.category && <> · {post.category}</>}
+    <article className="mx-auto max-w-[720px] px-5 py-14 sm:py-20">
+      <Link to={localePath(lang, "/blog")} className="text-sm font-medium text-muted hover:text-ink">{t(lang, "blog.back")}</Link>
+      <header className="mt-8 mb-10">
+        <div className="flex flex-wrap items-center gap-2 text-sm text-muted">
+          <time>{fmt.format(post.published_at * 1000)}</time><span>·</span><span>{post.minutes} {t(lang, "blog.minutes")}</span>
+          {post.category && <span className="badge">{post.category}</span>}
         </div>
-        <h1 className="text-4xl sm:text-5xl font-extrabold leading-[1.1] mt-2"><RoughMark kind="underline" seed={post.slug}>{post.title}</RoughMark></h1>
-        {post.excerpt && <p className="text-xl text-muted font-semibold mt-4">{post.excerpt}</p>}
-        {other && <Link to={alternates[other]!} hrefLang={other} className="inline-block mt-3 font-bold underline">{t(lang, "blog.otherLang")}</Link>}
+        <h1 className="mt-3 text-4xl font-semibold leading-[1.1] tracking-tight text-balance sm:text-5xl">{post.title}</h1>
+        {post.excerpt && <p className="mt-5 text-xl text-muted text-pretty">{post.excerpt}</p>}
+        {other && <Link to={alternates[other]!} hrefLang={other} className="mt-4 inline-block text-sm font-medium text-accent hover:underline">{t(lang, "blog.otherLang")}</Link>}
       </header>
-      {post.cover && <img src={post.cover} alt="" className="w-full rounded-[var(--radius)] border-2 border-ink mb-8" />}
+      {post.cover && <img src={post.cover} alt="" className="mb-12 w-full rounded-3xl border border-line" />}
       <div className="prose-cms" dangerouslySetInnerHTML={{ __html: post.html }} />
       {tags.length > 0 && (
-        <div className="flex flex-wrap gap-2 mt-10">{tags.map((g) => <span key={g.slug} className="badge text-muted">#{g.name}</span>)}</div>
+        <div className="mt-12 flex flex-wrap gap-2 border-t border-line pt-6">{tags.map((g) => <span key={g.slug} className="badge">#{g.name}</span>)}</div>
       )}
     </article>
   );

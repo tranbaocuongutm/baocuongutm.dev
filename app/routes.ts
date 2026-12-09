@@ -37,6 +37,7 @@ export default [
     route("library", "routes/admin/library.tsx"),
     route("library/:id", "routes/admin/library-edit.tsx"),
     route("extensions", "routes/admin/extensions.tsx"),
+    route("inbox", "routes/admin/inbox.tsx"),
     route("modules", "routes/admin/modules-redirect.ts"),
     route("users", "routes/admin/users.tsx"),
     route("settings", "routes/admin/settings.tsx"),

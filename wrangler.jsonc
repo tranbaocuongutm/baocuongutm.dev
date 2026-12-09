@@ -16,6 +16,8 @@
   ],
   "r2_buckets": [{ "binding": "MEDIA", "bucket_name": "baocuongutm-media" }],
   "ai": { "binding": "AI" },
+  // Email Service: gửi thư (Email Sending). Nhận thư: Email Routing → handler email() trong workers/app.ts
+  "send_email": [{ "name": "EMAIL" }],
   "vars": {
     "SITE_URL": "https://baocuongutm.dev",
     "DEFAULT_LANG": "vi"

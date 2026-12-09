@@ -29,5 +29,5 @@ export default function Home() {
   const d = useLoaderData<typeof loader>();
   useRouteLoaderData<typeof rootLoader>("root");
   if (!d.isHome) return <PageView />;
-  return <div className="pt-6"><PageBlocks blocks={d.blocks} lang={d.lang} /></div>;
+  return <div className="pt-6 sm:pt-10"><PageBlocks blocks={d.blocks} lang={d.lang} /></div>;
 }

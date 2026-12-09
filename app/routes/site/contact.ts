@@ -3,6 +3,8 @@ import { data } from "react-router";
 import type { Route } from "./+types/contact";
 import { db, now, one, run, uid } from "~/lib/db.server";
 import { requireModule, moduleSettings } from "~/lib/site.server";
+import { emailSettings, isEmail, sendMail } from "~/lib/email.server";
+import { cfContext } from "~/lib/context";
 
 export async function loader() { throw new Response(null, { status: 302, headers: { Location: "/#contact" } }); }
 
@@ -34,5 +36,20 @@ export async function action({ request, context }: Route.ActionArgs) {
   }
   await run(d, "INSERT INTO crm_activities (id, contact_id, kind, content) VALUES (?,?, 'form', ?)", uid("ac_"), contactId,
     `[${String(f.get("lang") ?? "vi")}] ${message}`);
+
+  // Email Worker: báo chủ site + (tuỳ chọn) xác nhận cho khách — chạy nền, không làm chậm form
+  const { env, ctx } = context.get(cfContext);
+  ctx.waitUntil((async () => {
+    const s = await emailSettings(env);
+    if (!s) return;
+    const vi = String(f.get("lang") ?? "vi") === "vi";
+    if (s.notifyOnContact && isEmail(s.notifyTo))
+      await sendMail(env, s, { to: s.notifyTo, subject: `[Lead mới] ${name}`, replyTo: email || undefined, contactId,
+        text: `${name}${email ? ` <${email}>` : ""}${phone ? ` · ${phone}` : ""}\n\n${message}\n\nMở trong CRM: ${env.SITE_URL}/admin/crm/${contactId}` });
+    if (s.confirmToVisitor && email)
+      await sendMail(env, s, { to: email, contactId, subject: vi ? "Mình đã nhận được lời nhắn của bạn" : "I got your message",
+        text: vi ? `Chào ${name},\n\nCảm ơn bạn đã liên hệ. Mình sẽ trả lời sớm nhất có thể.\n\nLời nhắn của bạn:\n${message}\n\n${s.fromName}`
+          : `Hi ${name},\n\nThanks for reaching out — I'll reply as soon as I can.\n\nYour message:\n${message}\n\n${s.fromName}` });
+  })());
   return { ok: true };
 }

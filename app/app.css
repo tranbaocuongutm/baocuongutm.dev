@@ -1,6 +1,9 @@
 @import "tailwindcss";
 
-/* Màu lấy từ theme đang bật (CSS vars do server chèn) */
+/*
+  Hệ thiết kế: Tailwind CSS 4 + token màu theo theme (server chèn CSS vars, không nháy màu).
+  Mọi giao diện dùng tiện ích Tailwind; rough.js CHỈ dùng cho khối minh hoạ vẽ tay.
+*/
 @theme inline {
   --color-bg: var(--bg);
   --color-ink: var(--ink);
@@ -8,74 +11,126 @@
   --color-paper: var(--paper);
   --color-accent: var(--accent);
   --color-accent2: var(--accent2);
-  --font-sans: var(--font), "Baloo 2", system-ui, sans-serif;
+  --color-line: var(--line);
+  --color-fill: var(--fill);
+  --color-danger: var(--danger);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --font-sans: var(--font), "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, monospace;
   --radius-theme: var(--radius);
 }
 
 @layer base {
-  html { scroll-behavior: smooth; }
-  body {
-    font-family: var(--font), "Baloo 2", system-ui, sans-serif;
-    background: var(--bg); color: var(--ink);
-    min-height: 100dvh; -webkit-font-smoothing: antialiased; line-height: 1.5;
+  :root {
+    --line: color-mix(in srgb, var(--ink) 10%, transparent);
+    --fill: color-mix(in srgb, var(--ink) 6%, transparent);
+    --danger: #e5484d; --success: #30a46c; --warning: #f5a524;
   }
-  :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
+  html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+  body {
+    @apply bg-bg text-ink font-sans antialiased min-h-dvh;
+    font-feature-settings: "cv11", "ss01";
+    line-height: 1.55;
+  }
+  :focus-visible { @apply outline-2 outline-offset-2 outline-accent rounded-md; }
+  ::selection { background: color-mix(in srgb, var(--accent) 25%, transparent); }
+  html, * { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--ink) 22%, transparent) transparent; }
 }
 
-/* Thanh cuộn mỏng, tự ẩn */
-html, * { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--ink) 25%, transparent) transparent; }
-::-webkit-scrollbar { width: 6px; height: 6px; }
-::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--ink) 25%, transparent); border-radius: 99px; }
-
-/* ───────── Nút & ô nhập dùng chung ───────── */
+/* Thành phần dùng chung — viết bằng @apply để giữ một nguồn sự thật */
 @layer components {
   .btn {
-    display: inline-flex; align-items: center; justify-content: center; gap: .4rem;
-    font-weight: 700; padding: .45rem 1rem .35rem; border-radius: 999px; border: 2px solid var(--ink);
-    background: var(--paper); color: var(--ink); box-shadow: 3px 3px 0 var(--ink); transition: transform .12s, box-shadow .12s;
-    cursor: pointer; white-space: nowrap;
+    @apply inline-flex h-10 items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-4 text-sm font-medium
+      bg-fill text-ink transition-colors duration-150 select-none cursor-pointer
+      hover:bg-ink/10 active:scale-[.98] disabled:pointer-events-none disabled:opacity-40;
   }
-  .btn:hover { transform: translate(-1px, -1px); box-shadow: 4px 4px 0 var(--ink); }
-  .btn:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--ink); }
-  .btn:disabled { opacity: .5; cursor: not-allowed; transform: none; }
-  .btn-primary { background: var(--accent); color: #fff; }
-  .btn-sm { padding: .2rem .7rem .1rem; font-size: .85rem; box-shadow: 2px 2px 0 var(--ink); }
-  .btn-danger { background: #dc2626; color: #fff; }
-  .btn-ghost { box-shadow: none; border-color: transparent; background: transparent; }
-  .btn-ghost:hover { box-shadow: none; background: color-mix(in srgb, var(--ink) 8%, transparent); }
+  .btn-primary { @apply bg-accent text-white shadow-sm shadow-accent/20 hover:bg-accent/90; }
+  .btn-dark { @apply bg-ink text-bg hover:bg-ink/85; }
+  .btn-outline { @apply bg-transparent ring-1 ring-inset ring-line hover:bg-fill; }
+  .btn-plain { @apply bg-transparent text-accent hover:bg-fill; }
+  .btn-ghost { @apply bg-transparent hover:bg-fill; }
+  .btn-danger { @apply bg-transparent text-danger hover:bg-danger/10; }
+  .btn-sm { @apply h-8 px-3 text-[13px]; }
+  .btn-lg { @apply h-12 px-6 text-base; }
+  .icon-btn {
+    @apply inline-grid size-8 place-items-center rounded-lg text-muted transition-colors
+      hover:bg-fill hover:text-ink disabled:pointer-events-none disabled:opacity-30;
+  }
 
-  .field { display: grid; gap: .3rem; font-weight: 700; font-size: .9rem; }
+  .field { @apply grid gap-1.5 text-[13px] font-semibold; }
   .input {
-    width: 100%; font: inherit; font-weight: 500; padding: .5rem .75rem; border-radius: 12px;
-    border: 2px solid color-mix(in srgb, var(--ink) 35%, transparent); background: var(--paper); color: var(--ink);
+    @apply w-full rounded-xl border border-line bg-paper px-3 py-2 text-[15px] font-normal text-ink
+      placeholder:text-muted/70 transition-[border-color,box-shadow]
+      focus:border-accent focus:outline-none focus:ring-4 focus:ring-accent/15;
   }
-  .input:focus { border-color: var(--ink); outline: none; }
-  textarea.input { min-height: 6rem; line-height: 1.55; }
-  .card { background: var(--paper); border-radius: var(--radius); border: 2px solid var(--ink); }
-  .badge {
-    display: inline-block; font-size: .72rem; font-weight: 800; letter-spacing: .04em; text-transform: uppercase;
-    padding: .1rem .55rem 0; border-radius: 999px; border: 1.5px solid currentColor;
-  }
-  .table { width: 100%; border-collapse: collapse; }
-  .table th { text-align: left; font-size: .75rem; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); padding: .5rem .75rem; }
-  .table td { padding: .6rem .75rem; border-top: 1px dashed color-mix(in srgb, var(--ink) 25%, transparent); vertical-align: top; }
+  textarea.input { @apply min-h-24 resize-y leading-relaxed; }
+  select.input { @apply pr-8; }
+  .lang-tag { @apply min-w-6 rounded-md bg-fill px-1.5 py-0.5 text-center text-[10px] font-bold uppercase tracking-wider text-muted; }
+
+  .card { @apply rounded-2xl border border-line bg-paper shadow-[0_1px_2px_rgb(0_0_0/0.04)]; }
+  .card-hover { @apply transition duration-200 hover:-translate-y-0.5 hover:shadow-lg hover:shadow-ink/5; }
+  .badge { @apply inline-flex items-center gap-1 rounded-md bg-fill px-2 py-0.5 text-[11px] font-semibold text-ink/80; }
+  .eyebrow { @apply text-xs font-semibold uppercase tracking-[.14em] text-muted; }
+
+  .table { @apply w-full border-collapse text-sm; }
+  .table th { @apply px-4 py-2.5 text-left text-xs font-semibold text-muted; }
+  .table td { @apply border-t border-line px-4 py-3 align-top; }
+  .table tbody tr { @apply transition-colors hover:bg-fill/50; }
+
+  .switch { @apply relative h-[26px] w-11 shrink-0 rounded-full bg-ink/15 transition-colors; }
+  .switch > span { @apply absolute top-0.5 left-0.5 size-[22px] rounded-full bg-white shadow transition-transform; }
+  .switch.on { @apply bg-success; }
+  .switch.on > span { @apply translate-x-[18px]; }
+  .seg { @apply inline-flex flex-wrap gap-0.5 rounded-[10px] bg-fill p-0.5; }
+  .seg > button { @apply rounded-lg px-3 py-1 text-[13px] font-medium text-ink/80 transition; }
+  .seg > button.on { @apply bg-paper text-ink shadow-sm; }
+
+  .glass { @apply bg-paper/75 backdrop-blur-xl backdrop-saturate-150; }
+  .nav-list a { @apply flex items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-sm font-medium text-ink/85 transition-colors hover:bg-fill; }
+  .nav-list a.active { @apply bg-accent text-white hover:bg-accent; }
+  .nav-list .sec { @apply px-2.5 pt-4 pb-1 text-[11px] font-semibold uppercase tracking-wider text-muted; }
 }
 
-/* ───────── Nội dung bài viết (Markdown) ───────── */
-.prose-cms { font-size: 1.1rem; line-height: 1.75; font-weight: 500; }
-.prose-cms > * + * { margin-top: 1em; }
-.prose-cms h2 { font-size: 1.6rem; font-weight: 800; line-height: 1.2; margin-top: 1.6em; }
-.prose-cms h3 { font-size: 1.25rem; font-weight: 800; margin-top: 1.3em; }
-.prose-cms a { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
-.prose-cms ul { list-style: disc; padding-left: 1.4em; }
-.prose-cms ol { list-style: decimal; padding-left: 1.4em; }
-.prose-cms blockquote { border-left: 4px solid var(--accent); padding-left: 1em; color: var(--muted); font-style: italic; }
-.prose-cms code { font-family: ui-monospace, Menlo, monospace; font-size: .88em; background: color-mix(in srgb, var(--ink) 8%, transparent); padding: .1em .35em; border-radius: 6px; }
-.prose-cms pre { background: #1e1a16; color: #f4ead7; padding: 1em; border-radius: 14px; overflow-x: auto; }
-.prose-cms pre code { background: none; padding: 0; }
-.prose-cms img { border-radius: var(--radius); border: 2px solid var(--ink); }
-.prose-cms table { border-collapse: collapse; width: 100%; }
-.prose-cms th, .prose-cms td { border: 1px solid color-mix(in srgb, var(--ink) 30%, transparent); padding: .4em .6em; }
+/* Nội dung Markdown */
+@layer components {
+  .prose-cms { @apply text-[17px] leading-[1.75] text-ink/90; }
+  .prose-cms > * + * { @apply mt-5; }
+  .prose-cms h2 { @apply mt-12 text-2xl font-semibold tracking-tight text-ink; }
+  .prose-cms h3 { @apply mt-8 text-xl font-semibold tracking-tight text-ink; }
+  .prose-cms a { @apply font-medium text-accent underline decoration-accent/30 underline-offset-4 hover:decoration-accent; }
+  .prose-cms strong { @apply font-semibold text-ink; }
+  .prose-cms ul { @apply list-disc pl-6 marker:text-muted; }
+  .prose-cms ol { @apply list-decimal pl-6 marker:text-muted; }
+  .prose-cms li + li { @apply mt-1.5; }
+  .prose-cms blockquote { @apply border-l-2 border-accent pl-5 text-muted italic; }
+  .prose-cms code { @apply rounded-md bg-fill px-1.5 py-0.5 font-mono text-[.88em]; }
+  .prose-cms pre { @apply overflow-x-auto rounded-2xl bg-zinc-950 p-5 text-sm text-zinc-100; }
+  .prose-cms pre code { @apply bg-transparent p-0; }
+  .prose-cms img { @apply rounded-2xl border border-line; }
+  .prose-cms hr { @apply border-line; }
+  .prose-cms table { @apply w-full border-collapse text-sm; }
+  .prose-cms th, .prose-cms td { @apply border border-line px-3 py-2; }
+}
+
+/* Quản trị: bảng màu trung tính cố định, không phụ thuộc theme của site */
+.admin {
+  --bg: #f5f5f7; --paper: #ffffff; --ink: #1d1d1f; --muted: #6e6e73; --accent: #0071e3; --accent2: #30a46c;
+  --line: rgb(0 0 0 / .08); --fill: rgb(118 118 128 / .12); --radius: 14px; --font: "Inter";
+  font-size: 15px; letter-spacing: -.006em;
+}
+:root[data-mode=dark] .admin {
+  --bg: #000; --paper: #1c1c1e; --ink: #f5f5f7; --muted: #98989d; --accent: #0a84ff; --line: rgb(255 255 255 / .1); --fill: rgb(118 118 128 / .24);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-mode=light]) .admin {
+    --bg: #000; --paper: #1c1c1e; --ink: #f5f5f7; --muted: #98989d; --accent: #0a84ff; --line: rgb(255 255 255 / .1); --fill: rgb(118 118 128 / .24);
+  }
+}
+
+/* Hiệu ứng xuất hiện nhẹ khi cuộn */
+@keyframes rise { from { opacity: 0; transform: translateY(12px); } }
+@utility animate-rise { animation: rise .6s cubic-bezier(.2,.7,.2,1) both; }
 
 /* ───────── Poster (bảng truyện tranh) — chuyển từ trang cũ ───────── */
 .rail {
@@ -91,7 +146,7 @@ html, * { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--ink) 
   scroll-snap-align: center; position: relative; overflow: hidden; border-radius: 22px;
   background: #ddd center/cover no-repeat; container-type: inline-size;
   box-shadow: 0 2px 0 rgba(0,0,0,.06), 0 18px 40px -18px rgba(60,40,20,.45);
-  color: #2b2118; text-decoration: none; display: block;
+  color: #2b2118; text-decoration: none; display: block; font-family: "Baloo 2", var(--font), sans-serif;
 }
 .poster.mini { --h: 300px; }
 .poster .b {
@@ -138,81 +193,3 @@ html, * { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--ink) 
 a.poster:hover .cta { transform: translateX(-50%) translateY(-.6cqw); }
 
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; scroll-behavior: auto !important; } }
-
-/* ═════════ Quản trị — phong cách Apple: gọn, sáng, ưu tiên nhập liệu ═════════ */
-.admin {
-  --a-bg: #f5f5f7; --a-card: #ffffff; --a-text: #1d1d1f; --a-muted: #6e6e73; --a-line: rgba(0,0,0,.09);
-  --a-fill: rgba(118,118,128,.12); --a-blue: #0071e3; --a-blue-h: #0077ed; --a-red: #ff3b30; --a-green: #34c759; --a-orange: #ff9500;
-  /* ánh xạ biến theme cũ để các lớp Tailwind sẵn có theo bảng màu Apple */
-  --bg: var(--a-bg); --ink: var(--a-text); --muted: var(--a-muted); --paper: var(--a-card); --accent: var(--a-blue); --accent2: var(--a-green); --radius: 14px;
-  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", system-ui, sans-serif;
-  font-size: 15px; letter-spacing: -.01em; color: var(--a-text); background: var(--a-bg); line-height: 1.45;
-  -webkit-font-smoothing: antialiased;
-}
-@media (prefers-color-scheme: dark) {
-  :root:not([data-mode=light]) .admin {
-    --a-bg: #000; --a-card: #1c1c1e; --a-text: #f5f5f7; --a-muted: #98989d; --a-line: rgba(255,255,255,.1);
-    --a-fill: rgba(118,118,128,.24); --a-blue: #0a84ff; --a-blue-h: #409cff;
-  }
-}
-:root[data-mode=dark] .admin {
-  --a-bg: #000; --a-card: #1c1c1e; --a-text: #f5f5f7; --a-muted: #98989d; --a-line: rgba(255,255,255,.1);
-  --a-fill: rgba(118,118,128,.24); --a-blue: #0a84ff; --a-blue-h: #409cff;
-}
-.admin h1, .admin h2, .admin h3 { letter-spacing: -.02em; }
-.admin .font-extrabold { font-weight: 700; }
-
-/* nút */
-.admin .btn, .abtn {
-  display: inline-flex; align-items: center; justify-content: center; gap: .35rem; white-space: nowrap; cursor: pointer;
-  font-family: inherit; font-size: 14px; font-weight: 500; line-height: 1; padding: .55rem .95rem; border-radius: 999px; border: 0;
-  background: var(--a-fill); color: var(--a-text); box-shadow: none; transition: background .15s, opacity .15s, transform .1s;
-}
-.admin .btn:hover, .abtn:hover { transform: none; box-shadow: none; filter: brightness(.97); }
-.admin .btn:active, .abtn:active { transform: scale(.97); box-shadow: none; }
-.admin .btn:disabled, .abtn:disabled { opacity: .4; cursor: default; transform: none; }
-.admin .btn-primary, .abtn-primary { background: var(--a-blue); color: #fff; }
-.admin .btn-primary:hover, .abtn-primary:hover { background: var(--a-blue-h); filter: none; }
-.admin .btn-danger, .abtn-danger { background: transparent; color: var(--a-red); }
-.admin .btn-danger:hover, .abtn-danger:hover { background: color-mix(in srgb, var(--a-red) 10%, transparent); }
-.admin .btn-ghost, .abtn-plain { background: transparent; color: var(--a-blue); }
-.admin .btn-ghost:hover, .abtn-plain:hover { background: var(--a-fill); }
-.admin .btn-sm, .abtn-sm { padding: .38rem .75rem; font-size: 13px; box-shadow: none; }
-.aicon { display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 8px; color: var(--a-muted); }
-.aicon:hover:not(:disabled) { background: var(--a-fill); color: var(--a-text); }
-.aicon:disabled { opacity: .3; }
-
-/* ô nhập */
-.admin .input, .ainput {
-  width: 100%; font: inherit; font-weight: 400; padding: .55rem .75rem; border-radius: 10px;
-  border: 1px solid var(--a-line); background: var(--a-card); color: var(--a-text); transition: border-color .15s, box-shadow .15s;
-}
-.admin .input:focus, .ainput:focus { outline: none; border-color: var(--a-blue); box-shadow: 0 0 0 4px color-mix(in srgb, var(--a-blue) 20%, transparent); }
-.admin textarea.input, textarea.ainput { line-height: 1.5; resize: vertical; }
-.admin .field { font-weight: 600; font-size: 13px; gap: .35rem; }
-.admin :focus-visible { outline-color: var(--a-blue); }
-.lang-tag { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--a-muted); background: var(--a-fill); border-radius: 5px; padding: 2px 5px; min-width: 24px; text-align: center; }
-
-/* công tắc & phân đoạn */
-.aswitch { width: 44px; height: 26px; border-radius: 99px; background: var(--a-fill); position: relative; transition: background .2s; flex-shrink: 0; }
-.aswitch span { position: absolute; top: 2px; left: 2px; width: 22px; height: 22px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.25); transition: transform .2s; }
-.aswitch.on { background: var(--a-green); }
-.aswitch.on span { transform: translateX(18px); }
-.aseg { display: inline-flex; background: var(--a-fill); border-radius: 9px; padding: 2px; gap: 2px; flex-wrap: wrap; }
-.aseg button { font-size: 13px; font-weight: 500; padding: .3rem .75rem; border-radius: 7px; color: var(--a-text); }
-.aseg button.on { background: var(--a-card); box-shadow: 0 1px 3px rgba(0,0,0,.12); }
-
-/* thẻ, bảng, nhãn */
-.admin .card, .acard { background: var(--a-card); border: 1px solid var(--a-line); border-radius: 14px; box-shadow: 0 1px 2px rgba(0,0,0,.03); }
-.admin .table th { font-size: 12px; font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--a-muted); padding: .6rem .9rem; }
-.admin .table td { padding: .7rem .9rem; border-top: 1px solid var(--a-line); }
-.admin .table tbody tr:hover td { background: color-mix(in srgb, var(--a-fill) 40%, transparent); }
-.admin .badge { font-size: 11px; font-weight: 600; letter-spacing: 0; text-transform: none; padding: .15rem .55rem; border-radius: 6px; border: 0; background: var(--a-fill); }
-.admin .prose-cms { font-size: 1rem; }
-
-/* điều hướng */
-.anav a { display: flex; align-items: center; gap: .65rem; padding: .42rem .65rem; border-radius: 8px; font-weight: 500; color: var(--a-text); }
-.anav a:hover { background: var(--a-fill); }
-.anav a.active { background: var(--a-blue); color: #fff; }
-.anav .sec { font-size: 11px; font-weight: 600; color: var(--a-muted); padding: .9rem .65rem .25rem; text-transform: uppercase; letter-spacing: .04em; }
-.aglass { background: color-mix(in srgb, var(--a-card) 78%, transparent); backdrop-filter: saturate(180%) blur(20px); -webkit-backdrop-filter: saturate(180%) blur(20px); }

@@ -97,23 +97,23 @@ function PageRowView({ p, depth, home, isFirst, isLast }: { p: Row; depth: numbe
   const f = useFetcher();
   const act = (intent: string, extra: Record<string, string> = {}) => f.submit({ intent, id: p.id, ...extra }, { method: "post" });
   return (
-    <div className="group flex items-center gap-3 px-4 py-3 border-t border-[var(--a-line)] first:border-t-0 hover:bg-[color-mix(in_srgb,var(--a-fill)_40%,transparent)]" style={{ paddingLeft: 16 + depth * 28 }}>
-      {depth > 0 && <span className="text-[var(--a-muted)]">↳</span>}
-      <Icon name={p.id === home ? "home" : "pages"} className={p.id === home ? "text-[var(--a-blue)]" : "text-[var(--a-muted)]"} />
+    <div className="group flex items-center gap-3 px-4 py-3 border-t border-line first:border-t-0 hover:bg-fill/50" style={{ paddingLeft: 16 + depth * 28 }}>
+      {depth > 0 && <span className="text-muted">↳</span>}
+      <Icon name={p.id === home ? "home" : "pages"} className={p.id === home ? "text-accent" : "text-muted"} />
       <div className="flex-1 min-w-0">
         <Link to={`/admin/pages/${p.id}`} className="font-medium hover:underline">{p.title.vi || p.title.en || "(chưa đặt tên)"}</Link>
-        <div className="text-xs text-[var(--a-muted)] truncate">{p.path}{p.id === home && " · Trang chủ"}</div>
+        <div className="text-xs text-muted truncate">{p.path}{p.id === home && " · Trang chủ"}</div>
       </div>
-      <span className={`badge ${p.status === "published" ? "!text-[var(--a-green)]" : ""}`}>{p.status === "published" ? `Đã xuất bản v${p.published_version}` : "Nháp"}</span>
-      {p.changed && <span className="badge !text-[var(--a-orange)]" title="Bản nháp khác bản đang hiển thị">Có thay đổi</span>}
-      <button className={`aicon ${p.show_in_nav ? "!text-[var(--a-blue)]" : ""}`} title={p.show_in_nav ? "Đang hiện trên menu — bấm để ẩn" : "Hiện trên menu"} onClick={() => act("nav")}><Icon name="menu" size={16} /></button>
-      <span className="text-xs text-[var(--a-muted)] w-28 text-right hidden md:block">{fmtDate(p.updated_at)}</span>
+      <span className={`badge ${p.status === "published" ? "!text-success" : ""}`}>{p.status === "published" ? `Đã xuất bản v${p.published_version}` : "Nháp"}</span>
+      {p.changed && <span className="badge !text-warning" title="Bản nháp khác bản đang hiển thị">Có thay đổi</span>}
+      <button className={`icon-btn ${p.show_in_nav ? "!text-accent" : ""}`} title={p.show_in_nav ? "Đang hiện trên menu — bấm để ẩn" : "Hiện trên menu"} onClick={() => act("nav")}><Icon name="menu" size={16} /></button>
+      <span className="text-xs text-muted w-28 text-right hidden md:block">{fmtDate(p.updated_at)}</span>
       <div className="flex items-center opacity-60 group-hover:opacity-100">
-        <button className="aicon" disabled={isFirst} title="Lên" onClick={() => act("move", { dir: "-1" })}><Icon name="up" size={15} /></button>
-        <button className="aicon" disabled={isLast} title="Xuống" onClick={() => act("move", { dir: "1" })}><Icon name="down" size={15} /></button>
-        {p.id !== home && <button className="aicon" title="Đặt làm trang chủ" onClick={() => act("set-home")}><Icon name="home" size={15} /></button>}
-        <button className="aicon" title="Nhân bản" onClick={() => act("duplicate")}><Icon name="copy" size={15} /></button>
-        {p.id !== home && <button className="aicon hover:!text-[var(--a-red)]" title="Xoá" onClick={() => confirm("Xoá trang này cùng toàn bộ phiên bản?") && act("delete")}><Icon name="trash" size={15} /></button>}
+        <button className="icon-btn" disabled={isFirst} title="Lên" onClick={() => act("move", { dir: "-1" })}><Icon name="up" size={15} /></button>
+        <button className="icon-btn" disabled={isLast} title="Xuống" onClick={() => act("move", { dir: "1" })}><Icon name="down" size={15} /></button>
+        {p.id !== home && <button className="icon-btn" title="Đặt làm trang chủ" onClick={() => act("set-home")}><Icon name="home" size={15} /></button>}
+        <button className="icon-btn" title="Nhân bản" onClick={() => act("duplicate")}><Icon name="copy" size={15} /></button>
+        {p.id !== home && <button className="icon-btn hover:!text-danger" title="Xoá" onClick={() => confirm("Xoá trang này cùng toàn bộ phiên bản?") && act("delete")}><Icon name="trash" size={15} /></button>}
       </div>
     </div>
   );
@@ -134,7 +134,7 @@ export default function Pages() {
       <PageHead title="Trang">
         <button className="btn btn-primary" onClick={() => setCreating(!creating)}><Icon name="plus" size={16} /> Trang mới</button>
       </PageHead>
-      <p className="text-[var(--a-muted)] -mt-3 mb-5">Mọi trang dựng bằng khối giao diện. Trang có biểu tượng <Icon name="home" size={14} className="inline text-[var(--a-blue)]" /> là trang chủ. Trang con nằm dưới trang cha, đường dẫn tự nối theo cha.</p>
+      <p className="text-muted -mt-3 mb-5">Mọi trang dựng bằng khối giao diện. Trang có biểu tượng <Icon name="home" size={14} className="inline text-accent" /> là trang chủ. Trang con nằm dưới trang cha, đường dẫn tự nối theo cha.</p>
       {creating && (
         <Form method="post" className="card p-4 mb-5 flex flex-wrap items-end gap-3">
           <input type="hidden" name="intent" value="create" />
@@ -150,7 +150,7 @@ export default function Pages() {
       )}
       <div className="card overflow-hidden">
         {tree.map(({ p, depth, first, last }) => <PageRowView key={p.id} p={p} depth={depth} home={home} isFirst={first} isLast={last} />)}
-        {!tree.length && <p className="p-10 text-center text-[var(--a-muted)]">Chưa có trang nào.</p>}
+        {!tree.length && <p className="p-10 text-center text-muted">Chưa có trang nào.</p>}
       </div>
     </>
   );

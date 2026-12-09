@@ -26,10 +26,10 @@ export default function PageView() {
   const d = useLoaderData<typeof loader>();
   const startsWithHeading = d.blocks[0]?.type === "heading" || d.blocks[0]?.type === "profile";
   return (
-    <div className="pt-6">
+    <div className="pt-10 sm:pt-14">
       <div className="mx-auto max-w-[1100px] px-5 sm:px-6">
-        {d.parent && <Link to={localePath(d.lang, d.parent.path)} className="text-sm font-bold text-muted">← {d.parent.title}</Link>}
-        {!startsWithHeading && <h1 className="text-4xl sm:text-5xl font-extrabold leading-tight mt-2">{d.title}</h1>}
+        {d.parent && <Link to={localePath(d.lang, d.parent.path)} className="text-sm font-medium text-muted hover:text-ink">← {d.parent.title}</Link>}
+        {!startsWithHeading && <h1 className="mt-3 text-4xl font-semibold tracking-tight text-balance sm:text-5xl">{d.title}</h1>}
       </div>
       <PageBlocks blocks={d.blocks} lang={d.lang} />
     </div>

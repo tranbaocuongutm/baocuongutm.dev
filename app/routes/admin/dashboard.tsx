@@ -37,8 +37,8 @@ export default function Dashboard() {
         {tiles.map((t, i) => (
           <Link key={t.label} to={t.to}>
             <div className="card p-5 hover:shadow-md transition" data-i={i}>
-              <div className="text-xs font-extrabold uppercase tracking-wider text-muted">{t.label}</div>
-              <div className="text-3xl font-extrabold mt-1">{isLoading ? "…" : t.value}</div>
+              <div className="text-xs font-semibold uppercase tracking-wider text-muted">{t.label}</div>
+              <div className="text-3xl font-semibold mt-1">{isLoading ? "…" : t.value}</div>
               <div className="text-sm font-semibold text-muted">{t.sub}</div>
             </div>
           </Link>
@@ -46,18 +46,18 @@ export default function Dashboard() {
       </div>
       <div className="grid gap-6 lg:grid-cols-2 mt-8">
         <div className="card p-5">
-          <h2 className="font-extrabold mb-3">Lead mới 14 ngày</h2>
-          {data?.leadsWeek.length ? <Bars data={data.leadsWeek.map((d) => ({ label: d.day, value: d.n }))} /> : <p className="text-muted font-semibold py-10 text-center">Chưa có lead nào.</p>}
+          <h2 className="font-semibold mb-3">Lead mới 14 ngày</h2>
+          {data?.leadsWeek.length ? <Bars data={data.leadsWeek.map((d) => ({ label: d.day, value: d.n }))} /> : <p className="text-muted py-10 text-center">Chưa có lead nào.</p>}
         </div>
         <div className="card p-5">
-          <h2 className="font-extrabold mb-3">Pipeline theo giai đoạn</h2>
-          <Bars color="var(--a-green)" format={(n) => (n >= 1e6 ? `${(n / 1e6).toFixed(1)}tr` : String(n))}
+          <h2 className="font-semibold mb-3">Pipeline theo giai đoạn</h2>
+          <Bars color="var(--success)" format={(n) => (n >= 1e6 ? `${(n / 1e6).toFixed(1)}tr` : String(n))}
             data={["new", "proposal", "negotiation", "won", "lost"].map((s) => ({ label: s, value: data?.deals.find((d) => d.stage === s)?.total ?? 0 }))} />
         </div>
       </div>
       {!!data?.activities.length && (
         <section className="mt-8">
-          <h2 className="font-extrabold text-lg mb-3">Hoạt động CRM gần đây</h2>
+          <h2 className="font-semibold text-lg mb-3">Hoạt động CRM gần đây</h2>
           <div className="card divide-y divide-dashed divide-muted/40">
             {data.activities.map((a) => (
               <Link key={a.id} to={`/admin/crm/${a.contact_id}`} className="flex gap-3 p-3 hover:bg-bg">

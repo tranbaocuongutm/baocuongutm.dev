@@ -17,10 +17,10 @@ export const meta: Route.MetaFunction = ({ loaderData: d }) => d ? seo({ title: 
 export default function Posters() {
   const { lang, collection, posters } = useLoaderData<typeof loader>();
   return (
-    <div className="mx-auto w-full max-w-[1100px] pt-6">
+    <div className="mx-auto w-full max-w-[1100px] pt-10">
       <PosterRail posters={posters} lang={lang} label={pick(collection.title, lang)}
         labels={{ prev: t(lang, "poster.prev"), next: t(lang, "poster.next"), swipe: t(lang, "home.swipe") }}>
-        <h1 className="px-6 text-3xl font-extrabold">{pick(collection.title, lang)}</h1>
+        <h1 className="px-6 text-3xl font-semibold tracking-tight sm:text-4xl">{pick(collection.title, lang)}</h1>
       </PosterRail>
     </div>
   );

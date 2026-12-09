@@ -1,6 +1,7 @@
 import { createRequestHandler, RouterContextProvider } from "react-router";
 import { cfContext } from "../app/lib/context";
 import { serveMedia } from "../app/lib/media.server";
+import { handleInbound } from "../app/lib/email.server";
 
 const requestHandler = createRequestHandler(
   () => import("virtual:react-router/server-build"),
@@ -35,6 +36,11 @@ export default {
     context.set(cfContext, { env, ctx });
     const res = await requestHandler(request, context);
     return withSecurityHeaders(res, url);
+  },
+
+  // Email Routing → Worker: thư gửi tới hello@baocuongutm.dev (theo quy tắc định tuyến) vào CRM/Hộp thư
+  async email(message, env, ctx) {
+    await handleInbound(message, env, ctx);
   },
 } satisfies ExportedHandler<Env>;
 

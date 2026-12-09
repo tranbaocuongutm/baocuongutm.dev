@@ -5,7 +5,7 @@ import { listPublished, publishDue } from "~/lib/posts.server";
 import { requireModule, moduleSettings } from "~/lib/site.server";
 import { mediaUrl } from "~/lib/media.server";
 import { json } from "~/lib/db.server";
-import { RoughBox, RoughMark } from "~/components/rough/rough";
+import { Illustration } from "~/components/rough/rough";
 import { seo } from "~/lib/seo";
 
 export async function loader({ params, request, context }: Route.LoaderArgs) {
@@ -26,31 +26,39 @@ export const meta: Route.MetaFunction = ({ loaderData }) =>
 
 export default function Blog() {
   const { lang, posts, page, hasNext } = useLoaderData<typeof loader>();
-  const fmt = new Intl.DateTimeFormat(lang === "vi" ? "vi-VN" : "en-US", { dateStyle: "long" });
+  const fmt = new Intl.DateTimeFormat(lang === "vi" ? "vi-VN" : "en-US", { dateStyle: "long", timeZone: "Asia/Ho_Chi_Minh" });
   return (
-    <main className="mx-auto max-w-3xl px-5 py-10">
-      <h1 className="text-4xl font-extrabold mb-8"><RoughMark kind="highlight" seed="blog">{t(lang, "blog.title")}</RoughMark></h1>
-      {posts.length === 0 && <p className="text-muted font-bold">{t(lang, "blog.empty")}</p>}
-      <div className="grid gap-6">
-        {posts.map((p) => (
-          <Link key={p.post_id} to={localePath(lang, `/blog/${p.slug}`)} className="group block">
-            <RoughBox seed={p.slug} className="p-6" fill="var(--paper)" opts={{ fillStyle: "solid" }}>
-              <div className="flex gap-5 items-start">
-                <div className="flex-1">
-                  <div className="text-xs font-bold text-muted">{fmt.format(p.published_at * 1000)}{p.category && <> · {p.category}</>}</div>
-                  <h2 className="text-2xl font-extrabold leading-tight group-hover:underline mt-1">{p.title}</h2>
-                  {p.excerpt && <p className="text-muted font-medium mt-2">{p.excerpt}</p>}
-                </div>
-                {p.cover && <img src={p.cover} alt="" className="hidden sm:block w-36 aspect-square object-cover rounded-xl" loading="lazy" />}
+    <div className="mx-auto max-w-[1100px] px-5 py-14 sm:px-6 sm:py-20">
+      <header className="mb-12 max-w-2xl">
+        <p className="eyebrow">Blog</p>
+        <h1 className="mt-2 text-4xl font-semibold tracking-tight sm:text-5xl">{t(lang, "blog.title")}</h1>
+      </header>
+      {posts.length === 0 && (
+        <div className="card grid place-items-center gap-4 p-12 text-center">
+          <Illustration preset="workspace" className="w-64" />
+          <p className="text-muted">{t(lang, "blog.empty")}</p>
+        </div>
+      )}
+      <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+        {posts.map((p, i) => (
+          <Link key={p.post_id} to={localePath(lang, `/blog/${p.slug}`)}
+            className={`card card-hover group flex flex-col overflow-hidden ${i === 0 && page === 1 ? "sm:col-span-2 lg:col-span-3 lg:flex-row" : ""}`}>
+            {p.cover ? <img src={p.cover} alt="" loading="lazy" className={`aspect-[16/9] w-full object-cover ${i === 0 && page === 1 ? "lg:aspect-auto lg:w-3/5" : ""}`} />
+              : <div className={`aspect-[16/9] w-full bg-linear-to-br from-accent/15 to-accent2/15 ${i === 0 && page === 1 ? "lg:aspect-auto lg:w-3/5" : ""}`} />}
+            <div className="flex flex-1 flex-col p-6">
+              <div className="flex items-center gap-2 text-xs text-muted">
+                <time>{fmt.format(p.published_at * 1000)}</time>{p.category && <span className="badge">{p.category}</span>}
               </div>
-            </RoughBox>
+              <h2 className={`mt-2 font-semibold leading-snug tracking-tight group-hover:text-accent ${i === 0 && page === 1 ? "text-2xl sm:text-3xl" : "text-lg"}`}>{p.title}</h2>
+              {p.excerpt && <p className="mt-2 line-clamp-3 text-muted">{p.excerpt}</p>}
+            </div>
           </Link>
         ))}
       </div>
-      <nav className="flex justify-between mt-8 font-bold">
-        {page > 1 ? <Link to={`?page=${page - 1}`}>← {page - 1}</Link> : <span />}
-        {hasNext && <Link to={`?page=${page + 1}`}>{page + 1} →</Link>}
+      <nav className="mt-12 flex justify-between">
+        {page > 1 ? <Link className="btn btn-outline" to={`?page=${page - 1}`}>← {page - 1}</Link> : <span />}
+        {hasNext && <Link className="btn btn-outline" to={`?page=${page + 1}`}>{page + 1} →</Link>}
       </nav>
-    </main>
+    </div>
   );
 }

@@ -15,7 +15,7 @@ export type SiteSettings = {
   bio: L10n; chips: Record<string, string[]>;
   socials: { kind: "github" | "facebook" | "zalo" | "tiktok" | "youtube" | "x"; url: string }[];
 };
-export type ModuleKey = "blog" | "posters" | "crm" | "contact" | "ai" | "api" | "embed" | "gallery";
+export type ModuleKey = "blog" | "posters" | "crm" | "contact" | "ai" | "api" | "embed" | "gallery" | "email";
 export type Modules = Record<ModuleKey, { enabled: boolean; settings: Record<string, unknown> }>;
 
 export async function getSite(context: Readonly<RouterContextProvider>) {
@@ -53,7 +53,7 @@ export async function enabledExtensions(context: Readonly<RouterContextProvider>
 }
 
 export const listThemes = (context: Readonly<RouterContextProvider>) =>
-  all<{ id: string; name: string; tokens: string; is_active: number }>(db(context), "SELECT * FROM themes ORDER BY created_at");
+  all<{ id: string; name: string; tokens: string; is_active: number }>(db(context), "SELECT * FROM themes ORDER BY is_active DESC, created_at");
 
 export const DEFAULT_THEME: ThemeTokens = {
   light: { bg: "#f4ead7", ink: "#2b2118", muted: "#7a6a58", paper: "#fffaf0", accent: "#d2462b", accent2: "#18c3a4" },

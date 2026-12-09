@@ -95,7 +95,7 @@ export function PosterRail({ posters, lang, label, labels, children }: {
         {posters.map((p, i) => <Poster key={p.id} poster={p} lang={lang} index={i} total={posters.length} />)}
       </main>
       <nav className="flex items-center justify-between gap-3 px-6 -mt-4">
-        <span className="text-sm font-semibold text-muted">{labels.swipe}</span>
+        <span className="text-sm text-muted">{labels.swipe}</span>
         <div className="flex flex-wrap gap-1.5">
           {posters.map((p, i) => (
             <button key={p.id} aria-label={`Poster ${i + 1}`} onClick={() => go(i)}
@@ -103,8 +103,8 @@ export function PosterRail({ posters, lang, label, labels, children }: {
           ))}
         </div>
         <div className="hidden gap-2 [@media(hover:hover)]:flex">
-          <button className="btn !p-0 w-10 h-10 !rounded-full !shadow-none text-xl" aria-label={labels.prev} onClick={() => go(cur - 1)}>‹</button>
-          <button className="btn !p-0 w-10 h-10 !rounded-full !shadow-none text-xl" aria-label={labels.next} onClick={() => go(cur + 1)}>›</button>
+          <button className="btn size-10 !px-0 text-xl" aria-label={labels.prev} onClick={() => go(cur - 1)}>‹</button>
+          <button className="btn size-10 !px-0 text-xl" aria-label={labels.next} onClick={() => go(cur + 1)}>›</button>
         </div>
       </nav>
     </>

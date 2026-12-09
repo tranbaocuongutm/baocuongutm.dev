@@ -21,7 +21,7 @@ export const links: Route.LinksFunction = () => [
   { rel: "icon", href: "/favicon.svg", type: "image/svg+xml" },
   { rel: "preconnect", href: "https://fonts.googleapis.com" },
   { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
-  { rel: "stylesheet", href: "https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&display=swap" },
+  { rel: "stylesheet", href: "https://fonts.googleapis.com/css2?family=Inter:wght@400..700&family=Baloo+2:wght@600;700;800&display=swap" },
 ];
 
 export function Layout({ children }: { children: React.ReactNode }) {
@@ -67,10 +67,13 @@ export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
     details = error.status === 404 ? "Không tìm thấy trang này." : typeof error.data === "string" ? error.data : error.statusText || details;
   } else if (import.meta.env.DEV && error instanceof Error) details = error.message;
   return (
-    <main style={{ maxWidth: 560, margin: "15vh auto", padding: 24, textAlign: "center", fontFamily: "system-ui" }}>
-      <h1 style={{ fontSize: 56, fontWeight: 800 }}>{title}</h1>
-      <p style={{ marginTop: 12 }}>{details}</p>
-      <p style={{ marginTop: 24 }}><a href="/" style={{ textDecoration: "underline" }}>← Về trang chủ</a></p>
+    <main className="grid min-h-dvh place-items-center px-6 text-center">
+      <div>
+        <p className="eyebrow">{title === "404" ? "Lỗi 404" : "Lỗi"}</p>
+        <h1 className="mt-2 text-6xl font-semibold tracking-tight">{title}</h1>
+        <p className="mt-4 text-muted">{details}</p>
+        <a href="/" className="btn btn-primary mt-8">← Về trang chủ</a>
+      </div>
     </main>
   );
 }

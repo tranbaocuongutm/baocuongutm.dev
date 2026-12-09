@@ -3,7 +3,7 @@ import { Link, useRouteLoaderData } from "react-router";
 import { useState, type CSSProperties, type ReactNode } from "react";
 import { pick, localePath, t, type Lang, type L10n } from "~/lib/i18n";
 import { renderMarkdown } from "~/lib/markdown";
-import { RoughBox, RoughMark } from "~/components/rough/rough";
+import { Illustration } from "~/components/rough/rough";
 import { PosterRail } from "~/components/site/Poster";
 import { SocialIcon } from "~/components/site/Social";
 import { ContactForm } from "~/components/site/ContactForm";
@@ -27,27 +27,27 @@ function Profile({ b, lang }: P) {
   const { site } = root;
   const bio = L(b.data.bio, lang) || pick(site.bio, lang);
   return (
-    <header className="text-center">
-      <div className="mx-auto mb-4 grid place-items-center w-[104px] h-[104px] rounded-[30px] relative text-white text-[40px] font-extrabold border-[3px] border-ink"
-        style={{ background: "conic-gradient(from 210deg,#ff6a3d,#7b5cff,#18c3a4,#ff6a3d)", boxShadow: "5px 5px 0 var(--ink)" }}>
+    <header className="relative isolate overflow-hidden rounded-[28px] border border-line bg-paper px-6 py-14 text-center sm:py-20">
+      <div aria-hidden className="absolute inset-0 -z-10 opacity-70 [background:radial-gradient(60%_50%_at_50%_0%,color-mix(in_srgb,var(--accent)_18%,transparent),transparent),radial-gradient(40%_40%_at_90%_100%,color-mix(in_srgb,var(--accent2)_14%,transparent),transparent)]" />
+      <div className="relative mx-auto mb-6 grid size-24 place-items-center rounded-3xl bg-linear-to-br from-accent to-accent2 text-3xl font-semibold text-white shadow-xl shadow-accent/25 animate-rise">
         {site.name.split(" ").slice(-2).map((w) => w[0]).join("")}
-        <span className="absolute -right-2 -bottom-2 w-7 h-7 rounded-full bg-bg border-[3px] border-ink grid place-items-center"><span className="w-[11px] h-[11px] rounded-full bg-green-500" /></span>
+        <span className="absolute -right-1 -bottom-1 grid size-6 place-items-center rounded-full bg-paper ring-4 ring-paper"><span className="size-3 rounded-full bg-success" /></span>
       </div>
-      <h1 className="text-[32px] font-extrabold tracking-tight leading-tight"><RoughMark seed="name">{site.name}</RoughMark></h1>
-      <div className="text-sm text-muted font-semibold">@{site.handle}</div>
-      <p className="text-muted text-[17px] font-semibold mx-auto mt-3 max-w-[460px] text-pretty">
-        {bio.split("**").map((s, i) => (i % 2 ? <b key={i} className="text-ink font-extrabold">{s}</b> : s))}
+      <h1 className="text-4xl font-semibold tracking-tight text-balance sm:text-5xl animate-rise">{site.name}</h1>
+      <div className="mt-1 text-sm text-muted">@{site.handle}</div>
+      <p className="mx-auto mt-5 max-w-xl text-lg text-pretty text-muted">
+        {bio.split("**").map((s, i) => (i % 2 ? <b key={i} className="font-semibold text-ink">{s}</b> : s))}
       </p>
       {b.data.showChips !== false && (
-        <div className="flex flex-wrap gap-2 justify-center mt-4">
-          {(site.chips[lang] ?? site.chips.vi ?? []).map((c) => <span key={c} className="text-sm font-bold px-3 pt-1 pb-0.5 rounded-full border-2 border-ink bg-paper">{c}</span>)}
+        <div className="mt-6 flex flex-wrap justify-center gap-2">
+          {(site.chips[lang] ?? site.chips.vi ?? []).map((c) => <span key={c} className="rounded-full border border-line bg-bg/60 px-3 py-1 text-sm font-medium">{c}</span>)}
         </div>
       )}
       {b.data.showSocials !== false && (
-        <nav className="flex gap-2.5 justify-center mt-5" aria-label="Social">
+        <nav className="mt-7 flex justify-center gap-2" aria-label="Social">
           {site.socials.map((s) => (
             <a key={s.url} href={s.url} target="_blank" rel="noopener" aria-label={s.kind}
-              className="w-11 h-11 rounded-[14px] grid place-items-center bg-paper border-2 border-ink transition hover:-translate-x-0.5 hover:-translate-y-0.5" style={{ boxShadow: "3px 3px 0 var(--ink)" }}>
+              className="grid size-11 place-items-center rounded-2xl border border-line bg-paper text-ink/80 transition hover:-translate-y-0.5 hover:text-accent hover:shadow-md">
               <SocialIcon kind={s.kind} />
             </a>
           ))}
@@ -62,13 +62,13 @@ function Heading({ b, lang }: P) {
   const text = L(d.text, lang);
   const sub = L(d.sub, lang);
   const lvl = String(d.level ?? "2");
-  const cls = { "1": "text-4xl sm:text-5xl", "2": "text-3xl sm:text-4xl", "3": "text-2xl", eyebrow: "text-[13px] tracking-[.14em] uppercase text-muted" }[lvl] ?? "text-3xl";
-  const inner = d.mark && d.mark !== "none" ? <RoughMark kind={d.mark as "underline"} seed={b.id}>{text}</RoughMark> : text;
+  const cls = { "1": "text-4xl sm:text-6xl font-semibold tracking-tight", "2": "text-3xl sm:text-4xl font-semibold tracking-tight", "3": "text-2xl font-semibold", eyebrow: "eyebrow" }[lvl] ?? "text-3xl";
+  const inner = d.style === "gradient" ? <span className="bg-linear-to-r from-accent to-accent2 bg-clip-text text-transparent">{text}</span> : text;
   const Tag = (lvl === "1" ? "h1" : lvl === "3" ? "h3" : "h2") as "h2";
   return (
     <div style={{ textAlign: d.align === "center" ? "center" : "left" }}>
-      <Tag className={`${cls} font-extrabold leading-tight`}>{inner}</Tag>
-      {sub && <p className="text-lg text-muted font-semibold mt-2">{sub}</p>}
+      <Tag className={`${cls} leading-tight text-balance`}>{inner}</Tag>
+      {sub && <p className={`mt-3 text-lg text-muted text-pretty ${d.align === "center" ? "mx-auto" : ""} max-w-2xl`}>{sub}</p>}
     </div>
   );
 }
@@ -76,11 +76,11 @@ function Heading({ b, lang }: P) {
 function Img({ b, lang }: P) {
   const src = b.$?.src as string | null;
   if (!src) return null;
-  const img = <img src={src} alt={L(b.data.alt, lang)} loading="lazy" className={`w-full ${b.data.rounded !== false ? "rounded-[var(--radius)]" : ""}`} />;
+  const img = <img src={src} alt={L(b.data.alt, lang)} loading="lazy" className={`w-full ${b.data.rounded !== false ? "rounded-3xl border border-line" : ""}`} />;
   return (
     <figure>
       {b.data.link ? <Href to={String(b.data.link)} lang={lang}>{img}</Href> : img}
-      {L(b.data.caption, lang) && <figcaption className="text-sm text-muted font-semibold mt-2 text-center">{L(b.data.caption, lang)}</figcaption>}
+      {L(b.data.caption, lang) && <figcaption className="mt-3 text-center text-sm text-muted">{L(b.data.caption, lang)}</figcaption>}
     </figure>
   );
 }
@@ -90,7 +90,7 @@ function Buttons({ b, lang }: P) {
   return (
     <div className={`flex flex-wrap gap-3 ${b.data.align === "center" ? "justify-center" : ""}`}>
       {items.map((it, i) => (
-        <Href key={i} to={it.url} lang={lang} className={it.style === "link" ? "font-bold underline" : `btn ${it.style === "primary" ? "btn-primary" : ""}`}>{pick(it.label, lang)}</Href>
+        <Href key={i} to={it.url} lang={lang} className={it.style === "link" ? "inline-flex h-12 items-center font-medium text-accent hover:underline" : `btn btn-lg ${it.style === "primary" ? "btn-primary" : "btn-outline"}`}>{pick(it.label, lang)}</Href>
       ))}
     </div>
   );
@@ -104,13 +104,15 @@ function Cards({ b, lang }: P) {
     <div className={`grid gap-5 ${cols}`}>
       {items.map((it, i) => {
         const card = (
-          <RoughBox seed={`${b.id}-${i}`} className="p-5 h-full" fill="var(--paper)" opts={{ fillStyle: "solid" }}>
-            {srcs[i] && <img src={srcs[i]!} alt="" className="w-full aspect-[16/10] object-cover rounded-xl mb-3" loading="lazy" />}
-            <h3 className="text-xl font-extrabold leading-snug">{pick(it.title, lang)}</h3>
-            {pick(it.text, lang) && <p className="text-muted font-medium mt-1">{pick(it.text, lang)}</p>}
-          </RoughBox>
+          <div className={`card h-full overflow-hidden ${it.url ? "card-hover" : ""}`}>
+            {srcs[i] && <img src={srcs[i]!} alt="" className="aspect-[16/10] w-full object-cover" loading="lazy" />}
+            <div className="p-6">
+              <h3 className="text-lg font-semibold tracking-tight">{pick(it.title, lang)}{it.url && <span className="ml-1 text-accent">→</span>}</h3>
+              {pick(it.text, lang) && <p className="mt-2 text-muted text-pretty">{pick(it.text, lang)}</p>}
+            </div>
+          </div>
         );
-        return it.url ? <Href key={i} to={it.url} lang={lang} className="block hover:-translate-y-0.5 transition">{card}</Href> : <div key={i}>{card}</div>;
+        return it.url ? <Href key={i} to={it.url} lang={lang} className="block">{card}</Href> : <div key={i}>{card}</div>;
       })}
     </div>
   );
@@ -119,11 +121,14 @@ function Cards({ b, lang }: P) {
 function Faq({ b, lang }: P) {
   const items = (b.data.items as { q: L10n; a: L10n }[]) ?? [];
   return (
-    <div className="grid gap-3">
+    <div className="card divide-y divide-line">
       {items.map((it, i) => (
-        <details key={i} className="group border-b-2 border-dashed border-muted/40 pb-3">
-          <summary className="cursor-pointer text-lg font-extrabold list-none flex justify-between gap-4">{pick(it.q, lang)}<span className="transition group-open:rotate-45">+</span></summary>
-          <div className="prose-cms mt-2" dangerouslySetInnerHTML={{ __html: renderMarkdown(pick(it.a, lang)) }} />
+        <details key={i} className="group px-6 py-5">
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-[17px] font-medium [&::-webkit-details-marker]:hidden">
+            {pick(it.q, lang)}
+            <span className="grid size-7 shrink-0 place-items-center rounded-full bg-fill text-muted transition group-open:rotate-45">+</span>
+          </summary>
+          <div className="prose-cms mt-3 !text-base text-muted" dangerouslySetInnerHTML={{ __html: renderMarkdown(pick(it.a, lang)) }} />
         </details>
       ))}
     </div>
@@ -133,15 +138,13 @@ function Faq({ b, lang }: P) {
 function ChildPages({ b, lang }: P) {
   const pages = (b.$?.pages as { path: string; title: string; desc: string }[]) ?? [];
   if (!pages.length) return null;
-  if (b.data.style === "list") return <ul className="grid gap-2">{pages.map((p) => <li key={p.path}><Link className="text-lg font-bold underline" to={localePath(lang, p.path)}>{p.title}</Link>{p.desc && <span className="text-muted"> — {p.desc}</span>}</li>)}</ul>;
+  if (b.data.style === "list") return <ul className="card divide-y divide-line">{pages.map((p) => <li key={p.path}><Link className="flex items-center justify-between gap-4 px-6 py-4 hover:bg-fill/50" to={localePath(lang, p.path)}><span><span className="font-medium">{p.title}</span>{p.desc && <span className="block text-sm text-muted">{p.desc}</span>}</span><span className="text-muted">›</span></Link></li>)}</ul>;
   return (
     <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
       {pages.map((p) => (
-        <Link key={p.path} to={localePath(lang, p.path)} className="block">
-          <RoughBox seed={p.path} className="p-5 h-full" fill="var(--paper)" opts={{ fillStyle: "solid" }}>
-            <h3 className="text-xl font-extrabold">{p.title} →</h3>
-            {p.desc && <p className="text-muted font-medium mt-1">{p.desc}</p>}
-          </RoughBox>
+        <Link key={p.path} to={localePath(lang, p.path)} className="card card-hover block p-6">
+          <h3 className="text-lg font-semibold tracking-tight">{p.title} <span className="text-accent">→</span></h3>
+          {p.desc && <p className="mt-2 text-muted">{p.desc}</p>}
         </Link>
       ))}
     </div>
@@ -149,7 +152,7 @@ function ChildPages({ b, lang }: P) {
 }
 
 function Spacer({ b }: P) {
-  return <div style={{ height: Number(b.data.size) || 40 }} className="grid items-center">{b.data.line ? <RoughBox seed={b.id} className="h-0" padding={0} /> : null}</div>;
+  return <div style={{ height: Number(b.data.size) || 40 }} className="grid items-center">{b.data.line ? <hr className="border-line" /> : null}</div>;
 }
 
 function PosterBlock({ b, lang }: P) {
@@ -159,9 +162,9 @@ function PosterBlock({ b, lang }: P) {
     <PosterRail posters={c.posters} lang={lang} label={pick(c.collection.title, lang)}
       labels={{ prev: t(lang, "poster.prev"), next: t(lang, "poster.next"), swipe: t(lang, "home.swipe") }}>
       {b.data.showTitle !== false && (
-        <h2 className="px-6 text-[13px] font-extrabold tracking-[.14em] uppercase text-muted">
+        <h2 className="eyebrow px-6">
           {t(lang, "home.doing")}: {pick(c.collection.title, lang)}
-          {c.collection.link_url && <> · <a className="underline" href={c.collection.link_url} target="_blank" rel="noopener">{pick(c.collection.link_label, lang) || t(lang, "home.try")}</a></>}
+          {c.collection.link_url && <> · <a className="text-accent hover:underline" href={c.collection.link_url} target="_blank" rel="noopener">{pick(c.collection.link_label, lang) || t(lang, "home.try")}</a></>}
         </h2>
       )}
     </PosterRail>
@@ -171,24 +174,26 @@ function PosterBlock({ b, lang }: P) {
 function LatestPosts({ b, lang }: P) {
   const posts = (b.$?.posts as { id: string; slug: string; title: string; excerpt: string | null; published_at: number; cover: string | null }[]) ?? [];
   if (!posts.length) return null;
-  const fmt = new Intl.DateTimeFormat(lang === "vi" ? "vi-VN" : "en-US", { dateStyle: "medium" });
+  const fmt = new Intl.DateTimeFormat(lang === "vi" ? "vi-VN" : "en-US", { dateStyle: "medium", timeZone: "Asia/Ho_Chi_Minh" });
   const title = L(b.data.title, lang);
   return (
     <section>
-      {title && <h2 className="text-[13px] font-extrabold tracking-[.14em] uppercase text-muted mb-4">{title}</h2>}
+      <div className="mb-6 flex items-end justify-between gap-4">
+        {title ? <h2 className="text-2xl font-semibold tracking-tight">{title}</h2> : <span />}
+        <Link className="text-sm font-medium text-accent hover:underline" to={localePath(lang, "/blog")}>{t(lang, "home.allPosts")} →</Link>
+      </div>
       <div className={`grid gap-5 ${b.data.layout === "list" ? "" : "sm:grid-cols-2"}`}>
         {posts.map((p) => (
-          <Link key={p.id} to={localePath(lang, `/blog/${p.slug}`)} className="block group">
-            <RoughBox seed={p.id} className="p-5 h-full" fill="var(--paper)" opts={{ fillStyle: "solid" }}>
-              {p.cover && b.data.layout !== "list" && <img src={p.cover} alt="" className="w-full aspect-[16/9] object-cover rounded-xl mb-3" loading="lazy" />}
-              <div className="text-xs font-bold text-muted">{fmt.format(p.published_at * 1000)}</div>
-              <h3 className="text-xl font-extrabold leading-snug group-hover:underline">{p.title}</h3>
-              {p.excerpt && <p className="text-muted font-medium mt-1 line-clamp-2">{p.excerpt}</p>}
-            </RoughBox>
+          <Link key={p.id} to={localePath(lang, `/blog/${p.slug}`)} className="card card-hover group block overflow-hidden">
+            {p.cover && b.data.layout !== "list" && <img src={p.cover} alt="" className="aspect-[16/9] w-full object-cover" loading="lazy" />}
+            <div className="p-6">
+              <time className="text-xs text-muted">{fmt.format(p.published_at * 1000)}</time>
+              <h3 className="mt-1 text-lg font-semibold leading-snug tracking-tight group-hover:text-accent">{p.title}</h3>
+              {p.excerpt && <p className="mt-2 line-clamp-2 text-muted">{p.excerpt}</p>}
+            </div>
           </Link>
         ))}
       </div>
-      <p className="mt-5"><Link className="font-bold underline" to={localePath(lang, "/blog")}>{t(lang, "home.allPosts")} →</Link></p>
     </section>
   );
 }
@@ -199,9 +204,9 @@ function Embed({ b, lang }: P) {
   return (
     <figure>
       <iframe src={src} title={L(b.data.caption, lang) || "embed"} loading="lazy" allowFullScreen referrerPolicy="strict-origin-when-cross-origin"
-        className="w-full rounded-[var(--radius)] border-2 border-ink" style={{ aspectRatio: String(b.data.ratio ?? "16/9") }}
+        className="w-full rounded-3xl border border-line bg-fill" style={{ aspectRatio: String(b.data.ratio ?? "16/9") }}
         sandbox="allow-scripts allow-same-origin allow-presentation allow-popups" />
-      {L(b.data.caption, lang) && <figcaption className="text-sm text-muted font-semibold mt-2 text-center">{L(b.data.caption, lang)}</figcaption>}
+      {L(b.data.caption, lang) && <figcaption className="mt-3 text-center text-sm text-muted">{L(b.data.caption, lang)}</figcaption>}
     </figure>
   );
 }
@@ -216,15 +221,15 @@ function Gallery({ b, lang }: P) {
       <div className={`grid gap-3 ${cols}`}>
         {items.map((it, i) => srcs[i] && (
           <button key={i} onClick={() => setOpen(i)} className="block">
-            <img src={srcs[i]!} alt={pick(it.caption, lang)} loading="lazy" className="w-full aspect-square object-cover rounded-xl hover:opacity-90" />
+            <img src={srcs[i]!} alt={pick(it.caption, lang)} loading="lazy" className="aspect-square w-full rounded-2xl object-cover transition hover:opacity-90" />
           </button>
         ))}
       </div>
       {open !== null && srcs[open] && (
-        <div className="fixed inset-0 z-50 bg-black/85 grid place-items-center p-4" onClick={() => setOpen(null)} role="dialog">
+        <div className="fixed inset-0 z-50 grid place-items-center bg-black/85 p-4 backdrop-blur-sm" onClick={() => setOpen(null)} role="dialog">
           <figure className="max-w-5xl">
             <img src={srcs[open]!} alt="" className="max-h-[85dvh] mx-auto rounded-xl" />
-            <figcaption className="text-white text-center mt-3 font-semibold">{pick(items[open].caption, lang)}</figcaption>
+            <figcaption className="mt-3 text-center text-white/90">{pick(items[open].caption, lang)}</figcaption>
           </figure>
         </div>
       )}
@@ -232,7 +237,25 @@ function Gallery({ b, lang }: P) {
   );
 }
 
+function IllustrationBlock({ b, lang }: P) {
+  const d = b.data;
+  const size = { sm: "max-w-[260px]", md: "max-w-[420px]", lg: "max-w-[640px]" }[String(d.size ?? "md")] ?? "max-w-[420px]";
+  const title = L(d.title, lang), body = L(d.body, lang);
+  const art = <Illustration preset={String(d.preset ?? "workspace")} className={`mx-auto w-full ${size}`} label={title || undefined} />;
+  if (d.side === "none" || (!title && !body)) return art;
+  return (
+    <div className={`grid items-center gap-10 md:grid-cols-2 ${d.side === "left" ? "md:[&>*:first-child]:order-2" : ""}`}>
+      {art}
+      <div>
+        {title && <h2 className="text-3xl font-semibold tracking-tight text-balance">{title}</h2>}
+        {body && <div className="prose-cms mt-4 text-muted" dangerouslySetInnerHTML={{ __html: renderMarkdown(body) }} />}
+      </div>
+    </div>
+  );
+}
+
 const RENDER: Record<string, (p: P) => ReactNode> = {
+  illustration: IllustrationBlock,
   profile: Profile, heading: Heading, text: ({ b, lang }) => <div className="prose-cms" dangerouslySetInnerHTML={{ __html: renderMarkdown(L(b.data.body, lang)) }} />,
   image: Img, buttons: Buttons, cards: Cards, faq: Faq, child_pages: ChildPages, spacer: Spacer,
   poster_rail: PosterBlock, latest_posts: LatestPosts, contact_form: ({ b, lang }) => <ContactForm lang={lang} title={L(b.data.title, lang)} />,
@@ -240,9 +263,11 @@ const RENDER: Record<string, (p: P) => ReactNode> = {
 };
 
 const WIDTH: Record<string, string> = { narrow: "max-w-[720px]", normal: "max-w-[1100px]", full: "max-w-none" };
-const SPACE: Record<string, string> = { none: "", sm: "mt-4", md: "mt-10", lg: "mt-16" };
-const BG: Record<string, CSSProperties> = {
-  none: {}, paper: { background: "var(--paper)" }, accent: { background: "var(--accent)", color: "#fff" }, ink: { background: "var(--ink)", color: "var(--bg)" },
+const SPACE: Record<string, string> = { none: "", sm: "mt-6", md: "mt-16", lg: "mt-28" };
+const BG: Record<string, string> = {
+  none: "", paper: "bg-paper border-y border-line", subtle: "bg-fill/60",
+  accent: "bg-accent text-white [--ink:#fff] [--muted:rgb(255_255_255/.8)] [--line:rgb(255_255_255/.2)] [--paper:rgb(255_255_255/.1)] [--fill:rgb(255_255_255/.12)]",
+  ink: "bg-ink text-bg [--muted:color-mix(in_srgb,var(--bg)_65%,transparent)] [--line:color-mix(in_srgb,var(--bg)_15%,transparent)]",
 };
 
 export function BlockView({ b, lang }: P) {
@@ -251,17 +276,16 @@ export function BlockView({ b, lang }: P) {
   const d = b.data;
   const bg = String(d._bg ?? "none");
   const fullBleed = b.type === "poster_rail";
-  const inner = <R b={b} lang={lang} />;
   return (
     <section id={d._anchor ? String(d._anchor).replace(/^#/, "") : undefined} data-block={b.type}
-      className={`${SPACE[String(d._space ?? "md")] ?? "mt-10"} ${bg !== "none" ? "py-10" : ""}`} style={BG[bg]}>
+      className={`scroll-mt-24 ${SPACE[String(d._space ?? "md")] ?? "mt-16"} ${bg !== "none" ? `py-16 sm:py-20 ${BG[bg] ?? ""}` : ""}`}>
       <div className={`mx-auto w-full ${WIDTH[String(d._width ?? "normal")] ?? WIDTH.normal} ${fullBleed ? "" : "px-5 sm:px-6"}`}>
-        {d._sketch && !fullBleed ? <RoughBox seed={`sk-${b.id}`} className="p-6 sm:p-8" fill="var(--paper)" opts={{ fillStyle: "solid" }}>{inner}</RoughBox> : inner}
+        <R b={b} lang={lang} />
       </div>
     </section>
   );
 }
 
 export function PageBlocks({ blocks, lang }: { blocks: ResolvedBlock[]; lang: Lang }) {
-  return <div className="pb-6">{blocks.map((b) => <BlockView key={b.id} b={b} lang={lang} />)}</div>;
+  return <div className="pb-20">{blocks.map((b) => <BlockView key={b.id} b={b} lang={lang} />)}</div>;
 }

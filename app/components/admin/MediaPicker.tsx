@@ -35,7 +35,7 @@ export function MediaPicker({ onPick, onClose, accept = "image/" }: { onPick: (m
           <button className="btn" type="button" onClick={() => file.current?.click()} disabled={up.isPending}>{up.isPending ? "Đang tải…" : "Tải lên"}</button>
           <button className="btn btn-ghost" type="button" onClick={onClose}>✕</button>
         </div>
-        {up.error && <p className="text-red-600 font-bold mb-2">{up.error.message}</p>}
+        {up.error && <p className="text-danger font-bold mb-2">{up.error.message}</p>}
         <div className="grid grid-cols-3 sm:grid-cols-5 gap-3 overflow-y-auto">
           {isLoading && <p className="text-muted">Đang tải…</p>}
           {data?.items.filter((m) => m.mime.startsWith(accept)).map((m) => (

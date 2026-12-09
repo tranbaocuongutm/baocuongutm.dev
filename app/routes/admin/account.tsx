@@ -58,7 +58,7 @@ export default function Account() {
           <button className="btn btn-primary justify-self-start">Đổi mật khẩu</button>
         </Form>
       </div>
-      <h2 className="font-extrabold text-lg mt-8 mb-2">Phiên đăng nhập đang hoạt động</h2>
+      <h2 className="font-semibold text-lg mt-8 mb-2">Phiên đăng nhập đang hoạt động</h2>
       <ul className="card divide-y divide-dashed text-sm">{sessions.map((s, i) => <li key={i} className="p-3">{fmtDate(s.created_at)} · {s.ip ?? "?"} · <span className="text-muted">{s.user_agent}</span></li>)}</ul>
     </>
   );

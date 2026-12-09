@@ -34,7 +34,7 @@ export function AiPanel({ ctx, onApply }: { ctx: Ctx; onApply: (a: Apply) => voi
   const seo = out?.task === "seo" ? (out.data as { title?: string; description?: string } | null) : null;
   return (
     <div className="card p-4 grid gap-3">
-      <h3 className="font-extrabold">✦ Trợ lý AI <span className="text-xs text-muted font-bold">Workers AI</span></h3>
+      <h3 className="font-semibold">✦ Trợ lý AI <span className="text-xs text-muted font-bold">Workers AI</span></h3>
       <textarea className="input !min-h-16 text-sm" placeholder="Chủ đề / ghi chú cho AI…" value={topic} onChange={(e) => setTopic(e.target.value)} />
       <div className="flex flex-wrap gap-1.5">
         {tools.map((t) => (
@@ -42,8 +42,8 @@ export function AiPanel({ ctx, onApply }: { ctx: Ctx; onApply: (a: Apply) => voi
             onClick={() => run(t.task, t.input())}>{t.label}</button>
         ))}
       </div>
-      {ai.isPending && <p className="text-sm font-bold text-muted animate-pulse">AI đang viết…</p>}
-      {ai.error && <p className="text-sm font-bold text-red-600">{ai.error.message}</p>}
+      {ai.isPending && <p className="text-sm font-medium text-muted animate-pulse">AI đang viết…</p>}
+      {ai.error && <p className="text-sm font-bold text-danger">{ai.error.message}</p>}
       {out && !ai.isPending && (
         <div className="grid gap-2">
           <pre className="whitespace-pre-wrap text-sm bg-bg rounded-xl p-3 max-h-72 overflow-auto font-sans">{out.text}</pre>

@@ -81,7 +81,7 @@ export default function Users() {
                     <button className="btn btn-sm" name="intent" value="update">Lưu</button>
                   </Form>
                 </td>
-                <td><span className={`badge ${u.status === "active" ? "text-emerald-600" : "text-red-600"}`}>{u.status}</span></td>
+                <td><span className={`badge ${u.status === "active" ? "text-success" : "text-danger"}`}>{u.status}</span></td>
                 <td className="text-sm">{fmtDate(u.last_login_at)}</td>
                 <td>
                   {u.id !== me.id && (
@@ -107,7 +107,7 @@ export default function Users() {
         <label className="field">Vai trò<select className="input" name="role" defaultValue="author">{ROLES.filter((r) => r !== "owner" || me.role === "owner").map((r) => <option key={r}>{r}</option>)}</select></label>
         <button className="btn btn-primary">+ Thêm người</button>
       </Form>
-      <div className="mt-6 text-sm text-muted font-semibold grid gap-1">
+      <div className="mt-6 text-sm text-muted grid gap-1">
         <p><b>owner/admin</b>: toàn quyền · <b>editor</b>: nội dung, poster, media, xem CRM · <b>author</b>: viết bài của mình (gửi duyệt) · <b>sales</b>: CRM · <b>viewer</b>: chỉ xem.</p>
       </div>
     </>

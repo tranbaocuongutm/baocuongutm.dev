@@ -33,8 +33,8 @@ export default function PosterCollections() {
         {rows.map((r) => (
           <Link key={r.id} to={`/admin/posters/${r.id}`} className="card p-5 hover:shadow-[4px_4px_0_var(--ink)] transition">
             <div className="flex gap-2 items-center mb-1"><Status s={r.status} />{r.is_featured ? <span className="badge text-accent">trang chủ</span> : null}</div>
-            <div className="text-xl font-extrabold">{r.title}</div>
-            <div className="text-sm text-muted font-semibold">/{r.slug} · {r.n} poster</div>
+            <div className="text-xl font-semibold">{r.title}</div>
+            <div className="text-sm text-muted">/{r.slug} · {r.n} poster</div>
           </Link>
         ))}
       </div>

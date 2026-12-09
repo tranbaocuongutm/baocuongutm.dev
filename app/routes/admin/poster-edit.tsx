@@ -94,23 +94,23 @@ function PosterEditor({ p, index, total }: { p: Raw; index: number; total: numbe
   return (
     <div className="card p-4 grid gap-4 lg:grid-cols-[auto_1fr]">
       <div className="grid gap-2 justify-items-center">
-        {preview ? <Poster poster={preview} lang={lang} index={index} total={total} mini /> : <div className="poster mini grid place-items-center !bg-red-100 text-red-700 font-bold p-4 text-center">JSON lỗi — chưa xem trước được</div>}
+        {preview ? <Poster poster={preview} lang={lang} index={index} total={total} mini /> : <div className="poster mini grid place-items-center !bg-red-100 text-danger font-bold p-4 text-center">JSON lỗi — chưa xem trước được</div>}
         <div className="flex gap-1">{LANGS.map((l) => <button key={l} type="button" onClick={() => setLang(l)} className={`btn btn-sm ${l === lang ? "!bg-ink !text-bg" : ""}`}>{l}</button>)}</div>
       </div>
       <f.Form method="post" className="grid gap-3 content-start">
         <input type="hidden" name="id" value={p.id} />
         <div className="flex flex-wrap gap-2 items-end">
-          <span className="font-extrabold text-lg mr-auto">#{index + 1}</span>
+          <span className="font-semibold text-lg mr-auto">#{index + 1}</span>
           <label className="field">Màu nền<input className="input !w-28" name="bg_color" value={bg.color} onChange={(e) => setBg({ ...bg, color: e.target.value })} placeholder="#f6c445" /></label>
           <label className="field">Ảnh nền (khoá R2)<input className="input !w-56" name="bg_media" value={bg.media} onChange={(e) => setBg({ ...bg, media: e.target.value })} /></label>
           <button type="button" className="btn btn-sm" onClick={() => setPick(true)}>Chọn ảnh</button>
           <label className="field">Link khi bấm<input className="input !w-56" name="href" value={href} onChange={(e) => setHref(e.target.value)} placeholder="https://…" /></label>
           <label className="field">Trạng thái<select className="input" name="status" defaultValue={p.status}><option value="published">Hiện</option><option value="draft">Ẩn</option></select></label>
         </div>
-        <label className="field">Các lớp (JSON) — <span className="text-muted font-semibold">bubble · image · sticker · cta · num · burst · ground; chữ {"{vi,en}"}; *nhấn*, ~nhỏ~</span>
+        <label className="field">Các lớp (JSON) — <span className="text-muted">bubble · image · sticker · cta · num · burst · ground; chữ {"{vi,en}"}; *nhấn*, ~nhỏ~</span>
           <textarea className="input font-mono text-xs !min-h-72" name="layers" value={layers} onChange={(e) => setLayers(e.target.value)} spellCheck={false} />
         </label>
-        {f.data?.error && <p className="text-red-600 font-bold text-sm">{f.data.error}</p>}
+        {f.data?.error && <p className="text-danger font-bold text-sm">{f.data.error}</p>}
         <div className="flex gap-2">
           <button className="btn btn-primary btn-sm" name="intent" value="poster" disabled={!preview || f.state !== "idle"}>{f.state !== "idle" ? "Đang lưu…" : f.data?.ok ? "Đã lưu ✓" : "Lưu poster"}</button>
           <button className="btn btn-sm" name="intent" value="move" onClick={(e) => { (e.currentTarget.form!.elements.namedItem("dir") as HTMLInputElement).value = "-1"; }}>↑</button>

@@ -69,29 +69,29 @@ export default function LibraryEdit() {
         <span className="badge">v{b.version}</span>
         <button className="btn btn-primary" disabled={f.state !== "idle"} onClick={() => submit({ intent: "save", name, data: val, version: b.version })}>{f.state !== "idle" ? "Đang lưu…" : "Lưu phiên bản mới"}</button>
       </PageHead>
-      {f.data?.error && <p className="mb-4 text-[var(--a-red)]">{f.data.error}</p>}
-      {f.data?.message && <p className="mb-4 text-[var(--a-green)]">{f.data.message}</p>}
+      {f.data?.error && <p className="mb-4 text-danger">{f.data.error}</p>}
+      {f.data?.message && <p className="mb-4 text-success">{f.data.message}</p>}
       <div className="grid gap-6 lg:grid-cols-[minmax(0,460px)_1fr]">
         <div className="card p-5 grid gap-4 content-start">
-          <label className="grid gap-1.5"><span className="text-[13px] font-semibold">Tên trong thư viện</span><input className="ainput" value={name} onChange={(e) => setName(e.target.value)} /></label>
+          <label className="grid gap-1.5"><span className="text-[13px] font-semibold">Tên trong thư viện</span><input className="input" value={name} onChange={(e) => setName(e.target.value)} /></label>
           {def?.fields.map((fd) => <FieldRow key={fd.key} f={fd} value={val[fd.key]} onChange={(v) => setVal({ ...val, [fd.key]: v })} opts={{ collections }} />)}
         </div>
         <div className="grid gap-4 content-start">
-          <iframe key={b.version} src={`/admin/preview/${b.id}`} title="Xem trước" className="w-full h-[420px] bg-white rounded-xl border border-[var(--a-line)]" />
+          <iframe key={b.version} src={`/admin/preview/${b.id}`} title="Xem trước" className="w-full h-[420px] bg-white rounded-xl border border-line" />
           <div className="card p-4">
             <h3 className="font-semibold mb-2">Lịch sử phiên bản</h3>
             <ol className="grid gap-1">
               {versions.map((v) => (
                 <li key={v.version} className="flex items-center gap-3 text-sm">
-                  <span className={`badge ${v.version === b.version ? "!bg-[var(--a-green)] !text-white" : ""}`}>v{v.version}</span>
-                  <span className="flex-1 text-[var(--a-muted)]">{fmtDate(v.created_at)} · {v.user ?? "—"}</span>
-                  {v.version !== b.version && <button className="abtn abtn-sm abtn-plain" onClick={() => confirm(`Khôi phục nội dung v${v.version} (tạo phiên bản mới)?`) && submit({ intent: "restore", version: v.version })}>Khôi phục</button>}
+                  <span className={`badge ${v.version === b.version ? "!bg-success !text-white" : ""}`}>v{v.version}</span>
+                  <span className="flex-1 text-muted">{fmtDate(v.created_at)} · {v.user ?? "—"}</span>
+                  {v.version !== b.version && <button className="btn btn-sm btn-plain" onClick={() => confirm(`Khôi phục nội dung v${v.version} (tạo phiên bản mới)?`) && submit({ intent: "restore", version: v.version })}>Khôi phục</button>}
                 </li>
               ))}
             </ol>
           </div>
           <Form method="post" onSubmit={(e) => { e.preventDefault(); if (confirm("Xoá khối khỏi thư viện?")) submit({ intent: "delete" }); }}><button className="btn btn-danger">Xoá khối</button></Form>
-          <Link to="/admin/library" className="text-sm text-[var(--a-blue)]">← Thư viện khối</Link>
+          <Link to="/admin/library" className="text-sm text-accent">← Thư viện khối</Link>
         </div>
       </div>
     </div>

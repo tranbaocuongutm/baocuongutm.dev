@@ -174,10 +174,10 @@ function useAutosave(pageId: string) {
 
 function SaveState() {
   const { dirty, saving, savedAt, error } = useAppSelector((s) => s.pageEditor);
-  if (error) return <span className="text-[13px] text-[var(--a-red)] max-w-[340px] truncate" title={error}>⚠ {error}</span>;
-  if (saving) return <span className="text-[13px] text-[var(--a-muted)]">Đang lưu…</span>;
-  if (dirty) return <span className="text-[13px] text-[var(--a-orange)]">Chưa lưu</span>;
-  return <span className="text-[13px] text-[var(--a-muted)]">{savedAt ? `Đã lưu ${new Date(savedAt * 1000).toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit", second: "2-digit" })}` : "Đã lưu"}</span>;
+  if (error) return <span className="text-[13px] text-danger max-w-[340px] truncate" title={error}>⚠ {error}</span>;
+  if (saving) return <span className="text-[13px] text-muted">Đang lưu…</span>;
+  if (dirty) return <span className="text-[13px] text-warning">Chưa lưu</span>;
+  return <span className="text-[13px] text-muted">{savedAt ? `Đã lưu ${new Date(savedAt * 1000).toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit", second: "2-digit", timeZone: "Asia/Ho_Chi_Minh" })}` : "Đã lưu"}</span>;
 }
 
 function Palette({ enabled, library, onClose }: { enabled: string[]; library: Lib[]; onClose: () => void }) {
@@ -191,18 +191,18 @@ function Palette({ enabled, library, onClose }: { enabled: string[]; library: Li
   ];
   return (
     <div className="fixed inset-0 z-50 bg-black/30 grid place-items-center p-4" onClick={onClose}>
-      <div className="acard w-full max-w-2xl max-h-[80dvh] overflow-hidden flex flex-col !shadow-2xl" onClick={(e) => e.stopPropagation()}>
-        <div className="p-4 border-b border-[var(--a-line)]"><input autoFocus className="ainput" placeholder="Tìm khối…" value={q} onChange={(e) => setQ(e.target.value)} /></div>
+      <div className="card w-full max-w-2xl max-h-[80dvh] overflow-hidden flex flex-col !shadow-2xl" onClick={(e) => e.stopPropagation()}>
+        <div className="p-4 border-b border-line"><input autoFocus className="input" placeholder="Tìm khối…" value={q} onChange={(e) => setQ(e.target.value)} /></div>
         <div className="overflow-y-auto p-4 grid gap-5">
           {groups.map((g) => g.items.filter((b) => match(b.name + b.description)).length > 0 && (
             <div key={g.name}>
-              <div className="text-xs font-semibold text-[var(--a-muted)] mb-2">{g.name}</div>
+              <div className="text-xs font-semibold text-muted mb-2">{g.name}</div>
               <div className="grid sm:grid-cols-2 gap-2">
                 {g.items.filter((b) => match(b.name + b.description)).map((b) => (
-                  <button key={b.type} className="flex gap-3 text-left p-3 rounded-xl hover:bg-[var(--a-fill)]"
+                  <button key={b.type} className="flex gap-3 text-left p-3 rounded-xl hover:bg-fill"
                     onClick={() => { dispatch(pe.addBlock({ block: { type: b.type, data: { ...defaultData(b.fields), ...defaultData(COMMON_FIELDS) } } as never })); onClose(); }}>
-                    <span className="w-9 h-9 rounded-lg grid place-items-center bg-[var(--a-fill)] text-[var(--a-blue)]"><Icon name={b.icon} /></span>
-                    <span><span className="font-medium block">{b.name}</span><span className="text-xs text-[var(--a-muted)]">{b.description}{b.extension !== "core" && ` · ${EXT_MAP[b.extension]?.name}`}</span></span>
+                    <span className="w-9 h-9 rounded-lg grid place-items-center bg-fill text-accent"><Icon name={b.icon} /></span>
+                    <span><span className="font-medium block">{b.name}</span><span className="text-xs text-muted">{b.description}{b.extension !== "core" && ` · ${EXT_MAP[b.extension]?.name}`}</span></span>
                   </button>
                 ))}
               </div>
@@ -210,13 +210,13 @@ function Palette({ enabled, library, onClose }: { enabled: string[]; library: Li
           ))}
           {library.filter((l) => match(l.name)).length > 0 && (
             <div>
-              <div className="text-xs font-semibold text-[var(--a-muted)] mb-2">Thư viện khối (dùng chung — sửa một nơi, cập nhật mọi trang)</div>
+              <div className="text-xs font-semibold text-muted mb-2">Thư viện khối (dùng chung — sửa một nơi, cập nhật mọi trang)</div>
               <div className="grid sm:grid-cols-2 gap-2">
                 {library.filter((l) => match(l.name)).map((l) => (
-                  <button key={l.id} className="flex gap-3 text-left p-3 rounded-xl hover:bg-[var(--a-fill)]"
+                  <button key={l.id} className="flex gap-3 text-left p-3 rounded-xl hover:bg-fill"
                     onClick={() => { dispatch(pe.addBlock({ block: { type: "library", ref: l.id, data: defaultData(COMMON_FIELDS) } as never })); onClose(); }}>
-                    <span className="w-9 h-9 rounded-lg grid place-items-center bg-[var(--a-fill)] text-[var(--a-orange)]"><Icon name="library" /></span>
-                    <span><span className="font-medium block">{l.name}</span><span className="text-xs text-[var(--a-muted)]">{BLOCK_MAP[l.type]?.name} · v{l.version}</span></span>
+                    <span className="w-9 h-9 rounded-lg grid place-items-center bg-fill text-warning"><Icon name="library" /></span>
+                    <span><span className="font-medium block">{l.name}</span><span className="text-xs text-muted">{BLOCK_MAP[l.type]?.name} · v{l.version}</span></span>
                   </button>
                 ))}
               </div>
@@ -235,7 +235,7 @@ function Outline({ library, onAdd }: { library: Lib[]; onAdd: () => void }) {
   const [over, setOver] = useState<number | null>(null);
   return (
     <div className="grid gap-1 content-start">
-      <div className="flex items-center justify-between px-1 mb-1"><span className="text-xs font-semibold text-[var(--a-muted)]">KHỐI ({doc.blocks.length})</span></div>
+      <div className="flex items-center justify-between px-1 mb-1"><span className="text-xs font-semibold text-muted">KHỐI ({doc.blocks.length})</span></div>
       {doc.blocks.map((b, i) => {
         const lib = b.type === "library" ? library.find((l) => l.id === (b as { ref: string }).ref) : null;
         const def = BLOCK_MAP[lib?.type ?? b.type];
@@ -244,16 +244,16 @@ function Outline({ library, onAdd }: { library: Lib[]; onAdd: () => void }) {
           <div key={b.id} draggable onDragStart={() => setDrag(i)} onDragOver={(e) => { e.preventDefault(); setOver(i); }} onDragEnd={() => { setDrag(null); setOver(null); }}
             onDrop={() => { if (drag !== null) dispatch(pe.reorder({ from: drag, to: i })); setDrag(null); setOver(null); }}
             onClick={() => dispatch(pe.select(b.id))}
-            className={`flex items-center gap-2.5 px-2.5 py-2 rounded-lg cursor-pointer select-none ${selectedId === b.id ? "bg-[var(--a-blue)] text-white" : "hover:bg-[var(--a-fill)]"} ${over === i && drag !== i ? "ring-2 ring-[var(--a-blue)]" : ""}`}>
+            className={`flex items-center gap-2.5 px-2.5 py-2 rounded-lg cursor-pointer select-none ${selectedId === b.id ? "bg-accent text-white" : "hover:bg-fill"} ${over === i && drag !== i ? "ring-2 ring-accent" : ""}`}>
             <Icon name={lib ? "library" : def?.icon ?? "pages"} size={16} />
             <span className="flex-1 min-w-0">
               <span className="block text-[13px] font-medium truncate">{lib ? lib.name : def?.name ?? b.type}</span>
-              {sum && <span className={`block text-[11px] truncate ${selectedId === b.id ? "opacity-80" : "text-[var(--a-muted)]"}`}>{sum}</span>}
+              {sum && <span className={`block text-[11px] truncate ${selectedId === b.id ? "opacity-80" : "text-muted"}`}>{sum}</span>}
             </span>
           </div>
         );
       })}
-      <button className="abtn mt-2" onClick={onAdd}><Icon name="plus" size={15} /> Thêm khối</button>
+      <button className="btn mt-2" onClick={onAdd}><Icon name="plus" size={15} /> Thêm khối</button>
     </div>
   );
 }
@@ -265,37 +265,37 @@ function BlockForm({ library, collections }: { library: Lib[]; collections: { va
   const idx = doc.blocks.findIndex((b) => b.id === selectedId);
   const b = doc.blocks[idx];
   useEffect(() => { if (lf.data?.message) dispatch(actions.toast("ok", lf.data.message)); if (lf.data?.error) dispatch(actions.toast("error", lf.data.error)); }, [lf.data, dispatch]);
-  if (!b) return <div className="text-center text-[var(--a-muted)] py-20">Chọn một khối bên trái để sửa, hoặc thêm khối mới.</div>;
+  if (!b) return <div className="text-center text-muted py-20">Chọn một khối bên trái để sửa, hoặc thêm khối mới.</div>;
   const lib = b.type === "library" ? library.find((l) => l.id === (b as { ref: string }).ref) : null;
   const def = BLOCK_MAP[lib?.type ?? b.type];
   const set = (key: string, value: unknown) => dispatch(pe.updateBlock({ id: b.id, key, value }));
   return (
     <div className="grid gap-5">
       <div className="flex items-center gap-2">
-        <span className="w-9 h-9 rounded-lg grid place-items-center bg-[var(--a-fill)] text-[var(--a-blue)]"><Icon name={lib ? "library" : def?.icon ?? "pages"} /></span>
-        <div className="flex-1"><div className="font-semibold">{lib ? lib.name : def?.name}</div><div className="text-xs text-[var(--a-muted)]">{def?.description}</div></div>
-        <button className="aicon" title="Lên" onClick={() => dispatch(pe.moveBlock({ id: b.id, dir: -1 }))} disabled={idx === 0}><Icon name="up" size={16} /></button>
-        <button className="aicon" title="Xuống" onClick={() => dispatch(pe.moveBlock({ id: b.id, dir: 1 }))} disabled={idx === doc.blocks.length - 1}><Icon name="down" size={16} /></button>
-        <button className="aicon" title="Nhân bản" onClick={() => dispatch(pe.duplicateBlock(b.id))}><Icon name="copy" size={16} /></button>
-        <button className="aicon hover:!text-[var(--a-red)]" title="Xoá khối" onClick={() => dispatch(pe.removeBlock(b.id))}><Icon name="trash" size={16} /></button>
+        <span className="w-9 h-9 rounded-lg grid place-items-center bg-fill text-accent"><Icon name={lib ? "library" : def?.icon ?? "pages"} /></span>
+        <div className="flex-1"><div className="font-semibold">{lib ? lib.name : def?.name}</div><div className="text-xs text-muted">{def?.description}</div></div>
+        <button className="icon-btn" title="Lên" onClick={() => dispatch(pe.moveBlock({ id: b.id, dir: -1 }))} disabled={idx === 0}><Icon name="up" size={16} /></button>
+        <button className="icon-btn" title="Xuống" onClick={() => dispatch(pe.moveBlock({ id: b.id, dir: 1 }))} disabled={idx === doc.blocks.length - 1}><Icon name="down" size={16} /></button>
+        <button className="icon-btn" title="Nhân bản" onClick={() => dispatch(pe.duplicateBlock(b.id))}><Icon name="copy" size={16} /></button>
+        <button className="icon-btn hover:!text-danger" title="Xoá khối" onClick={() => dispatch(pe.removeBlock(b.id))}><Icon name="trash" size={16} /></button>
       </div>
       {lib ? (
-        <div className="rounded-xl bg-[var(--a-fill)] p-4 text-sm grid gap-2">
+        <div className="rounded-xl bg-fill p-4 text-sm grid gap-2">
           <p>Khối dùng chung từ thư viện (phiên bản {lib.version}). Nội dung sửa ở thư viện sẽ cập nhật trên mọi trang dùng nó.</p>
           <div className="flex gap-2">
-            <Link className="abtn abtn-sm" to={`/admin/library/${lib.id}`}>Sửa trong thư viện</Link>
-            <button className="abtn abtn-sm abtn-plain" onClick={() => dispatch(pe.detachLibrary({ id: b.id, type: lib.type, data: lib.data }))}>Tách thành bản riêng</button>
+            <Link className="btn btn-sm" to={`/admin/library/${lib.id}`}>Sửa trong thư viện</Link>
+            <button className="btn btn-sm btn-plain" onClick={() => dispatch(pe.detachLibrary({ id: b.id, type: lib.type, data: lib.data }))}>Tách thành bản riêng</button>
           </div>
         </div>
       ) : def ? (
         <div className="grid gap-4">{def.fields.map((f) => <FieldRow key={f.key} f={f} value={b.data?.[f.key]} onChange={(v) => set(f.key, v)} opts={{ collections }} />)}</div>
-      ) : <p className="text-[var(--a-red)]">Loại khối không còn tồn tại (extension đã gỡ?). Hãy xoá khối này.</p>}
-      <details className="rounded-xl border border-[var(--a-line)]">
+      ) : <p className="text-danger">Loại khối không còn tồn tại (extension đã gỡ?). Hãy xoá khối này.</p>}
+      <details className="rounded-xl border border-line">
         <summary className="px-4 py-3 cursor-pointer text-sm font-semibold">Bố cục khối</summary>
         <div className="grid gap-4 px-4 pb-4">{COMMON_FIELDS.map((f) => <FieldRow key={f.key} f={f} value={b.data?.[f.key]} onChange={(v) => set(f.key, v)} />)}</div>
       </details>
       {!lib && def && (
-        <button className="abtn abtn-plain justify-self-start" onClick={() => {
+        <button className="btn btn-plain justify-self-start" onClick={() => {
           const name = prompt("Tên khối trong thư viện:", def.name);
           if (name) lf.submit({ intent: "to-library", name, block: b } as never, { method: "post", encType: "application/json" });
         }}><Icon name="library" size={15} /> Lưu vào thư viện khối</button>
@@ -312,32 +312,32 @@ function PageSettings({ parents, isHome, path }: { parents: LoaderData["parents"
       <div className="grid gap-1.5">
         <div className="text-[13px] font-semibold">Tên trang</div>
         {(["vi", "en"] as const).map((l) => (
-          <div key={l} className="flex items-center gap-2"><span className="lang-tag">{l}</span><input className="ainput" value={doc.title[l] ?? ""} onChange={(e) => dispatch(pe.setTitle({ lang: l, value: e.target.value }))} /></div>
+          <div key={l} className="flex items-center gap-2"><span className="lang-tag">{l}</span><input className="input" value={doc.title[l] ?? ""} onChange={(e) => dispatch(pe.setTitle({ lang: l, value: e.target.value }))} /></div>
         ))}
       </div>
       {!isHome && (
         <>
           <label className="grid gap-1.5"><span className="text-[13px] font-semibold">Đường dẫn</span>
-            <div className="flex items-center gap-1 text-[var(--a-muted)] text-sm">{path.split("/").slice(0, -1).join("/")}/<input className="ainput !w-auto flex-1 font-mono text-sm" value={meta.slug} onChange={(e) => dispatch(pe.setMeta({ slug: e.target.value }))} /></div>
+            <div className="flex items-center gap-1 text-muted text-sm">{path.split("/").slice(0, -1).join("/")}/<input className="input !w-auto flex-1 font-mono text-sm" value={meta.slug} onChange={(e) => dispatch(pe.setMeta({ slug: e.target.value }))} /></div>
           </label>
           <label className="grid gap-1.5"><span className="text-[13px] font-semibold">Trang cha</span>
-            <select className="ainput" value={meta.parent_id ?? ""} onChange={(e) => dispatch(pe.setMeta({ parent_id: e.target.value || null }))}>
+            <select className="input" value={meta.parent_id ?? ""} onChange={(e) => dispatch(pe.setMeta({ parent_id: e.target.value || null }))}>
               <option value="">— Cấp gốc —</option>
               {parents.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}
             </select>
           </label>
           <div className="flex items-center justify-between"><span className="text-[13px] font-semibold">Hiện trên menu</span>
-            <button type="button" className={`aswitch ${meta.show_in_nav ? "on" : ""}`} onClick={() => dispatch(pe.setMeta({ show_in_nav: !meta.show_in_nav }))}><span /></button>
+            <button type="button" className={`switch ${meta.show_in_nav ? "on" : ""}`} onClick={() => dispatch(pe.setMeta({ show_in_nav: !meta.show_in_nav }))}><span /></button>
           </div>
         </>
       )}
       <div className="grid gap-1.5">
         <div className="text-[13px] font-semibold">Tiêu đề SEO</div>
-        {(["vi", "en"] as const).map((l) => <div key={l} className="flex items-center gap-2"><span className="lang-tag">{l}</span><input className="ainput" maxLength={120} value={doc.seo.title[l] ?? ""} onChange={(e) => dispatch(pe.setSeo({ field: "title", lang: l, value: e.target.value }))} /></div>)}
+        {(["vi", "en"] as const).map((l) => <div key={l} className="flex items-center gap-2"><span className="lang-tag">{l}</span><input className="input" maxLength={120} value={doc.seo.title[l] ?? ""} onChange={(e) => dispatch(pe.setSeo({ field: "title", lang: l, value: e.target.value }))} /></div>)}
       </div>
       <div className="grid gap-1.5">
         <div className="text-[13px] font-semibold">Mô tả SEO</div>
-        {(["vi", "en"] as const).map((l) => <div key={l} className="flex items-start gap-2"><span className="lang-tag mt-2">{l}</span><textarea className="ainput" rows={2} maxLength={300} value={doc.seo.description[l] ?? ""} onChange={(e) => dispatch(pe.setSeo({ field: "description", lang: l, value: e.target.value }))} /></div>)}
+        {(["vi", "en"] as const).map((l) => <div key={l} className="flex items-start gap-2"><span className="lang-tag mt-2">{l}</span><textarea className="input" rows={2} maxLength={300} value={doc.seo.description[l] ?? ""} onChange={(e) => dispatch(pe.setSeo({ field: "description", lang: l, value: e.target.value }))} /></div>)}
       </div>
     </div>
   );
@@ -357,15 +357,15 @@ function Versions({ versions, published, canPublish }: { versions: LoaderData["v
     } else if (f.data.message) dispatch(actions.toast("ok", f.data.message));
     else if (f.data.error) dispatch(actions.toast("error", f.data.error));
   }, [f.state, f.data, dispatch, loading]);
-  if (!versions.length) return <p className="text-[var(--a-muted)] text-sm">Chưa có phiên bản nào. Bấm “Xuất bản” để tạo phiên bản 1.</p>;
+  if (!versions.length) return <p className="text-muted text-sm">Chưa có phiên bản nào. Bấm “Xuất bản” để tạo phiên bản 1.</p>;
   return (
     <ol className="grid gap-1">
       {versions.map((v) => (
-        <li key={v.version} className="flex items-center gap-3 p-2.5 rounded-lg hover:bg-[var(--a-fill)]">
-          <span className={`w-9 text-center text-xs font-semibold rounded-md py-1 ${v.version === published ? "bg-[var(--a-green)] text-white" : "bg-[var(--a-fill)]"}`}>v{v.version}</span>
-          <span className="flex-1 min-w-0"><span className="block text-sm truncate">{v.note || (v.version === published ? "Đang hiển thị" : "—")}</span><span className="text-xs text-[var(--a-muted)]">{fmtDate(v.created_at)} · {v.user ?? "hệ thống"}</span></span>
-          <button className="abtn abtn-sm" disabled={f.state !== "idle"} onClick={() => { setLoading(v.version); f.submit({ intent: "get-version", version: v.version } as never, { method: "post", encType: "application/json" }); }}>Nạp vào nháp</button>
-          {canPublish && v.version !== published && <button className="abtn abtn-sm abtn-plain" onClick={() => confirm(`Đưa trang công khai về phiên bản ${v.version}?`) && f.submit({ intent: "rollback", version: v.version } as never, { method: "post", encType: "application/json" })}>Khôi phục công khai</button>}
+        <li key={v.version} className="flex items-center gap-3 p-2.5 rounded-lg hover:bg-fill">
+          <span className={`w-9 text-center text-xs font-semibold rounded-md py-1 ${v.version === published ? "bg-success text-white" : "bg-fill"}`}>v{v.version}</span>
+          <span className="flex-1 min-w-0"><span className="block text-sm truncate">{v.note || (v.version === published ? "Đang hiển thị" : "—")}</span><span className="text-xs text-muted">{fmtDate(v.created_at)} · {v.user ?? "hệ thống"}</span></span>
+          <button className="btn btn-sm" disabled={f.state !== "idle"} onClick={() => { setLoading(v.version); f.submit({ intent: "get-version", version: v.version } as never, { method: "post", encType: "application/json" }); }}>Nạp vào nháp</button>
+          {canPublish && v.version !== published && <button className="btn btn-sm btn-plain" onClick={() => confirm(`Đưa trang công khai về phiên bản ${v.version}?`) && f.submit({ intent: "rollback", version: v.version } as never, { method: "post", encType: "application/json" })}>Khôi phục công khai</button>}
         </li>
       ))}
     </ol>
@@ -419,21 +419,21 @@ export default function PageEdit() {
   return (
     <div className="-mx-5 -my-6 lg:-mx-10 lg:-my-8 flex flex-col h-dvh">
       {/* thanh trên */}
-      <header className="aglass sticky top-0 z-10 flex flex-wrap items-center gap-3 px-5 py-3 border-b border-[var(--a-line)]">
-        <Link to="/admin/pages" className="aicon" title="Tất cả trang"><Icon name="chevron" className="rotate-180" /></Link>
+      <header className="glass sticky top-0 z-10 flex flex-wrap items-center gap-3 px-5 py-3 border-b border-line">
+        <Link to="/admin/pages" className="icon-btn" title="Tất cả trang"><Icon name="chevron" className="rotate-180" /></Link>
         <div className="min-w-0">
-          <div className="font-semibold truncate">{st.doc.title.vi || "Trang chưa đặt tên"}{d.isHome && <span className="ml-2 badge !text-[var(--a-blue)]">Trang chủ</span>}</div>
-          <div className="text-xs text-[var(--a-muted)] truncate">{d.path} · {publishedHere ? `đang hiển thị v${d.page.published_version}` : "chưa xuất bản"}</div>
+          <div className="font-semibold truncate">{st.doc.title.vi || "Trang chưa đặt tên"}{d.isHome && <span className="ml-2 badge !text-accent">Trang chủ</span>}</div>
+          <div className="text-xs text-muted truncate">{d.path} · {publishedHere ? `đang hiển thị v${d.page.published_version}` : "chưa xuất bản"}</div>
         </div>
         <div className="ml-auto flex items-center gap-2">
           <SaveState />
-          {st.conflict && <button className="abtn abtn-sm" onClick={() => location.reload()}>Tải lại</button>}
-          <button className="aicon" title="Hoàn tác (⌘Z)" disabled={!st.past.length} onClick={() => dispatch(pe.undo())}><Icon name="undo" /></button>
-          <button className="aicon" title="Làm lại (⇧⌘Z)" disabled={!st.future.length} onClick={() => dispatch(pe.redo())}><Icon name="redo" /></button>
-          {publishedHere && <a className="abtn abtn-plain" href={d.path} target="_blank" rel="noopener"><Icon name="external" size={15} /> Xem</a>}
-          {publishedHere && !d.isHome && d.canPublish && <button className="abtn abtn-plain" onClick={() => confirm("Gỡ trang khỏi trang công khai?") && pub.submit({ intent: "unpublish" } as never, { method: "post", encType: "application/json" })}>Gỡ</button>}
+          {st.conflict && <button className="btn btn-sm" onClick={() => location.reload()}>Tải lại</button>}
+          <button className="icon-btn" title="Hoàn tác (⌘Z)" disabled={!st.past.length} onClick={() => dispatch(pe.undo())}><Icon name="undo" /></button>
+          <button className="icon-btn" title="Làm lại (⇧⌘Z)" disabled={!st.future.length} onClick={() => dispatch(pe.redo())}><Icon name="redo" /></button>
+          {publishedHere && <a className="btn btn-plain" href={d.path} target="_blank" rel="noopener"><Icon name="external" size={15} /> Xem</a>}
+          {publishedHere && !d.isHome && d.canPublish && <button className="btn btn-plain" onClick={() => confirm("Gỡ trang khỏi trang công khai?") && pub.submit({ intent: "unpublish" } as never, { method: "post", encType: "application/json" })}>Gỡ</button>}
           {d.canPublish && (
-            <button className="abtn abtn-primary" disabled={st.dirty || st.saving || pub.state !== "idle" || !ready}
+            <button className="btn btn-primary" disabled={st.dirty || st.saving || pub.state !== "idle" || !ready}
               title={st.dirty ? "Đang chờ lưu…" : ""}
               onClick={() => { const note = prompt("Ghi chú cho phiên bản này (không bắt buộc):", ""); if (note !== null) pub.submit({ intent: "publish", rev: st.rev, note } as never, { method: "post", encType: "application/json" }); }}>
               {pub.state !== "idle" ? "Đang xuất bản…" : "Xuất bản"}
@@ -444,12 +444,12 @@ export default function PageEdit() {
 
       {ready && (
         <div className="flex-1 min-h-0 grid lg:grid-cols-[230px_minmax(360px,440px)_1fr]">
-          <aside className="border-r border-[var(--a-line)] p-3 overflow-y-auto bg-[var(--a-card)]">
+          <aside className="border-r border-line p-3 overflow-y-auto bg-paper">
             <Outline library={d.library} onAdd={() => setPalette(true)} />
           </aside>
-          <section className="border-r border-[var(--a-line)] overflow-y-auto bg-[var(--a-card)]">
-            <div className="sticky top-0 z-[1] bg-[var(--a-card)] px-5 pt-4 pb-3 border-b border-[var(--a-line)]">
-              <div className="aseg w-full grid grid-cols-3">
+          <section className="border-r border-line overflow-y-auto bg-paper">
+            <div className="sticky top-0 z-[1] bg-paper px-5 pt-4 pb-3 border-b border-line">
+              <div className="seg w-full grid grid-cols-3">
                 {([["blocks", "Khối"], ["page", "Trang"], ["versions", `Phiên bản (${d.versions.length})`]] as const).map(([k, l]) => (
                   <button key={k} className={tab === k ? "on" : ""} onClick={() => setTab(k)}>{l}</button>
                 ))}
@@ -461,16 +461,16 @@ export default function PageEdit() {
               {tab === "versions" && <Versions versions={d.versions} published={d.page.published_version} canPublish={d.canPublish} />}
             </div>
           </section>
-          <section className="hidden lg:flex flex-col min-w-0 bg-[var(--a-bg)]">
-            <div className="flex items-center gap-2 px-4 py-2.5 border-b border-[var(--a-line)]">
-              <Icon name="eye" size={16} className="text-[var(--a-muted)]" /><span className="text-[13px] text-[var(--a-muted)]">Xem trước bản nháp (tự làm mới sau khi lưu)</span>
+          <section className="hidden lg:flex flex-col min-w-0 bg-bg">
+            <div className="flex items-center gap-2 px-4 py-2.5 border-b border-line">
+              <Icon name="eye" size={16} className="text-muted" /><span className="text-[13px] text-muted">Xem trước bản nháp (tự làm mới sau khi lưu)</span>
               <div className="ml-auto flex gap-2">
-                <div className="aseg">{(["vi", "en"] as const).map((l) => <button key={l} className={lang === l ? "on" : ""} onClick={() => setLang(l)}>{l.toUpperCase()}</button>)}</div>
-                <div className="aseg">{(["desktop", "mobile"] as const).map((v) => <button key={v} className={device === v ? "on" : ""} onClick={() => setDevice(v)}>{v === "desktop" ? "Máy tính" : "Điện thoại"}</button>)}</div>
+                <div className="seg">{(["vi", "en"] as const).map((l) => <button key={l} className={lang === l ? "on" : ""} onClick={() => setLang(l)}>{l.toUpperCase()}</button>)}</div>
+                <div className="seg">{(["desktop", "mobile"] as const).map((v) => <button key={v} className={device === v ? "on" : ""} onClick={() => setDevice(v)}>{v === "desktop" ? "Máy tính" : "Điện thoại"}</button>)}</div>
               </div>
             </div>
             <div className="flex-1 min-h-0 p-4 grid place-items-center">
-              <iframe key={previewSrc} src={previewSrc} title="Xem trước" className="bg-white rounded-xl border border-[var(--a-line)] shadow-sm h-full"
+              <iframe key={previewSrc} src={previewSrc} title="Xem trước" className="bg-white rounded-xl border border-line shadow-sm h-full"
                 style={{ width: device === "mobile" ? 390 : "100%" }} />
             </div>
           </section>

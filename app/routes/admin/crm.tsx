@@ -69,7 +69,7 @@ function Pipeline({ deals, canWrite }: { deals: { id: string; title: string; val
       {DEAL_STAGES.map((s) => {
         const col = list.filter((d) => d.stage === s);
         return (
-          <div key={s} className="rounded-2xl bg-[var(--a-fill)] p-3 min-h-60">
+          <div key={s} className="rounded-2xl bg-fill p-3 min-h-60">
             <div onDragOver={(e) => canWrite && e.preventDefault()}
               onDrop={() => { if (dragId) f.submit({ intent: "deal-stage", id: dragId, stage: s }, { method: "post" }); setDragId(null); }}
               className="min-h-52">
@@ -77,8 +77,8 @@ function Pipeline({ deals, canWrite }: { deals: { id: string; title: string; val
               <div className="grid gap-2">
                 {col.map((d) => (
                   <div key={d.id} draggable={canWrite} onDragStart={() => setDragId(d.id)} className="card p-2.5 cursor-grab active:cursor-grabbing text-sm">
-                    <div className="font-extrabold leading-tight">{d.title}</div>
-                    <Link to={`/admin/crm/${d.contact_id}`} className="text-muted font-semibold hover:underline">{d.contact}</Link>
+                    <div className="font-semibold leading-tight">{d.title}</div>
+                    <Link to={`/admin/crm/${d.contact_id}`} className="text-muted hover:underline">{d.contact}</Link>
                     <div className="font-bold mt-1">{fmtVnd(d.value)}</div>
                   </div>
                 ))}

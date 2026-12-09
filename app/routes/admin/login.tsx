@@ -42,13 +42,13 @@ export default function Login() {
         <div className="text-center mb-6">
           <span className="inline-grid place-items-center w-14 h-14 rounded-2xl text-white text-lg font-bold mb-4" style={{ background: "linear-gradient(135deg,#ff6a3d,#7b5cff)" }}>BC</span>
           <h1 className="text-2xl font-semibold">Đăng nhập</h1>
-          <p className="text-[var(--a-muted)]">baocuongutm CMS</p>
+          <p className="text-muted">baocuongutm CMS</p>
         </div>
         <div className="card p-6">
           <Form method="post" className="grid gap-3">
             <label className="field">Email<input className="input" name="email" type="email" autoComplete="username" required autoFocus /></label>
             <label className="field">Mật khẩu<input className="input" name="password" type="password" autoComplete="current-password" required /></label>
-            {a?.error && <p className="text-red-600 font-bold text-sm" role="alert">{a.error}</p>}
+            {a?.error && <p className="text-danger font-bold text-sm" role="alert">{a.error}</p>}
             <button className="btn btn-primary mt-2" disabled={busy}>{busy ? "Đang vào…" : "Đăng nhập"}</button>
           </Form>
         </div>

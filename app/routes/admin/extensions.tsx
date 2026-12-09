@@ -103,7 +103,11 @@ export async function action({ request, context }: Route.ActionArgs) {
         if (f.type === "number") { const n = Number(v); if (!Number.isFinite(n) || (f.min != null && n < f.min) || (f.max != null && n > f.max)) return data({ ok: false, error: `${f.label}: ngoài giới hạn ${f.min}–${f.max}` }, { status: 400 }); clean[f.key] = n; }
         else if (f.type === "select") { if (!f.options?.some((o) => o.value === v)) return data({ ok: false, error: `${f.label}: giá trị không hợp lệ` }, { status: 400 }); clean[f.key] = v; }
         else if (f.type === "toggle") clean[f.key] = !!v;
-        else clean[f.key] = String(v ?? "").slice(0, 500);
+        else {
+          const str = String(v ?? "").trim().slice(0, 500);
+          if (/(Address|To)$/.test(f.key) && str && !/^[^@\s<>]+@[^@\s<>]+\.[^@\s<>]+$/.test(str)) return data({ ok: false, error: `${f.label}: không phải địa chỉ email` }, { status: 400 });
+          clean[f.key] = str;
+        }
       }
       await run(d, "UPDATE extensions SET settings = ?, updated_at = ? WHERE key = ?", JSON.stringify(clean), now(), m.key);
       await log("settings", cur.installed_version, cur.installed_version);
@@ -128,33 +132,33 @@ function ExtCard({ e }: { e: Ext }) {
   return (
     <div className="card p-5 grid gap-3">
       <div className="flex items-start gap-3">
-        <span className={`w-11 h-11 rounded-xl grid place-items-center ${e.enabled ? "bg-[var(--a-blue)] text-white" : "bg-[var(--a-fill)] text-[var(--a-muted)]"}`}><Icon name="ext" /></span>
+        <span className={`w-11 h-11 rounded-xl grid place-items-center ${e.enabled ? "bg-accent text-white" : "bg-fill text-muted"}`}><Icon name="ext" /></span>
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 flex-wrap">
             <span className="font-semibold">{e.name}</span>
             <span className="badge">v{e.installedVersion ?? e.version}</span>
-            {e.update && <span className="badge !text-[var(--a-orange)]">có bản {e.version}</span>}
+            {e.update && <span className="badge !text-warning">có bản {e.version}</span>}
           </div>
-          <p className="text-sm text-[var(--a-muted)] mt-0.5">{e.description}</p>
-          <div className="text-xs text-[var(--a-muted)] mt-1">
+          <p className="text-sm text-muted mt-0.5">{e.description}</p>
+          <div className="text-xs text-muted mt-1">
             {e.blocks.length > 0 && <>Khối: {e.blocks.join(", ")} · </>}
             {e.requires.length > 0 && <>Cần: {e.requires.map((r) => EXT_MAP[r]?.name ?? r).join(", ")} · </>}
             {e.author}
           </div>
         </div>
-        {e.installed && <button type="button" role="switch" aria-checked={e.enabled} aria-label="Bật/tắt" disabled={busy || e.update} className={`aswitch ${e.enabled ? "on" : ""}`} onClick={() => go("toggle")}><span /></button>}
+        {e.installed && <button type="button" role="switch" aria-checked={e.enabled} aria-label="Bật/tắt" disabled={busy || e.update} className={`switch ${e.enabled ? "on" : ""}`} onClick={() => go("toggle")}><span /></button>}
       </div>
-      {f.data?.error && <p className="text-sm text-[var(--a-red)]">{f.data.error}</p>}
+      {f.data?.error && <p className="text-sm text-danger">{f.data.error}</p>}
       <div className="flex flex-wrap gap-2">
-        {!e.installed && <button className="abtn abtn-primary abtn-sm" disabled={busy} onClick={() => go("install")}>Cài đặt</button>}
-        {e.update && <button className="abtn abtn-primary abtn-sm" disabled={busy} onClick={() => go("update")}>Cập nhật lên {e.version}</button>}
-        {e.installed && e.settings.length > 0 && <button className="abtn abtn-sm" onClick={() => setShowSettings(!showSettings)}>Cài đặt</button>}
-        {e.installed && !e.locked && <button className="abtn abtn-sm abtn-danger ml-auto" disabled={busy} onClick={() => confirm(`Gỡ ${e.name}? Dữ liệu (bài, khách…) vẫn giữ trong D1.`) && go("uninstall")}>Gỡ</button>}
+        {!e.installed && <button className="btn btn-primary btn-sm" disabled={busy} onClick={() => go("install")}>Cài đặt</button>}
+        {e.update && <button className="btn btn-primary btn-sm" disabled={busy} onClick={() => go("update")}>Cập nhật lên {e.version}</button>}
+        {e.installed && e.settings.length > 0 && <button className="btn btn-sm" onClick={() => setShowSettings(!showSettings)}>Cài đặt</button>}
+        {e.installed && !e.locked && <button className="btn btn-sm btn-danger ml-auto" disabled={busy} onClick={() => confirm(`Gỡ ${e.name}? Dữ liệu (bài, khách…) vẫn giữ trong D1.`) && go("uninstall")}>Gỡ</button>}
       </div>
       {showSettings && (
-        <div className="grid gap-4 pt-3 border-t border-[var(--a-line)]">
+        <div className="grid gap-4 pt-3 border-t border-line">
           {e.settings.map((fd) => <FieldRow key={fd.key} f={fd} value={vals[fd.key]} onChange={(v) => setVals({ ...vals, [fd.key]: v })} />)}
-          <button className="abtn abtn-primary abtn-sm justify-self-start" disabled={busy} onClick={() => go("settings", { settings: vals })}>Lưu cài đặt</button>
+          <button className="btn btn-primary btn-sm justify-self-start" disabled={busy} onClick={() => go("settings", { settings: vals })}>Lưu cài đặt</button>
         </div>
       )}
     </div>
@@ -166,23 +170,23 @@ export default function Extensions() {
   return (
     <>
       <PageHead title="Extensions" />
-      <p className="text-[var(--a-muted)] -mt-3 mb-5">Bật/tắt tính năng và loại khối giao diện. Hệ thống kiểm tra phụ thuộc, phiên bản và khối đang dùng trước mọi thay đổi; mọi thao tác đều ghi nhật ký.</p>
+      <p className="text-muted -mt-3 mb-5">Bật/tắt tính năng và loại khối giao diện. Hệ thống kiểm tra phụ thuộc, phiên bản và khối đang dùng trước mọi thay đổi; mọi thao tác đều ghi nhật ký.</p>
       <div className="grid gap-4 md:grid-cols-2">{extensions.map((e) => <ExtCard key={e.key + e.installedVersion + e.enabled} e={e} />)}</div>
       <div className="grid gap-4 lg:grid-cols-3 mt-8">
         <div className="card p-5">
           <h2 className="font-semibold mb-3">Phiên bản hệ thống</h2>
           <div className="flex justify-between text-sm py-1"><span>Lõi CMS</span><span className="font-mono">{core}</span></div>
-          {libs.map((l) => <div key={l.name} className="flex justify-between text-sm py-1 border-t border-[var(--a-line)]"><span>{l.name}</span><span className="font-mono text-[var(--a-muted)]">{l.range}</span></div>)}
+          {libs.map((l) => <div key={l.name} className="flex justify-between text-sm py-1 border-t border-line"><span>{l.name}</span><span className="font-mono text-muted">{l.range}</span></div>)}
         </div>
         <div className="card p-5">
           <h2 className="font-semibold mb-3">Migration D1 đã áp</h2>
-          {migrations.map((m) => <div key={m.name} className="flex justify-between text-sm py-1 border-t first:border-t-0 border-[var(--a-line)]"><span className="font-mono">{m.name}</span><span className="text-[var(--a-muted)]">{m.applied_at?.slice(0, 16)}</span></div>)}
-          {!migrations.length && <p className="text-sm text-[var(--a-muted)]">Không đọc được bảng migration.</p>}
+          {migrations.map((m) => <div key={m.name} className="flex justify-between text-sm py-1 border-t first:border-t-0 border-line"><span className="font-mono">{m.name}</span><span className="text-muted">{m.applied_at?.slice(0, 16)}</span></div>)}
+          {!migrations.length && <p className="text-sm text-muted">Không đọc được bảng migration.</p>}
         </div>
         <div className="card p-5">
           <h2 className="font-semibold mb-3">Nhật ký extension</h2>
-          {log.map((l, i) => <div key={i} className="text-sm py-1 border-t first:border-t-0 border-[var(--a-line)]"><b>{EXT_MAP[l.key]?.name ?? l.key}</b> · {l.action}{l.to_version && ` → v${l.to_version}`}<div className="text-xs text-[var(--a-muted)]">{fmtDate(l.at)} · {l.user ?? "hệ thống"}</div></div>)}
-          {!log.length && <p className="text-sm text-[var(--a-muted)]">Chưa có thay đổi.</p>}
+          {log.map((l, i) => <div key={i} className="text-sm py-1 border-t first:border-t-0 border-line"><b>{EXT_MAP[l.key]?.name ?? l.key}</b> · {l.action}{l.to_version && ` → v${l.to_version}`}<div className="text-xs text-muted">{fmtDate(l.at)} · {l.user ?? "hệ thống"}</div></div>)}
+          {!log.length && <p className="text-sm text-muted">Chưa có thay đổi.</p>}
         </div>
       </div>
     </>

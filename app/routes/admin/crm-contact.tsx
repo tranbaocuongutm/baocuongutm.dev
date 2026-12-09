@@ -2,7 +2,8 @@ import { Form, Link, redirect, useLoaderData, data, useFetcher } from "react-rou
 import { useState } from "react";
 import type { Route } from "./+types/crm-contact";
 import { requirePerm } from "~/lib/auth.server";
-import { all, audit, db, json, now, one, run, uid } from "~/lib/db.server";
+import { all, audit, db, env, json, now, one, run, uid } from "~/lib/db.server";
+import { emailSettings, sendMail } from "~/lib/email.server";
 import { can } from "~/lib/perms";
 import { PageHead, Status, fmtDate, fmtVnd, useActionToast } from "~/components/admin/ui";
 import { useAi } from "~/components/admin/AiPanel";
@@ -15,13 +16,16 @@ export async function loader({ params, context }: Route.LoaderArgs) {
   const d = db(context);
   const c = await one<Contact>(d, "SELECT * FROM crm_contacts WHERE id = ?", params.id);
   if (!c) throw new Response("Not found", { status: 404 });
-  const [deals, acts, users] = await Promise.all([
+  const [deals, acts, users, mails, es] = await Promise.all([
     all<{ id: string; title: string; value: number; stage: string; expected_close: number | null }>(d, "SELECT * FROM crm_deals WHERE contact_id = ? ORDER BY created_at DESC", c.id),
     all<{ id: string; kind: string; content: string; due_at: number | null; done: number; created_at: number; user: string | null }>(d,
       "SELECT a.*, u.name user FROM crm_activities a LEFT JOIN users u ON u.id = a.user_id WHERE contact_id = ? ORDER BY a.created_at DESC LIMIT 100", c.id),
     all<{ id: string; name: string }>(d, "SELECT id, name FROM users WHERE status='active' ORDER BY name"),
+    all<{ id: string; direction: string; subject: string; text_body: string; status: string; created_at: number; message_id: string | null }>(d,
+      "SELECT id, direction, subject, text_body, status, created_at, message_id FROM email_messages WHERE contact_id = ? ORDER BY created_at DESC LIMIT 30", c.id),
+    emailSettings(env(context)),
   ]);
-  return { c: { ...c, tags: json<string[]>(c.tags, []) }, deals, acts, users, canWrite: can(u.role, "crm.write"), canAi: can(u.role, "ai.use") };
+  return { c: { ...c, tags: json<string[]>(c.tags, []) }, deals, acts, users, mails, emailOn: !!es, canWrite: can(u.role, "crm.write"), canAi: can(u.role, "ai.use") };
 }
 
 export async function action({ params, request, context }: Route.ActionArgs) {
@@ -59,6 +63,21 @@ export async function action({ params, request, context }: Route.ActionArgs) {
       await run(d, "INSERT INTO crm_deals (id, contact_id, title, value, owner_id) VALUES (?,?,?,?,?)", uid("dl_"), id, title, Math.max(0, Math.round(Number(s("value").replace(/\D/g, "")) || 0)), u.id);
       break;
     }
+    case "send-email": {
+      const c = await one<{ email: string | null }>(d, "SELECT email FROM crm_contacts WHERE id = ?", id);
+      const es = await emailSettings(env(context));
+      if (!es) return data({ error: "Extension Email đang tắt" }, { status: 400 });
+      if (!c?.email) return data({ error: "Khách chưa có email" }, { status: 400 });
+      const subject = s("subject", 200), text = s("text", 20_000);
+      if (!subject || !text) return data({ error: "Cần tiêu đề và nội dung" }, { status: 400 });
+      const last = await one<{ message_id: string | null }>(d, "SELECT message_id FROM email_messages WHERE contact_id = ? AND direction = 'in' ORDER BY created_at DESC LIMIT 1", id);
+      const r = await sendMail(env(context), es, { to: c.email, subject, text, contactId: id, userId: u.id, inReplyTo: subject.startsWith("Re:") ? last?.message_id : null });
+      if (!r.ok) return data({ error: `Gửi lỗi: ${r.error}` }, { status: 502 });
+      await run(d, "INSERT INTO crm_activities (id, contact_id, kind, content, user_id) VALUES (?,?, 'email', ?, ?)", uid("ac_"), id, `✉ ${subject}\n\n${text.slice(0, 2000)}`, u.id);
+      await run(d, "UPDATE crm_contacts SET updated_at = ?, stage = CASE WHEN stage = 'lead' THEN 'contacted' ELSE stage END WHERE id = ?", now(), id);
+      await audit(context, request, u.id, "crm.send-email", "contact", id);
+      return { ok: true, message: "Đã gửi email" };
+    }
     case "ai-summary":
       await run(d, "UPDATE crm_contacts SET ai_summary = ?, updated_at = ? WHERE id = ?", s("summary", 4000), now(), id);
       break;
@@ -74,7 +93,9 @@ export async function action({ params, request, context }: Route.ActionArgs) {
 export const meta = () => [{ title: "Khách hàng — CMS" }];
 
 export default function ContactPage() {
-  const { c, deals, acts, users, canWrite, canAi } = useLoaderData<typeof loader>();
+  const { c, deals, acts, users, mails, emailOn, canWrite, canAi } = useLoaderData<typeof loader>();
+  const lastIn = mails.find((m) => m.direction === "in");
+  const [subject, setSubject] = useState(lastIn ? (lastIn.subject.startsWith("Re:") ? lastIn.subject : `Re: ${lastIn.subject}`) : "");
   useActionToast();
   const ai = useAi();
   const save = useFetcher();
@@ -114,8 +135,33 @@ export default function ContactPage() {
             </fieldset>
           </Form>
 
+          {emailOn && (
+            <section className="card p-5">
+              <div className="mb-3 flex items-center gap-2"><h2 className="text-lg font-semibold">Email</h2><span className="text-sm text-muted">{c.email ?? "chưa có địa chỉ"}</span></div>
+              {canWrite && c.email && (
+                <Form method="post" className="grid gap-2" onSubmit={(e) => setTimeout(() => { (e.target as HTMLFormElement).reset(); setReply(""); })}>
+                  <input type="hidden" name="intent" value="send-email" />
+                  <input className="input" name="subject" placeholder="Tiêu đề" required value={subject} onChange={(e) => setSubject(e.target.value)} />
+                  <textarea className="input" name="text" rows={5} required placeholder="Nội dung (có thể dùng nút “Soạn tin trả lời” của AI)" value={reply} onChange={(e) => setReply(e.target.value)} />
+                  <button className="btn btn-primary justify-self-start">Gửi email</button>
+                </Form>
+              )}
+              {mails.length > 0 && (
+                <ol className="mt-4 grid gap-2">
+                  {mails.map((m) => (
+                    <li key={m.id} className={`rounded-xl p-3 text-sm ${m.direction === "in" ? "bg-fill/60" : "ml-8 bg-accent/8 ring-1 ring-accent/15"}`}>
+                      <div className="flex gap-2 text-xs text-muted"><span>{m.direction === "in" ? "Khách gửi" : "Đã gửi"}</span>{m.status === "failed" && <span className="text-danger">· lỗi</span>}<span className="ml-auto">{fmtDate(m.created_at)}</span></div>
+                      <div className="font-medium">{m.subject}</div>
+                      <p className="line-clamp-4 whitespace-pre-wrap text-muted">{m.text_body}</p>
+                    </li>
+                  ))}
+                </ol>
+              )}
+            </section>
+          )}
+
           <section>
-            <h2 className="font-extrabold text-lg mb-2">Hoạt động</h2>
+            <h2 className="font-semibold text-lg mb-2">Hoạt động</h2>
             {canWrite && (
               <Form method="post" className="card p-3 flex flex-wrap gap-2 mb-3" onSubmit={(e) => setTimeout(() => (e.target as HTMLFormElement).reset())}>
                 <input type="hidden" name="intent" value="activity" />
@@ -142,7 +188,7 @@ export default function ContactPage() {
 
         <aside className="grid gap-5 content-start">
           <div className="card p-4">
-            <h3 className="font-extrabold mb-2">Deal</h3>
+            <h3 className="font-semibold mb-2">Deal</h3>
             <ul className="grid gap-2 mb-3">
               {deals.map((d) => <li key={d.id} className="flex gap-2 items-center text-sm"><span className="font-bold flex-1">{d.title}</span><span>{fmtVnd(d.value)}</span><Status s={d.stage} /></li>)}
               {!deals.length && <li className="text-sm text-muted">Chưa có deal.</li>}
@@ -157,7 +203,7 @@ export default function ContactPage() {
           </div>
           {canAi && (
             <div className="card p-4 grid gap-2">
-              <h3 className="font-extrabold">✦ AI cho khách này</h3>
+              <h3 className="font-semibold">✦ AI cho khách này</h3>
               {c.ai_summary && <pre className="whitespace-pre-wrap text-sm bg-bg rounded-xl p-3 font-sans">{c.ai_summary}</pre>}
               <div className="flex flex-wrap gap-2">
                 <button className="btn btn-sm" disabled={ai.isPending} onClick={async () => {
@@ -166,8 +212,8 @@ export default function ContactPage() {
                 }}>Tóm tắt khách</button>
                 <button className="btn btn-sm" disabled={ai.isPending} onClick={async () => setReply((await ai.mutateAsync({ task: "crm_reply", input: { lang: "vi", text: history() } })).text)}>Soạn tin trả lời</button>
               </div>
-              {ai.isPending && <p className="text-sm font-bold text-muted animate-pulse">AI đang nghĩ…</p>}
-              {ai.error && <p className="text-sm font-bold text-red-600">{ai.error.message}</p>}
+              {ai.isPending && <p className="text-sm font-medium text-muted animate-pulse">AI đang nghĩ…</p>}
+              {ai.error && <p className="text-sm font-bold text-danger">{ai.error.message}</p>}
               {reply && (
                 <>
                   <textarea className="input text-sm" value={reply} onChange={(e) => setReply(e.target.value)} />
@@ -176,7 +222,7 @@ export default function ContactPage() {
               )}
             </div>
           )}
-          <div className="text-xs text-muted font-semibold">Tạo {fmtDate(c.created_at)} · Cập nhật {fmtDate(c.updated_at)}</div>
+          <div className="text-xs text-muted">Tạo {fmtDate(c.created_at)} · Cập nhật {fmtDate(c.updated_at)}</div>
         </aside>
       </div>
     </>
