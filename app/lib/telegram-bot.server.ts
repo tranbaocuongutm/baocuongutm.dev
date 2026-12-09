@@ -238,6 +238,11 @@ async function onCallback(c: Ctx, q: NonNullable<Update["callback_query"]>) {
   }
 
   if (kind === "t") {
+    if (a === "clr") {
+      const r = await run(db(c), "DELETE FROM tasks WHERE done = 1");
+      await answer(`Đã xoá ${r.meta.changes ?? 0} việc đã xong`);
+      return edit(c, chat, mid, ...(await tasksView(c)));
+    }
     const t = await one<{ id: string; title: string; due_at: number | null; repeat: Repeat }>(db(c), "SELECT id, title, due_at, repeat FROM tasks WHERE id = ?", b);
     if (!t) return answer("Việc này không còn.");
     if (a === "d") {
@@ -655,13 +660,19 @@ async function addTask(c: Ctx, chat: number, text: string) {
 async function tasksView(c: Ctx): Promise<[string, Kb]> {
   const rows = await all<{ id: string; title: string; due_at: number | null; repeat: Repeat }>(db(c),
     "SELECT id, title, due_at, repeat FROM tasks WHERE done = 0 ORDER BY due_at IS NULL, due_at LIMIT 10");
-  if (!rows.length) return ["🎉 Không còn việc nào. Thêm việc: <code>/task mai 9h gọi khách</code>", [[{ text: "« Menu", callback_data: "m:home" }]]];
+  if (!rows.length) {
+    const done = (await one<{ n: number }>(db(c), "SELECT COUNT(*) n FROM tasks WHERE done = 1"))?.n ?? 0;
+    return ["🎉 Không còn việc nào. Thêm việc: <code>/task mai 9h gọi khách</code>", [
+      ...(done ? [[{ text: `🧹 Xoá ${done} việc đã xong`, callback_data: "t:clr:0" }]] : []), [{ text: "« Menu", callback_data: "m:home" }]]];
+  }
   const t = now();
   const lines = rows.map((r, i) => `${i + 1}. ${r.due_at && r.due_at < t ? "🔴" : "⚪️"} ${esc(r.title)}${r.due_at ? ` — <i>${fmtDateTime(r.due_at)}</i>` : ""}${r.repeat ? ` 🔁` : ""}`);
   const kb: Kb = rows.map((r, i) => [
     { text: `✅ ${i + 1}`, callback_data: `t:d:${r.id}` }, { text: "+1h", callback_data: `t:s1:${r.id}` },
     { text: "Mai 8h", callback_data: `t:sm:${r.id}` }, { text: "🗑", callback_data: `t:x:${r.id}` },
   ]);
+  const done = (await one<{ n: number }>(db(c), "SELECT COUNT(*) n FROM tasks WHERE done = 1"))?.n ?? 0;
+  if (done) kb.push([{ text: `🧹 Xoá ${done} việc đã xong`, callback_data: "t:clr:0" }]);
   kb.push([{ text: "« Menu", callback_data: "m:home" }]);
   return [`<b>Việc cần làm</b>\n${lines.join("\n")}`, kb];
 }

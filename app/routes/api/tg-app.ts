@@ -116,6 +116,10 @@ export async function action({ request, context }: Route.ActionArgs) {
       return J({ ok: true, at: w.at });
     }
     case "taskDelete": await run(d, "DELETE FROM tasks WHERE id=?", body.id); return J({ ok: true });
+    case "taskClearDone": {
+      const r = await run(d, "DELETE FROM tasks WHERE done = 1");
+      return J({ ok: true, n: r.meta.changes ?? 0 });
+    }
     case "leads": {
       const rows = await all(d, `SELECT c.id, c.name, c.email, c.phone, c.stage, c.created_at,
           (SELECT content FROM crm_activities a WHERE a.contact_id = c.id ORDER BY a.created_at DESC LIMIT 1) AS msg

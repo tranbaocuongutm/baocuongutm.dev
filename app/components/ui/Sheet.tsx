@@ -24,8 +24,8 @@ export function Sheet({ open, onClose, title, children, footer, initialFocus, ta
   }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!mounted || !open) return null;
   return createPortal(
-    <div className="fixed inset-0 z-[70] flex items-end justify-center" role="presentation">
-      <div className="absolute inset-0 bg-black/40 animate-[fade_.2s_ease-out]" onClick={onClose} />
+    <div className="fixed inset-0 z-[70] flex items-end justify-center overscroll-contain" role="presentation">
+      <div className="absolute inset-0 touch-none bg-black/40 animate-[fade_.2s_ease-out]" onClick={onClose} />
       <div ref={panel} role="dialog" aria-modal="true" aria-label={typeof title === "string" ? title : undefined} tabIndex={-1}
         className={`relative flex ${tall ? "h-[75dvh]" : ""} max-h-[88dvh] w-full max-w-lg flex-col rounded-t-[22px] bg-paper text-ink shadow-2xl outline-none animate-[sheet_.28s_cubic-bezier(.2,.8,.2,1)]`}
         style={{ transform: dy ? `translateY(${dy}px)` : undefined, transition: start.current === null ? "transform .2s" : "none" }}>
@@ -37,7 +37,7 @@ export function Sheet({ open, onClose, title, children, footer, initialFocus, ta
           <div className="mx-auto h-1.5 w-10 rounded-full bg-ink/20" />
           {title && <div className="mt-3 text-center text-[15px] font-semibold">{title}</div>}
         </div>
-        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">{children}</div>
+        <div className="min-h-0 flex-1 touch-pan-y overflow-y-auto overscroll-contain [-webkit-overflow-scrolling:touch]">{children}</div>
         {footer && <div className="shrink-0 border-t border-line p-3">{footer}</div>}
         <div className="shrink-0" style={{ height: "env(safe-area-inset-bottom)" }} />
       </div>

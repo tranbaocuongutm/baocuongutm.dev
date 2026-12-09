@@ -372,13 +372,27 @@ function Empty({ icon: I, text, action, onAction }: { icon: typeof Inbox; text: 
   );
 }
 
+/** Khoá cuộn trang nền (an toàn cho iOS/WebView Telegram): ghim body tại vị trí đang cuộn */
+function useLockScroll() {
+  useEffect(() => {
+    const b = document.body, h = document.documentElement, y = scrollY;
+    const prev = [b.style.position, b.style.top, b.style.width, b.style.overflow, h.style.overflow];
+    b.style.position = "fixed"; b.style.top = `-${y}px`; b.style.width = "100%"; b.style.overflow = "hidden"; h.style.overflow = "hidden";
+    return () => {
+      [b.style.position, b.style.top, b.style.width, b.style.overflow, h.style.overflow] = prev;
+      scrollTo(0, y);
+    };
+  }, []);
+}
+
 function Sheet({ close, children }: { close: () => void; children: ReactNode }) {
   useBack(close);
+  useLockScroll();
   return (
     <div className="sheet-bg" onClick={close}>
       <div className="sheet" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true">
         <div className="grab" />
-        {children}
+        <div className="sheet-body">{children}</div>
       </div>
     </div>
   );
@@ -670,6 +684,19 @@ function Tasks() {
     }
   };
 
+  const remove = async (t: Task): Promise<void> => {
+    if (!(await confirmTg(`Xoá việc “${t.title.slice(0, 60)}”?`))) return;
+    const before = list.data;
+    list.patch((d) => ({ items: d.items.filter((x) => x.id !== t.id) }));
+    try { await api("taskDelete", { id: t.id }); haptic("ok"); say("Đã xoá việc"); refresh(); }
+    catch (e) { if (before) list.patch(() => before); say((e as Error).message, "error", () => void remove(t)); }
+  };
+  const clearDone = async (): Promise<void> => {
+    if (!(await confirmTg("Xoá tất cả việc đã xong?"))) return;
+    try { const r = await api<{ n: number }>("taskClearDone"); say(`Đã xoá ${r.n} việc`); list.reload(); refresh(); }
+    catch (e) { say((e as Error).message, "error", () => void clearDone()); }
+  };
+
   const now = Date.now() / 1000;
   const openItems = items?.filter((t) => !t.done) ?? [];
   const doneItems = items?.filter((t) => t.done) ?? [];
@@ -698,14 +725,15 @@ function Tasks() {
                     <span>{t.title}</span>
                     {t.due_at && <small className={t.due_at < now ? "late" : "hint"}>{t.repeat ? <Repeat size={12} /> : <Clock size={12} />} {fmtDateTime(t.due_at)}{t.repeat ? ` · ${REPEAT[t.repeat] ?? ""}` : ""}</small>}
                   </button>
+                  <button className="del" aria-label={`Xoá việc: ${t.title}`} onClick={() => void remove(t)}><Trash2 size={17} /></button>
                 </div>
               ))}
             </div>
           )}
           {doneItems.length > 0 && <>
-            <h2>Đã xong (3 ngày qua)</h2>
+            <div className="inrow between"><h2>Đã xong (3 ngày qua)</h2><button className="ghost fit danger" onClick={() => void clearDone()}><Trash2 size={15} /> Xoá hết</button></div>
             <div className="list dim">
-              {doneItems.map((t) => <div key={t.id} className="row task"><button className="check on" aria-label={`Mở lại: ${t.title}`} onClick={() => void toggle(t)}><Check size={14} /></button><span className="grow strike">{t.title}</span></div>)}
+              {doneItems.map((t) => <div key={t.id} className="row task"><button className="check on" aria-label={`Mở lại: ${t.title}`} onClick={() => void toggle(t)}><Check size={14} /></button><span className="grow strike">{t.title}</span><button className="del" aria-label={`Xoá việc: ${t.title}`} onClick={() => void remove(t)}><Trash2 size={17} /></button></div>)}
             </div>
           </>}
         </>
@@ -1005,6 +1033,7 @@ const CSS = `
 .pill{display:inline-flex;gap:5px;align-items:center;font-size:13px;background:var(--bg2);padding:6px 11px;border-radius:999px;color:var(--link);text-decoration:none}
 .avatar{width:30px;height:30px;border-radius:50%;background:var(--bg2);color:var(--acc);display:grid;place-items:center;font-weight:700;flex:none}
 .unread{color:var(--link)}.udot{width:8px;height:8px;border-radius:50%;background:var(--link);flex:none}.strike{text-decoration:line-through;color:var(--hint)}
+.del{flex:none;width:36px;height:36px;display:grid;place-items:center;border-radius:10px;color:var(--red)}.del:active{background:var(--bg2)}
 .task .check{width:24px;height:24px;border-radius:50%;border:2px solid var(--hint);flex:none;display:grid;place-items:center}.task .check.on{background:var(--acc);border-color:var(--acc);color:var(--acctx)}
 .task .txt{display:flex;flex-direction:column;gap:2px;align-items:flex-start}
 .sw{width:46px;height:28px;border-radius:999px;background:var(--sep);position:relative;flex:none;transition:.2s}.sw:after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:.2s}
@@ -1017,8 +1046,11 @@ const CSS = `
 .tabs button{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;color:var(--hint);padding:4px 0;position:relative;text-align:center}
 .tabs button.on{color:var(--acc)}.tabs .dot{position:absolute;top:2px;right:calc(50% - 16px);width:8px;height:8px;border-radius:50%;background:var(--red)}
 .icon{width:38px;height:38px;border-radius:50%;background:var(--sec);display:grid;place-items:center}.icon:disabled{opacity:.6}
-.sheet-bg{position:fixed;inset:0;background:rgba(0,0,0,.4);display:flex;align-items:flex-end;z-index:20;animation:fade .15s}
-.sheet{background:var(--bg);width:100%;max-height:88%;overflow-y:auto;border-radius:20px 20px 0 0;padding:8px 16px calc(18px + var(--tg-safe-area-inset-bottom,0px) + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:10px;animation:up .22s ease-out}
+.sheet-bg{position:fixed;inset:0;background:rgba(0,0,0,.4);display:flex;align-items:flex-end;z-index:20;animation:fade .15s;touch-action:none;overscroll-behavior:contain}
+.sheet{background:var(--bg);width:100%;max-height:88vh;max-height:88dvh;overflow:hidden;border-radius:20px 20px 0 0;display:flex;flex-direction:column;animation:up .22s ease-out;touch-action:pan-y}
+.sheet>.grab{flex:none;margin:8px auto 4px}
+.sheet-body{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y;padding:4px 16px calc(18px + var(--tg-safe-area-inset-bottom,0px) + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:10px}
+.sheet-body>*{flex-shrink:0}
 .sheet .list{background:var(--bg2);flex:none}.sheet .cover{width:100%;height:140px;object-fit:cover;border-radius:12px;flex:none}
 .grab{width:38px;height:5px;border-radius:3px;background:var(--sep);margin:2px auto 6px;flex:none}
 .when{display:flex;flex-direction:column;gap:8px;background:var(--bg2);border-radius:14px;padding:12px}.when .chips{padding-bottom:2px}.when .chips button{background:var(--bg)}

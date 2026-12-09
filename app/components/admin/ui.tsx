@@ -1,3 +1,4 @@
+import { STATUS, TONE_CLASS, statusLabel, statusTone } from "~/lib/status";
 import { useEffect, type ReactNode } from "react";
 import { useActionData, useNavigation } from "react-router";
 import { actions, useAppDispatch, useAppSelector } from "~/store";
@@ -44,12 +45,9 @@ export function useActionToast() {
   return a;
 }
 
-export const STATUS_COLORS: Record<string, string> = {
-  draft: "text-muted", review: "text-warning", scheduled: "text-sky-600", published: "text-success", archived: "text-muted",
-  lead: "text-sky-600", contacted: "text-warning", qualified: "text-violet-600", customer: "text-success", churned: "text-muted",
-  new: "text-sky-600", proposal: "text-warning", negotiation: "text-violet-600", won: "text-success", lost: "text-danger",
-};
-export const Status = ({ s }: { s: string }) => <span className={`badge ${STATUS_COLORS[s] ?? ""}`}>{s}</span>;
+export const STATUS_COLORS: Record<string, string> = Object.fromEntries(Object.keys(STATUS).map((k) => [k, TONE_CLASS[statusTone(k)]]));
+/** Huy hiệu trạng thái: nhãn tiếng Việt, màu theo nhóm (xem app/lib/status.ts) */
+export const Status = ({ s, label }: { s: string; label?: string }) => <span className={`badge ${TONE_CLASS[statusTone(s)]}`} title={s}>{label ?? statusLabel(s)}</span>;
 
 /** dd/mm/yyyy hh:mm, giờ Việt Nam — xem app/lib/time.ts */
 export { fmtDateTime as fmtDate } from "~/lib/time";

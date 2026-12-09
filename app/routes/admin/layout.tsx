@@ -30,6 +30,7 @@ const NAV: { sec?: string; to: string; k: AKey | string; icon: string; perm: Per
   { to: "/admin/media", k: "media", icon: "media", perm: "media.write" },
   { sec: "Kinh doanh", to: "/admin/crm", k: "crm", icon: "crm", perm: "crm.read", ext: "crm" },
   { to: "/admin/inbox", k: "Hộp thư", icon: "mail", perm: "crm.read", ext: "email" },
+  { to: "/admin/tasks", k: "Việc cần làm", icon: "checkCircle", perm: "dashboard" },
   { sec: "Hệ thống", to: "/admin/themes", k: "themes", icon: "theme", perm: "themes.write" },
   { to: "/admin/extensions", k: "Extensions", icon: "ext", perm: "modules.write" },
   { to: "/admin/users", k: "users", icon: "users", perm: "users.manage" },

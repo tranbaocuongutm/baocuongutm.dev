@@ -1,68 +1,239 @@
-import { Form, Link, useLoaderData, useSearchParams } from "react-router";
+import { useEffect, useMemo, useState } from "react";
+import { Form, Link, data, useFetcher, useLoaderData, useSearchParams } from "react-router";
 import type { Route } from "./+types/posts";
 import { requirePerm } from "~/lib/auth.server";
-import { all, db } from "~/lib/db.server";
+import { all, audit, db, run } from "~/lib/db.server";
 import { can } from "~/lib/perms";
+import { statusLabel } from "~/lib/status";
 import { PageHead, Status, fmtDate } from "~/components/admin/ui";
-import { Select } from "~/components/ui";
 import { Icon } from "~/components/admin/icons";
+import { actions, useAppDispatch } from "~/store";
+
+const STATUSES = ["draft", "review", "scheduled", "published", "archived"] as const;
+const TARGET: Record<string, string> = { draft: "draft", review: "review", archived: "archived", restore: "draft" };
+const MAX_BULK = 80; // D1: tối đa 100 tham số mỗi câu lệnh
+
+type Row = { id: string; status: string; published_at: number | null; updated_at: number; title: string | null; langs: string | null; author: string | null; author_id: string | null };
 
 export async function loader({ request, context }: Route.LoaderArgs) {
   const u = requirePerm(context, "posts.read");
   const sp = new URL(request.url).searchParams;
-  const q = sp.get("q")?.trim() ?? "";
-  const status = sp.get("status") ?? "";
+  const q = sp.get("q")?.trim().slice(0, 80) ?? "";
+  const st = sp.get("status") ?? "";
+  const status = (STATUSES as readonly string[]).includes(st) ? st : "";
   const type = sp.get("type") === "page" ? "page" : "post";
-  const own = !can(u.role, "posts.write") ? "AND p.author_id = ?" : "";
-  const args: unknown[] = [type];
-  if (status) args.push(status);
-  if (q) args.push(`%${q}%`);
-  if (own) args.push(u.id);
-  const posts = await all<{ id: string; status: string; published_at: number | null; updated_at: number; title: string | null; langs: string; author: string | null }>(db(context),
-    `SELECT p.id, p.status, p.published_at, p.updated_at, u.name author,
-       (SELECT title FROM post_translations WHERE post_id = p.id ORDER BY lang = 'vi' DESC LIMIT 1) title,
-       (SELECT group_concat(lang) FROM post_translations WHERE post_id = p.id) langs
-     FROM posts p LEFT JOIN users u ON u.id = p.author_id
-     WHERE p.type = ? ${status ? "AND p.status = ?" : ""}
-       ${q ? "AND EXISTS (SELECT 1 FROM post_translations t WHERE t.post_id = p.id AND (t.title LIKE ? ))" : ""} ${own}
-     ORDER BY p.updated_at DESC LIMIT 200`, ...args);
-  return { posts, type };
+  const canWriteAll = can(u.role, "posts.write");
+  const own = !canWriteAll ? "AND p.author_id = ?" : "";
+  const tail: unknown[] = [];
+  if (q) tail.push(`%${q}%`);
+  if (own) tail.push(u.id);
+  const qSql = q ? "AND EXISTS (SELECT 1 FROM post_translations t WHERE t.post_id = p.id AND t.title LIKE ?)" : "";
+  const d = db(context);
+  const [posts, cnt] = await Promise.all([
+    all<Row>(d,
+      `SELECT p.id, p.status, p.published_at, p.updated_at, p.author_id, u.name author,
+         (SELECT title FROM post_translations WHERE post_id = p.id ORDER BY lang = 'vi' DESC LIMIT 1) title,
+         (SELECT group_concat(lang) FROM post_translations WHERE post_id = p.id) langs
+       FROM posts p LEFT JOIN users u ON u.id = p.author_id
+       WHERE p.type = ? ${status ? "AND p.status = ?" : ""} ${qSql} ${own}
+       ORDER BY p.updated_at DESC LIMIT 200`,
+      type, ...(status ? [status] : []), ...tail),
+    all<{ status: string; n: number }>(d,
+      `SELECT p.status, COUNT(*) n FROM posts p WHERE p.type = ? ${qSql} ${own} GROUP BY p.status`, type, ...tail),
+  ]);
+  const counts: Record<string, number> = {};
+  let total = 0;
+  for (const c of cnt) { counts[c.status] = c.n; total += c.n; }
+  counts[""] = total;
+  return {
+    posts, type, q, status, counts,
+    canDelete: can(u.role, "posts.delete"),
+    canWrite: canWriteAll || can(u.role, "posts.write_own"),
+    now: Math.floor(Date.now() / 1000),
+  };
+}
+
+export async function action({ request, context }: Route.ActionArgs) {
+  const u = requirePerm(context, "posts.read");
+  const f = await request.formData();
+  if (String(f.get("intent")) !== "bulk") return data({ error: "Yêu cầu không hợp lệ" }, { status: 400 });
+  const to = String(f.get("to") ?? "");
+  const type = f.get("type") === "page" ? "page" : "post";
+  const ids = [...new Set(f.getAll("ids").map(String).filter(Boolean))];
+  if (!ids.length) return data({ error: "Chưa chọn bài nào" }, { status: 400 });
+  if (ids.length > MAX_BULK) return data({ error: `Chỉ xử lý tối đa ${MAX_BULK} bài một lần` }, { status: 400 });
+  const isDelete = to === "delete";
+  if (!isDelete && !(to in TARGET)) return data({ error: "Thao tác không hợp lệ" }, { status: 400 });
+  if (isDelete && !can(u.role, "posts.delete")) return data({ error: "Bạn không có quyền xoá" }, { status: 403 });
+  const writeAll = can(u.role, "posts.write");
+  if (!writeAll && !can(u.role, "posts.write_own")) return data({ error: "Bạn không có quyền sửa bài" }, { status: 403 });
+
+  const d = db(context);
+  const ph = ids.map(() => "?").join(",");
+  const own = writeAll ? "" : " AND author_id = ?";
+  const extra = writeAll ? [] : [u.id];
+  const res = isDelete
+    ? await run(d, `DELETE FROM posts WHERE type = ? AND id IN (${ph})${own}`, type, ...ids, ...extra)
+    : await run(d, `UPDATE posts SET status = ?, updated_at = unixepoch() WHERE type = ? AND id IN (${ph})${own}`, TARGET[to], type, ...ids, ...extra);
+  const n = res.meta?.changes ?? 0;
+  if (n) await audit(context, request, u.id, "post.bulk", "post", undefined, { to, ids, n });
+  if (!n) return data({ error: "Không có bài nào được áp dụng (kiểm tra quyền)" }, { status: 403 });
+  const msg = isDelete ? `Đã xoá ${n} bài` : to === "restore" ? `Đã khôi phục ${n} bài về nháp` : `Đã chuyển ${n} bài sang “${statusLabel(TARGET[to])}”`;
+  return { ok: true, message: msg };
 }
 
 export const meta = () => [{ title: "Bài viết — CMS" }];
 
+function rel(ts: number, now: number) {
+  const diff = ts - now, a = Math.abs(diff);
+  const [v, unit] = a < 60 ? [0, ""] : a < 3600 ? [Math.floor(a / 60), "phút"] : a < 86400 ? [Math.floor(a / 3600), "giờ"] : a < 30 * 86400 ? [Math.floor(a / 86400), "ngày"] : a < 365 * 86400 ? [Math.floor(a / (30 * 86400)), "tháng"] : [Math.floor(a / (365 * 86400)), "năm"];
+  if (!unit) return diff > 0 ? "sắp tới" : "vừa xong";
+  return diff > 0 ? `sau ${v} ${unit}` : `${v} ${unit} trước`;
+}
+
 export default function Posts() {
-  const { posts, type } = useLoaderData<typeof loader>();
+  const { posts, type, q, status, counts, canDelete, canWrite, now } = useLoaderData<typeof loader>();
   const [sp] = useSearchParams();
+  const fetcher = useFetcher<{ ok?: boolean; message?: string; error?: string }>();
+  const dispatch = useAppDispatch();
+  const [sel, setSel] = useState<string[]>([]);
+  const busy = fetcher.state !== "idle";
+  const ids = useMemo(() => new Set(posts.map((p) => p.id)), [posts]);
+  const chosen = sel.filter((id) => ids.has(id));
+  const allOn = posts.length > 0 && chosen.length === Math.min(posts.length, MAX_BULK);
+  const selectable = canWrite || canDelete;
+
+  useEffect(() => {
+    const r = fetcher.data;
+    if (fetcher.state !== "idle" || !r) return;
+    if (r.error) dispatch(actions.toast("error", r.error));
+    else if (r.ok) { dispatch(actions.toast("ok", r.message ?? "Đã lưu")); setSel([]); }
+  }, [fetcher.data, fetcher.state, dispatch]);
+
+  const tabHref = (s: string) => {
+    const n = new URLSearchParams(sp);
+    if (s) n.set("status", s); else n.delete("status");
+    return `?${n}`;
+  };
+  const toggle = (id: string) => setSel((c) => (c.includes(id) ? c.filter((x) => x !== id) : [...c, id]));
+  const bulk = (to: string, ask?: string) => {
+    if (!chosen.length || busy) return;
+    if (ask && !confirm(ask)) return;
+    const fd = new FormData();
+    fd.set("intent", "bulk");
+    fd.set("to", to);
+    fd.set("type", type);
+    chosen.forEach((id) => fd.append("ids", id));
+    fetcher.submit(fd, { method: "post" });
+  };
+
+  const tabs: [string, string][] = [["", "Tất cả"], ...STATUSES.map((s) => [s, statusLabel(s)] as [string, string])];
+  const newHref = `/admin/posts/new?type=${type}`;
+  const future = (p: Row) => p.status === "scheduled" && !!p.published_at && p.published_at > now;
+  const when = (p: Row) => future(p)
+    ? <span className="text-accent font-medium">Hẹn lúc {fmtDate(p.published_at)} <span className="text-muted font-normal">({rel(p.published_at!, now)})</span></span>
+    : p.published_at ? <span>Đăng {rel(p.published_at, now)}</span> : <span className="text-muted">Sửa {rel(p.updated_at, now)}</span>;
+  const check = (id: string) => (
+    <input type="checkbox" className="size-4 shrink-0" checked={chosen.includes(id)} onChange={() => toggle(id)} aria-label="Chọn bài" />
+  );
+
   return (
     <>
       <PageHead title={type === "page" ? "Trang tĩnh" : "Bài viết"}>
-        <Link to={`/admin/posts/new?type=${type}`} className="btn btn-primary"><Icon name="plus" size={16} /> Tạo mới</Link>
+        <Link to={newHref} className="btn btn-primary"><Icon name="plus" size={16} /> Tạo mới</Link>
       </PageHead>
-      <Form className="flex flex-wrap gap-2 mb-3 sm:mb-4">
-        <input type="hidden" name="type" value={type} />
-        <input className="input basis-full sm:basis-auto sm:max-w-xs" type="search" enterKeyHint="search" name="q" placeholder="Tìm theo tiêu đề…" defaultValue={sp.get("q") ?? ""} />
-        <Select label="Trạng thái" name="status" defaultValue={sp.get("status") ?? ""} wrapClassName="flex-1 sm:w-44 sm:flex-none" options={[{ value: "", label: "Mọi trạng thái" }, "draft", "review", "scheduled", "published", "archived"]} />
-        <button className="btn">Lọc</button>
-      </Form>
-      <div className="card overflow-x-auto">
-        <table className="table">
-          <thead><tr><th>Tiêu đề</th><th>Ngôn ngữ</th><th>Trạng thái</th><th>Tác giả</th><th>Đăng lúc</th><th>Sửa lúc</th></tr></thead>
-          <tbody>
-            {posts.map((p) => (
-              <tr key={p.id}>
-                <td><Link className="font-bold hover:underline" to={`/admin/posts/${p.id}`}>{p.title || "(chưa có tiêu đề)"}</Link></td>
-                <td data-label="Ngôn ngữ" className="uppercase text-sm font-bold">{p.langs}</td>
-                <td data-label="Trạng thái"><Status s={p.status} /></td>
-                <td data-label="Tác giả" className="text-sm">{p.author ?? "—"}</td>
-                <td data-label="Đăng lúc" className="text-sm">{fmtDate(p.published_at)}</td>
-                <td data-label="Sửa lúc" className="text-sm text-muted">{fmtDate(p.updated_at)}</td>
-              </tr>
-            ))}
-            {!posts.length && <tr><td colSpan={6} className="text-center text-muted font-bold py-6 sm:py-10">Chưa có gì ở đây.</td></tr>}
-          </tbody>
-        </table>
+
+      <div className="-mx-1 mb-3 overflow-x-auto px-1 pb-1">
+        <div className="seg flex-nowrap min-w-max" role="tablist">
+          {tabs.map(([k, l]) => (
+            <Link key={k} to={tabHref(k)} role="tab" aria-selected={status === k} preventScrollReset
+              className={`whitespace-nowrap rounded-lg px-3 py-1.5 text-[13px] font-medium ${status === k ? "bg-paper text-ink shadow-sm" : "text-ink/80"}`}>
+              {l} <span className="text-muted tabular-nums">{counts[k] ?? 0}</span>
+            </Link>
+          ))}
+        </div>
       </div>
+
+      <Form className="flex gap-2 mb-3 sm:mb-4">
+        <input type="hidden" name="type" value={type} />
+        {status && <input type="hidden" name="status" value={status} />}
+        <input className="input flex-1 sm:max-w-xs sm:flex-none" type="search" enterKeyHint="search" name="q" placeholder="Tìm theo tiêu đề…" defaultValue={q} />
+        <button className="btn">Tìm</button>
+      </Form>
+
+      {!posts.length ? (
+        <div className="card grid place-items-center gap-3 p-8 sm:p-12 text-center">
+          <Icon name="posts" size={32} className="text-muted" />
+          <p className="font-medium">{q || status ? "Không có bài nào khớp bộ lọc." : "Chưa có bài viết nào."}</p>
+          <p className="text-sm text-muted">{q || status ? "Thử đổi tab trạng thái hoặc từ khoá khác." : "Hãy bắt đầu bằng bài đầu tiên của bạn."}</p>
+          <Link to={newHref} className="btn btn-primary"><Icon name="plus" size={16} /> Tạo bài mới</Link>
+        </div>
+      ) : (
+        <>
+          {selectable && (
+            <label className="mb-2 flex items-center gap-2 px-1 text-sm">
+              <input type="checkbox" className="size-4" checked={allOn} onChange={() => setSel(allOn ? [] : posts.slice(0, MAX_BULK).map((p) => p.id))} />
+              {posts.length > MAX_BULK ? `Chọn ${MAX_BULK} bài đầu` : `Chọn tất cả (${posts.length})`}
+            </label>
+          )}
+          {/* Điện thoại: dạng thẻ */}
+          <div className="grid gap-2 md:hidden">
+            {posts.map((p) => (
+              <div key={p.id} className={`card flex items-start gap-3 p-3 ${chosen.includes(p.id) ? "ring-2 ring-accent/50" : ""}`}>
+                {selectable && <div className="pt-1">{check(p.id)}</div>}
+                <div className="min-w-0 flex-1 grid gap-1.5">
+                  <Link className="font-bold leading-snug hover:underline break-words" to={`/admin/posts/${p.id}`}>{p.title || "(chưa có tiêu đề)"}</Link>
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+                    <Status s={p.status} />
+                    {p.langs && <span className="uppercase text-xs font-bold text-muted">{p.langs}</span>}
+                  </div>
+                  <div className="text-xs">{when(p)}</div>
+                </div>
+              </div>
+            ))}
+          </div>
+          {/* Màn hình rộng: bảng */}
+          <div className="card hidden overflow-x-auto md:block">
+            <table className="table">
+              <thead><tr>{selectable && <th className="w-8" />}<th>Tiêu đề</th><th>Ngôn ngữ</th><th>Trạng thái</th><th>Tác giả</th><th>Hẹn / đăng lúc</th><th>Sửa lúc</th></tr></thead>
+              <tbody>
+                {posts.map((p) => (
+                  <tr key={p.id} className={chosen.includes(p.id) ? "bg-accent/5" : ""}>
+                    {selectable && <td>{check(p.id)}</td>}
+                    <td><Link className="font-bold hover:underline" to={`/admin/posts/${p.id}`}>{p.title || "(chưa có tiêu đề)"}</Link></td>
+                    <td className="uppercase text-sm font-bold">{p.langs}</td>
+                    <td><Status s={p.status} /></td>
+                    <td className="text-sm">{p.author ?? "—"}</td>
+                    <td className="text-sm" title={fmtDate(p.published_at)}>
+                      {future(p)
+                        ? <span className="text-accent font-medium">Hẹn lúc {fmtDate(p.published_at)}<br /><span className="text-muted font-normal">{rel(p.published_at!, now)}</span></span>
+                        : p.published_at ? <>{fmtDate(p.published_at)}<br /><span className="text-muted">{rel(p.published_at, now)}</span></> : "—"}
+                    </td>
+                    <td className="text-sm text-muted" title={fmtDate(p.updated_at)}>{rel(p.updated_at, now)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
+      )}
+
+      {chosen.length > 0 && (
+        <>
+          <div className="h-16" />
+          <div className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-paper/95 px-3 py-2 backdrop-blur pb-[max(0.5rem,env(safe-area-inset-bottom))]">
+            <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-2">
+              <span className="mr-auto text-sm font-medium">Đã chọn {chosen.length}</span>
+              {canWrite && status === "archived" && <button className="btn btn-sm" disabled={busy} onClick={() => bulk("restore")}><Icon name="undo" size={14} /> Khôi phục</button>}
+              {canWrite && status !== "archived" && status !== "draft" && <button className="btn btn-sm" disabled={busy} onClick={() => bulk("draft")}>Chuyển nháp</button>}
+              {canWrite && status !== "archived" && <button className="btn btn-sm" disabled={busy} onClick={() => bulk("archived")}>Lưu trữ</button>}
+              {canDelete && <button className="btn btn-sm btn-danger" disabled={busy} onClick={() => bulk("delete", `Xoá vĩnh viễn ${chosen.length} bài đã chọn?`)}><Icon name="trash" size={14} /> Xoá</button>}
+              <button className="btn btn-sm" onClick={() => setSel([])} aria-label="Bỏ chọn"><Icon name="close" size={14} /></button>
+            </div>
+          </div>
+        </>
+      )}
     </>
   );
 }
+

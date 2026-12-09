@@ -44,6 +44,7 @@ export default [
     route("inbox", "routes/admin/inbox.tsx"),
     route("modules", "routes/admin/modules-redirect.ts"),
     route("users", "routes/admin/users.tsx"),
+    route("tasks", "routes/admin/tasks.tsx"),
     route("settings", "routes/admin/settings.tsx"),
     route("audit", "routes/admin/audit.tsx"),
     route("account", "routes/admin/account.tsx"),
