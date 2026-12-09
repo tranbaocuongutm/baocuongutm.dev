@@ -11,7 +11,8 @@ export type AiTask = "draft" | "rewrite" | "translate" | "excerpt" | "seo" | "se
 
 const SYSTEM = `Bạn là trợ lý biên tập cho CMS của Trần Bảo Cường (baocuongutm.dev) — lập trình viên web, phần mềm đa nền tảng, game, và chủ quán True Cafe.
 Giọng văn: thân thiện, ngắn gọn, hài hước nhẹ, rõ ràng. Viết Markdown sạch. Không bịa số liệu, không bịa trích dẫn.
-Chỉ trả về nội dung được yêu cầu, không thêm lời dẫn kiểu "Đây là…".`;
+Chỉ trả về nội dung được yêu cầu, không thêm lời dẫn kiểu "Đây là…".
+Mặc định luôn viết bằng tiếng Việt, trừ khi yêu cầu nói rõ ngôn ngữ khác (vd. dịch sang English).`;
 
 function prompt(task: AiTask, input: Record<string, string>) {
   const lang = input.lang === "en" ? "English" : "tiếng Việt";
@@ -275,7 +276,7 @@ export async function askImage(context: Readonly<RouterContextProvider>, bytes: 
   const vm = VISION_MODELS.find((m) => m.id === cfg.visionModel)?.id ?? DEFAULT_VISION;
   const res = (await env(context).AI.run(vm as keyof AiModels, {
     messages: [{ role: "system", content: SYSTEM }, { role: "user", content: [
-      { type: "text", text: question },
+      { type: "text", text: `Trả lời BẰNG TIẾNG VIỆT (kể cả khi chữ trong ảnh là tiếng Anh; chỉ giữ nguyên tên riêng/thuật ngữ), ngắn gọn, rõ ràng, được dùng **in đậm** và gạch đầu dòng "- ".\n\nCâu hỏi về ảnh: ${question}` },
       { type: "image_url", image_url: { url: `data:${mime};base64,${b64(bytes)}` } },
     ] }],
     max_tokens: 900, chat_template_kwargs: { enable_thinking: false },
