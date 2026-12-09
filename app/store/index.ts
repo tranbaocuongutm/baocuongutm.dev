@@ -1,5 +1,6 @@
 import { configureStore, createSlice, type PayloadAction } from "@reduxjs/toolkit";
 import { useDispatch, useSelector } from "react-redux";
+import pageEditor, { pageEditorActions } from "./pageEditor";
 
 export type Mode = "system" | "light" | "dark";
 
@@ -36,10 +37,11 @@ const toasts = createSlice({
 });
 
 export const actions = { ...ui.actions, ...editor.actions, toast: toasts.actions.push, dismissToast: toasts.actions.dismiss };
+export const pe = pageEditorActions;
 
 export function makeStore(preloaded?: { ui?: Partial<ReturnType<typeof ui.reducer>> }) {
   return configureStore({
-    reducer: { ui: ui.reducer, editor: editor.reducer, toasts: toasts.reducer },
+    reducer: { ui: ui.reducer, editor: editor.reducer, toasts: toasts.reducer, pageEditor },
     preloadedState: preloaded?.ui ? { ui: { ...ui.getInitialState(), ...preloaded.ui } } : undefined,
   });
 }

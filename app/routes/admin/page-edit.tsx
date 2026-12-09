@@ -1,0 +1,482 @@
+import { Link, useFetcher, useLoaderData, data, useBeforeUnload, type ShouldRevalidateFunctionArgs } from "react-router";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { z } from "zod";
+import type { Route } from "./+types/page-edit";
+import { requirePerm } from "~/lib/auth.server";
+import { all, audit, db, json, now, one, run, slugify, uid } from "~/lib/db.server";
+import { can } from "~/lib/perms";
+import { allPages, buildPaths, homePageId, EMPTY_CONTENT, type PageContent } from "~/lib/pages.server";
+import { enabledExtensions } from "~/lib/site.server";
+import { BLOCKS, BLOCK_MAP, COMMON_FIELDS, defaultData, validateBlocks, type Block } from "~/blocks/defs";
+import { EXT_MAP } from "~/extensions/registry";
+import { FieldRow } from "~/components/admin/Fields";
+import { Icon } from "~/components/admin/icons";
+import { fmtDate } from "~/components/admin/ui";
+import { actions, pe, useAppDispatch, useAppSelector } from "~/store";
+import type { EditorDoc } from "~/store/pageEditor";
+
+// ───────── Máy chủ ─────────
+export async function loader({ params, context }: Route.LoaderArgs) {
+  const u = requirePerm(context, "pages.write");
+  const d = db(context);
+  const page = await one<{ id: string; parent_id: string | null; slug: string; status: string; show_in_nav: number; rev: number; draft: string; published_version: number | null; updated_at: number }>(d, "SELECT * FROM pages WHERE id = ?", params.id);
+  if (!page) throw new Response("Không thấy trang", { status: 404 });
+  const [pages, home, enabled, versions, lib, cols] = await Promise.all([
+    allPages(context), homePageId(context), enabledExtensions(context),
+    all<{ version: number; note: string | null; created_at: number; user: string | null }>(d, "SELECT v.version, v.note, v.created_at, u.name user FROM page_versions v LEFT JOIN users u ON u.id = v.created_by WHERE page_id = ? ORDER BY version DESC LIMIT 50", page.id),
+    all<{ id: string; name: string; type: string; version: number; data: string }>(d, "SELECT id, name, type, version, data FROM library_blocks ORDER BY name"),
+    all<{ slug: string; title: string }>(d, "SELECT slug, title FROM poster_collections ORDER BY created_at DESC"),
+  ]);
+  const paths = buildPaths(pages, home);
+  // không cho chọn chính nó / con cháu làm cha
+  const desc = new Set([page.id]);
+  let grew = true;
+  while (grew) { grew = false; for (const p of pages) if (p.parent_id && desc.has(p.parent_id) && !desc.has(p.id)) { desc.add(p.id); grew = true; } }
+  return {
+    page: { ...page, show_in_nav: !!page.show_in_nav, content: json<PageContent>(page.draft, EMPTY_CONTENT) },
+    isHome: page.id === home, path: paths.get(page.id)!,
+    parents: pages.filter((p) => !desc.has(p.id)).map((p) => ({ id: p.id, label: `${paths.get(p.id)} — ${json<PageContent>(p.draft, EMPTY_CONTENT).title.vi ?? ""}` })),
+    enabled: [...enabled], versions, canPublish: can(u.role, "pages.publish"),
+    library: lib.map((l) => ({ ...l, data: json<Record<string, unknown>>(l.data, {}) })),
+    collections: cols.map((c) => ({ value: c.slug, label: json<Record<string, string>>(c.title, {}).vi ?? c.slug })),
+  };
+}
+
+const SaveInput = z.object({
+  intent: z.literal("save"), rev: z.number().int(),
+  doc: z.object({ title: z.record(z.string(), z.string().max(200)), seo: z.object({ title: z.record(z.string(), z.string().max(120)), description: z.record(z.string(), z.string().max(300)) }), blocks: z.array(z.unknown()) }),
+  meta: z.object({ slug: z.string().max(100), parent_id: z.string().nullable(), show_in_nav: z.boolean() }),
+});
+
+export async function action({ params, request, context }: Route.ActionArgs) {
+  const u = requirePerm(context, "pages.write");
+  const d = db(context);
+  const body = (await request.json().catch(() => null)) as { intent?: string } | null;
+  const page = await one<{ id: string; rev: number; draft: string; status: string; parent_id: string | null }>(d, "SELECT id, rev, draft, status, parent_id FROM pages WHERE id = ?", params.id);
+  if (!page || !body) return data({ ok: false, error: "Yêu cầu không hợp lệ", skip: true }, { status: 400 });
+
+  switch (body.intent) {
+    case "save": {
+      const p = SaveInput.safeParse(body);
+      if (!p.success) return data({ ok: false, error: "Dữ liệu không hợp lệ", skip: true }, { status: 400 });
+      const { rev, doc, meta } = p.data;
+      if (rev !== page.rev) return data({ ok: false, conflict: true, error: "Trang vừa được sửa ở nơi khác. Tải lại để lấy bản mới nhất.", rev: page.rev, skip: true }, { status: 409 });
+      const v = validateBlocks(doc.blocks, await enabledExtensions(context));
+      if (!v.ok) return data({ ok: false, error: v.error, skip: true }, { status: 400 });
+      const slug = slugify(meta.slug || doc.title.vi || "trang");
+      const home = await homePageId(context);
+      if (meta.parent_id) {
+        // chặn vòng lặp cha-con
+        let cur: string | null = meta.parent_id;
+        for (let i = 0; cur && i < 50; i++) {
+          if (cur === page.id) return data({ ok: false, error: "Không thể chọn trang con làm trang cha", skip: true }, { status: 400 });
+          cur = (await one<{ parent_id: string | null }>(d, "SELECT parent_id FROM pages WHERE id = ?", cur))?.parent_id ?? null;
+        }
+      }
+      if (await one(d, "SELECT 1 FROM pages WHERE slug = ? AND parent_id IS ? AND id != ?", slug, meta.parent_id, page.id))
+        return data({ ok: false, error: `Đường dẫn "${slug}" đã có trang khác cùng cấp`, skip: true }, { status: 400 });
+      if (((["admin", "api", "media", "en", "vi", "contact", "set-mode", "rss.xml", "sitemap.xml", "llms.txt"].includes(slug) && !meta.parent_id) || ["blog", "posters", "p"].includes(slug)) && page.id !== home)
+        return data({ ok: false, error: `"${slug}" là đường dẫn hệ thống, hãy đặt tên khác`, skip: true }, { status: 400 });
+      const content: PageContent = { title: doc.title, seo: doc.seo, blocks: v.blocks };
+      const res = await d.prepare("UPDATE pages SET draft = ?, slug = ?, parent_id = ?, show_in_nav = ?, rev = rev + 1, updated_at = ?, updated_by = ? WHERE id = ? AND rev = ?")
+        .bind(JSON.stringify(content), slug, meta.parent_id, meta.show_in_nav ? 1 : 0, now(), u.id, page.id, rev).run();
+      if (!res.meta.changes) return data({ ok: false, conflict: true, error: "Xung đột phiên bản, tải lại trang.", skip: true }, { status: 409 });
+      return { ok: true, rev: rev + 1, at: now(), slug, skip: true };
+    }
+    case "publish": {
+      if (!can(u.role, "pages.publish")) return data({ ok: false, error: "Bạn không có quyền xuất bản" }, { status: 403 });
+      const { rev, note } = body as { rev?: number; note?: string };
+      if (rev !== page.rev) return data({ ok: false, error: "Hãy đợi lưu xong rồi xuất bản" }, { status: 409 });
+      const v = validateBlocks(json<PageContent>(page.draft, EMPTY_CONTENT).blocks, await enabledExtensions(context));
+      if (!v.ok) return data({ ok: false, error: `Không xuất bản được: ${v.error}` }, { status: 400 });
+      const max = await one<{ m: number }>(d, "SELECT COALESCE(MAX(version),0) m FROM page_versions WHERE page_id = ?", page.id);
+      const version = (max?.m ?? 0) + 1;
+      await d.batch([
+        d.prepare("INSERT INTO page_versions (page_id, version, content, note, created_by) VALUES (?,?,?,?,?)").bind(page.id, version, page.draft, String(note ?? "").slice(0, 200) || null, u.id),
+        d.prepare("UPDATE pages SET status = 'published', published_version = ?, published_at = ? WHERE id = ?").bind(version, now(), page.id),
+      ]);
+      await audit(context, request, u.id, "page.publish", "page", page.id, { version });
+      return { ok: true, message: `Đã xuất bản phiên bản ${version}`, version };
+    }
+    case "unpublish": {
+      if (page.id === (await homePageId(context))) return data({ ok: false, error: "Không gỡ được trang chủ" }, { status: 400 });
+      await run(d, "UPDATE pages SET status = 'draft' WHERE id = ?", page.id);
+      await audit(context, request, u.id, "page.unpublish", "page", page.id);
+      return { ok: true, message: "Đã gỡ khỏi trang công khai" };
+    }
+    case "rollback": {
+      // Đưa trang công khai về một phiên bản cũ (không đụng bản nháp)
+      if (!can(u.role, "pages.publish")) return data({ ok: false, error: "Bạn không có quyền xuất bản" }, { status: 403 });
+      const version = Number((body as { version?: number }).version);
+      if (!(await one(d, "SELECT 1 FROM page_versions WHERE page_id = ? AND version = ?", page.id, version))) return data({ ok: false, error: "Không có phiên bản này" }, { status: 404 });
+      await run(d, "UPDATE pages SET status = 'published', published_version = ?, published_at = ? WHERE id = ?", version, now(), page.id);
+      await audit(context, request, u.id, "page.rollback", "page", page.id, { version });
+      return { ok: true, message: `Trang công khai đang dùng phiên bản ${version}` };
+    }
+    case "get-version": {
+      const v = await one<{ content: string }>(d, "SELECT content FROM page_versions WHERE page_id = ? AND version = ?", page.id, Number((body as { version?: number }).version));
+      return v ? { ok: true, content: json<PageContent>(v.content, EMPTY_CONTENT), skip: true } : data({ ok: false, error: "Không thấy", skip: true }, { status: 404 });
+    }
+    case "to-library": {
+      const { name, block } = body as { name?: string; block?: Block };
+      if (!block || block.type === "library") return data({ ok: false, error: "Khối không hợp lệ" }, { status: 400 });
+      const v = validateBlocks([block], await enabledExtensions(context));
+      if (!v.ok) return data({ ok: false, error: v.error }, { status: 400 });
+      const id = uid("lb_");
+      const saved = v.blocks[0];
+      await d.batch([
+        d.prepare("INSERT INTO library_blocks (id, name, type, data, updated_by) VALUES (?,?,?,?,?)").bind(id, String(name || BLOCK_MAP[saved.type]?.name).slice(0, 80), saved.type, JSON.stringify(saved.data), u.id),
+        d.prepare("INSERT INTO library_block_versions (block_id, version, data, created_by) VALUES (?,1,?,?)").bind(id, JSON.stringify(saved.data), u.id),
+      ]);
+      await audit(context, request, u.id, "library.create", "library_block", id);
+      return { ok: true, message: "Đã lưu vào thư viện khối", libraryId: id };
+    }
+  }
+  return data({ ok: false, error: "Không rõ thao tác" }, { status: 400 });
+}
+
+/** Tự lưu không cần tải lại dữ liệu trang (trạng thái nằm trong Redux) */
+export function shouldRevalidate({ actionResult, defaultShouldRevalidate }: ShouldRevalidateFunctionArgs) {
+  if (actionResult && (actionResult as { skip?: boolean }).skip) return false;
+  return defaultShouldRevalidate;
+}
+
+export const meta = () => [{ title: "Dựng trang — CMS" }];
+
+// ───────── Giao diện ─────────
+type LoaderData = Awaited<ReturnType<typeof loader>>;
+type Lib = LoaderData["library"][number];
+
+function useAutosave(pageId: string) {
+  const dispatch = useAppDispatch();
+  const st = useAppSelector((s) => s.pageEditor);
+  const f = useFetcher<{ ok: boolean; rev?: number; at?: number; error?: string; conflict?: boolean }>();
+  const sentDoc = useRef<EditorDoc | null>(null);
+  const save = () => {
+    if (st.saving || st.conflict || st.pageId !== pageId) return;
+    sentDoc.current = st.doc;
+    dispatch(pe.saving());
+    f.submit({ intent: "save", rev: st.rev, doc: st.doc, meta: st.meta } as never, { method: "post", encType: "application/json" });
+  };
+  // gửi sau 1,2 giây không gõ
+  useEffect(() => {
+    if (!st.dirty || st.saving || st.conflict) return;
+    const t = setTimeout(save, 1200);
+    return () => clearTimeout(t);
+  });
+  useEffect(() => {
+    if (f.state !== "idle" || !f.data) return;
+    if (f.data.ok && f.data.rev) dispatch(pe.saved({ rev: f.data.rev, at: f.data.at!, doc: sentDoc.current ?? undefined }));
+    else if (!f.data.ok) dispatch(pe.saveFailed({ error: f.data.error ?? "Lỗi lưu", conflict: f.data.conflict }));
+  }, [f.state, f.data, dispatch]);
+  return save;
+}
+
+function SaveState() {
+  const { dirty, saving, savedAt, error } = useAppSelector((s) => s.pageEditor);
+  if (error) return <span className="text-[13px] text-[var(--a-red)] max-w-[340px] truncate" title={error}>⚠ {error}</span>;
+  if (saving) return <span className="text-[13px] text-[var(--a-muted)]">Đang lưu…</span>;
+  if (dirty) return <span className="text-[13px] text-[var(--a-orange)]">Chưa lưu</span>;
+  return <span className="text-[13px] text-[var(--a-muted)]">{savedAt ? `Đã lưu ${new Date(savedAt * 1000).toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit", second: "2-digit" })}` : "Đã lưu"}</span>;
+}
+
+function Palette({ enabled, library, onClose }: { enabled: string[]; library: Lib[]; onClose: () => void }) {
+  const dispatch = useAppDispatch();
+  const [q, setQ] = useState("");
+  const avail = BLOCKS.filter((b) => b.extension === "core" || enabled.includes(b.extension));
+  const match = (s: string) => s.toLowerCase().includes(q.toLowerCase());
+  const groups = [
+    { name: "Cơ bản", items: avail.filter((b) => b.extension === "core") },
+    { name: "Từ extension", items: avail.filter((b) => b.extension !== "core") },
+  ];
+  return (
+    <div className="fixed inset-0 z-50 bg-black/30 grid place-items-center p-4" onClick={onClose}>
+      <div className="acard w-full max-w-2xl max-h-[80dvh] overflow-hidden flex flex-col !shadow-2xl" onClick={(e) => e.stopPropagation()}>
+        <div className="p-4 border-b border-[var(--a-line)]"><input autoFocus className="ainput" placeholder="Tìm khối…" value={q} onChange={(e) => setQ(e.target.value)} /></div>
+        <div className="overflow-y-auto p-4 grid gap-5">
+          {groups.map((g) => g.items.filter((b) => match(b.name + b.description)).length > 0 && (
+            <div key={g.name}>
+              <div className="text-xs font-semibold text-[var(--a-muted)] mb-2">{g.name}</div>
+              <div className="grid sm:grid-cols-2 gap-2">
+                {g.items.filter((b) => match(b.name + b.description)).map((b) => (
+                  <button key={b.type} className="flex gap-3 text-left p-3 rounded-xl hover:bg-[var(--a-fill)]"
+                    onClick={() => { dispatch(pe.addBlock({ block: { type: b.type, data: { ...defaultData(b.fields), ...defaultData(COMMON_FIELDS) } } as never })); onClose(); }}>
+                    <span className="w-9 h-9 rounded-lg grid place-items-center bg-[var(--a-fill)] text-[var(--a-blue)]"><Icon name={b.icon} /></span>
+                    <span><span className="font-medium block">{b.name}</span><span className="text-xs text-[var(--a-muted)]">{b.description}{b.extension !== "core" && ` · ${EXT_MAP[b.extension]?.name}`}</span></span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          ))}
+          {library.filter((l) => match(l.name)).length > 0 && (
+            <div>
+              <div className="text-xs font-semibold text-[var(--a-muted)] mb-2">Thư viện khối (dùng chung — sửa một nơi, cập nhật mọi trang)</div>
+              <div className="grid sm:grid-cols-2 gap-2">
+                {library.filter((l) => match(l.name)).map((l) => (
+                  <button key={l.id} className="flex gap-3 text-left p-3 rounded-xl hover:bg-[var(--a-fill)]"
+                    onClick={() => { dispatch(pe.addBlock({ block: { type: "library", ref: l.id, data: defaultData(COMMON_FIELDS) } as never })); onClose(); }}>
+                    <span className="w-9 h-9 rounded-lg grid place-items-center bg-[var(--a-fill)] text-[var(--a-orange)]"><Icon name="library" /></span>
+                    <span><span className="font-medium block">{l.name}</span><span className="text-xs text-[var(--a-muted)]">{BLOCK_MAP[l.type]?.name} · v{l.version}</span></span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function Outline({ library, onAdd }: { library: Lib[]; onAdd: () => void }) {
+  const dispatch = useAppDispatch();
+  const { doc, selectedId } = useAppSelector((s) => s.pageEditor);
+  const [drag, setDrag] = useState<number | null>(null);
+  const [over, setOver] = useState<number | null>(null);
+  return (
+    <div className="grid gap-1 content-start">
+      <div className="flex items-center justify-between px-1 mb-1"><span className="text-xs font-semibold text-[var(--a-muted)]">KHỐI ({doc.blocks.length})</span></div>
+      {doc.blocks.map((b, i) => {
+        const lib = b.type === "library" ? library.find((l) => l.id === (b as { ref: string }).ref) : null;
+        const def = BLOCK_MAP[lib?.type ?? b.type];
+        const sum = def?.summary?.((lib?.data ?? b.data) as Record<string, unknown>);
+        return (
+          <div key={b.id} draggable onDragStart={() => setDrag(i)} onDragOver={(e) => { e.preventDefault(); setOver(i); }} onDragEnd={() => { setDrag(null); setOver(null); }}
+            onDrop={() => { if (drag !== null) dispatch(pe.reorder({ from: drag, to: i })); setDrag(null); setOver(null); }}
+            onClick={() => dispatch(pe.select(b.id))}
+            className={`flex items-center gap-2.5 px-2.5 py-2 rounded-lg cursor-pointer select-none ${selectedId === b.id ? "bg-[var(--a-blue)] text-white" : "hover:bg-[var(--a-fill)]"} ${over === i && drag !== i ? "ring-2 ring-[var(--a-blue)]" : ""}`}>
+            <Icon name={lib ? "library" : def?.icon ?? "pages"} size={16} />
+            <span className="flex-1 min-w-0">
+              <span className="block text-[13px] font-medium truncate">{lib ? lib.name : def?.name ?? b.type}</span>
+              {sum && <span className={`block text-[11px] truncate ${selectedId === b.id ? "opacity-80" : "text-[var(--a-muted)]"}`}>{sum}</span>}
+            </span>
+          </div>
+        );
+      })}
+      <button className="abtn mt-2" onClick={onAdd}><Icon name="plus" size={15} /> Thêm khối</button>
+    </div>
+  );
+}
+
+function BlockForm({ library, collections }: { library: Lib[]; collections: { value: string; label: string }[] }) {
+  const dispatch = useAppDispatch();
+  const { doc, selectedId } = useAppSelector((s) => s.pageEditor);
+  const lf = useFetcher<{ ok: boolean; message?: string; error?: string }>();
+  const idx = doc.blocks.findIndex((b) => b.id === selectedId);
+  const b = doc.blocks[idx];
+  useEffect(() => { if (lf.data?.message) dispatch(actions.toast("ok", lf.data.message)); if (lf.data?.error) dispatch(actions.toast("error", lf.data.error)); }, [lf.data, dispatch]);
+  if (!b) return <div className="text-center text-[var(--a-muted)] py-20">Chọn một khối bên trái để sửa, hoặc thêm khối mới.</div>;
+  const lib = b.type === "library" ? library.find((l) => l.id === (b as { ref: string }).ref) : null;
+  const def = BLOCK_MAP[lib?.type ?? b.type];
+  const set = (key: string, value: unknown) => dispatch(pe.updateBlock({ id: b.id, key, value }));
+  return (
+    <div className="grid gap-5">
+      <div className="flex items-center gap-2">
+        <span className="w-9 h-9 rounded-lg grid place-items-center bg-[var(--a-fill)] text-[var(--a-blue)]"><Icon name={lib ? "library" : def?.icon ?? "pages"} /></span>
+        <div className="flex-1"><div className="font-semibold">{lib ? lib.name : def?.name}</div><div className="text-xs text-[var(--a-muted)]">{def?.description}</div></div>
+        <button className="aicon" title="Lên" onClick={() => dispatch(pe.moveBlock({ id: b.id, dir: -1 }))} disabled={idx === 0}><Icon name="up" size={16} /></button>
+        <button className="aicon" title="Xuống" onClick={() => dispatch(pe.moveBlock({ id: b.id, dir: 1 }))} disabled={idx === doc.blocks.length - 1}><Icon name="down" size={16} /></button>
+        <button className="aicon" title="Nhân bản" onClick={() => dispatch(pe.duplicateBlock(b.id))}><Icon name="copy" size={16} /></button>
+        <button className="aicon hover:!text-[var(--a-red)]" title="Xoá khối" onClick={() => dispatch(pe.removeBlock(b.id))}><Icon name="trash" size={16} /></button>
+      </div>
+      {lib ? (
+        <div className="rounded-xl bg-[var(--a-fill)] p-4 text-sm grid gap-2">
+          <p>Khối dùng chung từ thư viện (phiên bản {lib.version}). Nội dung sửa ở thư viện sẽ cập nhật trên mọi trang dùng nó.</p>
+          <div className="flex gap-2">
+            <Link className="abtn abtn-sm" to={`/admin/library/${lib.id}`}>Sửa trong thư viện</Link>
+            <button className="abtn abtn-sm abtn-plain" onClick={() => dispatch(pe.detachLibrary({ id: b.id, type: lib.type, data: lib.data }))}>Tách thành bản riêng</button>
+          </div>
+        </div>
+      ) : def ? (
+        <div className="grid gap-4">{def.fields.map((f) => <FieldRow key={f.key} f={f} value={b.data?.[f.key]} onChange={(v) => set(f.key, v)} opts={{ collections }} />)}</div>
+      ) : <p className="text-[var(--a-red)]">Loại khối không còn tồn tại (extension đã gỡ?). Hãy xoá khối này.</p>}
+      <details className="rounded-xl border border-[var(--a-line)]">
+        <summary className="px-4 py-3 cursor-pointer text-sm font-semibold">Bố cục khối</summary>
+        <div className="grid gap-4 px-4 pb-4">{COMMON_FIELDS.map((f) => <FieldRow key={f.key} f={f} value={b.data?.[f.key]} onChange={(v) => set(f.key, v)} />)}</div>
+      </details>
+      {!lib && def && (
+        <button className="abtn abtn-plain justify-self-start" onClick={() => {
+          const name = prompt("Tên khối trong thư viện:", def.name);
+          if (name) lf.submit({ intent: "to-library", name, block: b } as never, { method: "post", encType: "application/json" });
+        }}><Icon name="library" size={15} /> Lưu vào thư viện khối</button>
+      )}
+    </div>
+  );
+}
+
+function PageSettings({ parents, isHome, path }: { parents: LoaderData["parents"]; isHome: boolean; path: string }) {
+  const dispatch = useAppDispatch();
+  const { doc, meta } = useAppSelector((s) => s.pageEditor);
+  return (
+    <div className="grid gap-5">
+      <div className="grid gap-1.5">
+        <div className="text-[13px] font-semibold">Tên trang</div>
+        {(["vi", "en"] as const).map((l) => (
+          <div key={l} className="flex items-center gap-2"><span className="lang-tag">{l}</span><input className="ainput" value={doc.title[l] ?? ""} onChange={(e) => dispatch(pe.setTitle({ lang: l, value: e.target.value }))} /></div>
+        ))}
+      </div>
+      {!isHome && (
+        <>
+          <label className="grid gap-1.5"><span className="text-[13px] font-semibold">Đường dẫn</span>
+            <div className="flex items-center gap-1 text-[var(--a-muted)] text-sm">{path.split("/").slice(0, -1).join("/")}/<input className="ainput !w-auto flex-1 font-mono text-sm" value={meta.slug} onChange={(e) => dispatch(pe.setMeta({ slug: e.target.value }))} /></div>
+          </label>
+          <label className="grid gap-1.5"><span className="text-[13px] font-semibold">Trang cha</span>
+            <select className="ainput" value={meta.parent_id ?? ""} onChange={(e) => dispatch(pe.setMeta({ parent_id: e.target.value || null }))}>
+              <option value="">— Cấp gốc —</option>
+              {parents.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}
+            </select>
+          </label>
+          <div className="flex items-center justify-between"><span className="text-[13px] font-semibold">Hiện trên menu</span>
+            <button type="button" className={`aswitch ${meta.show_in_nav ? "on" : ""}`} onClick={() => dispatch(pe.setMeta({ show_in_nav: !meta.show_in_nav }))}><span /></button>
+          </div>
+        </>
+      )}
+      <div className="grid gap-1.5">
+        <div className="text-[13px] font-semibold">Tiêu đề SEO</div>
+        {(["vi", "en"] as const).map((l) => <div key={l} className="flex items-center gap-2"><span className="lang-tag">{l}</span><input className="ainput" maxLength={120} value={doc.seo.title[l] ?? ""} onChange={(e) => dispatch(pe.setSeo({ field: "title", lang: l, value: e.target.value }))} /></div>)}
+      </div>
+      <div className="grid gap-1.5">
+        <div className="text-[13px] font-semibold">Mô tả SEO</div>
+        {(["vi", "en"] as const).map((l) => <div key={l} className="flex items-start gap-2"><span className="lang-tag mt-2">{l}</span><textarea className="ainput" rows={2} maxLength={300} value={doc.seo.description[l] ?? ""} onChange={(e) => dispatch(pe.setSeo({ field: "description", lang: l, value: e.target.value }))} /></div>)}
+      </div>
+    </div>
+  );
+}
+
+function Versions({ versions, published, canPublish }: { versions: LoaderData["versions"]; published: number | null; canPublish: boolean }) {
+  const dispatch = useAppDispatch();
+  const f = useFetcher<{ ok: boolean; content?: PageContent; message?: string; error?: string }>();
+  const [loading, setLoading] = useState<number | null>(null);
+  useEffect(() => {
+    if (f.state !== "idle" || !f.data) return;
+    if (f.data.content) {
+      const c = f.data.content;
+      dispatch(pe.restore({ title: { vi: "", en: "", ...c.title }, seo: { title: { ...c.seo?.title }, description: { ...c.seo?.description } }, blocks: c.blocks }));
+      dispatch(actions.toast("info", `Đã nạp phiên bản ${loading} vào bản nháp — xuất bản để áp dụng`));
+      setLoading(null);
+    } else if (f.data.message) dispatch(actions.toast("ok", f.data.message));
+    else if (f.data.error) dispatch(actions.toast("error", f.data.error));
+  }, [f.state, f.data, dispatch, loading]);
+  if (!versions.length) return <p className="text-[var(--a-muted)] text-sm">Chưa có phiên bản nào. Bấm “Xuất bản” để tạo phiên bản 1.</p>;
+  return (
+    <ol className="grid gap-1">
+      {versions.map((v) => (
+        <li key={v.version} className="flex items-center gap-3 p-2.5 rounded-lg hover:bg-[var(--a-fill)]">
+          <span className={`w-9 text-center text-xs font-semibold rounded-md py-1 ${v.version === published ? "bg-[var(--a-green)] text-white" : "bg-[var(--a-fill)]"}`}>v{v.version}</span>
+          <span className="flex-1 min-w-0"><span className="block text-sm truncate">{v.note || (v.version === published ? "Đang hiển thị" : "—")}</span><span className="text-xs text-[var(--a-muted)]">{fmtDate(v.created_at)} · {v.user ?? "hệ thống"}</span></span>
+          <button className="abtn abtn-sm" disabled={f.state !== "idle"} onClick={() => { setLoading(v.version); f.submit({ intent: "get-version", version: v.version } as never, { method: "post", encType: "application/json" }); }}>Nạp vào nháp</button>
+          {canPublish && v.version !== published && <button className="abtn abtn-sm abtn-plain" onClick={() => confirm(`Đưa trang công khai về phiên bản ${v.version}?`) && f.submit({ intent: "rollback", version: v.version } as never, { method: "post", encType: "application/json" })}>Khôi phục công khai</button>}
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+export default function PageEdit() {
+  const d = useLoaderData<typeof loader>();
+  const dispatch = useAppDispatch();
+  const st = useAppSelector((s) => s.pageEditor);
+  const [tab, setTab] = useState<"blocks" | "page" | "versions">("blocks");
+  const [palette, setPalette] = useState(false);
+  const [lang, setLang] = useState<"vi" | "en">("vi");
+  const [device, setDevice] = useState<"desktop" | "mobile">("desktop");
+  const pub = useFetcher<{ ok: boolean; message?: string; error?: string }>();
+  const save = useAutosave(d.page.id);
+
+  // nạp trang vào Redux khi mở (hoặc đổi trang)
+  useEffect(() => {
+    const c = d.page.content;
+    dispatch(pe.load({
+      pageId: d.page.id, rev: d.page.rev,
+      doc: { title: { vi: "", en: "", ...c.title }, seo: { title: { vi: "", en: "", ...c.seo?.title }, description: { vi: "", en: "", ...c.seo?.description } }, blocks: c.blocks },
+      meta: { slug: d.page.slug, parent_id: d.page.parent_id, show_in_nav: d.page.show_in_nav },
+    }));
+  }, [d.page.id, dispatch]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    if (pub.state !== "idle" || !pub.data) return;
+    dispatch(actions.toast(pub.data.ok ? "ok" : "error", pub.data.message ?? pub.data.error ?? ""));
+  }, [pub.state, pub.data, dispatch]);
+
+  // phím tắt: ⌘S lưu, ⌘Z / ⇧⌘Z hoàn tác ngoài ô nhập
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const mod = e.metaKey || e.ctrlKey;
+      if (!mod) return;
+      if (e.key === "s") { e.preventDefault(); save(); }
+      const typing = (e.target as HTMLElement)?.closest("input,textarea,select,[contenteditable]");
+      if (e.key === "z" && !typing) { e.preventDefault(); dispatch(e.shiftKey ? pe.redo() : pe.undo()); }
+    };
+    addEventListener("keydown", onKey);
+    return () => removeEventListener("keydown", onKey);
+  });
+  useBeforeUnload((e) => { if (st.dirty) e.preventDefault(); });
+
+  const previewSrc = useMemo(() => `/admin/preview/${d.page.id}?lang=${lang}&r=${st.rev}`, [d.page.id, lang, st.rev]);
+  const ready = st.pageId === d.page.id;
+  const publishedHere = d.page.status === "published";
+
+  return (
+    <div className="-mx-5 -my-6 lg:-mx-10 lg:-my-8 flex flex-col h-dvh">
+      {/* thanh trên */}
+      <header className="aglass sticky top-0 z-10 flex flex-wrap items-center gap-3 px-5 py-3 border-b border-[var(--a-line)]">
+        <Link to="/admin/pages" className="aicon" title="Tất cả trang"><Icon name="chevron" className="rotate-180" /></Link>
+        <div className="min-w-0">
+          <div className="font-semibold truncate">{st.doc.title.vi || "Trang chưa đặt tên"}{d.isHome && <span className="ml-2 badge !text-[var(--a-blue)]">Trang chủ</span>}</div>
+          <div className="text-xs text-[var(--a-muted)] truncate">{d.path} · {publishedHere ? `đang hiển thị v${d.page.published_version}` : "chưa xuất bản"}</div>
+        </div>
+        <div className="ml-auto flex items-center gap-2">
+          <SaveState />
+          {st.conflict && <button className="abtn abtn-sm" onClick={() => location.reload()}>Tải lại</button>}
+          <button className="aicon" title="Hoàn tác (⌘Z)" disabled={!st.past.length} onClick={() => dispatch(pe.undo())}><Icon name="undo" /></button>
+          <button className="aicon" title="Làm lại (⇧⌘Z)" disabled={!st.future.length} onClick={() => dispatch(pe.redo())}><Icon name="redo" /></button>
+          {publishedHere && <a className="abtn abtn-plain" href={d.path} target="_blank" rel="noopener"><Icon name="external" size={15} /> Xem</a>}
+          {publishedHere && !d.isHome && d.canPublish && <button className="abtn abtn-plain" onClick={() => confirm("Gỡ trang khỏi trang công khai?") && pub.submit({ intent: "unpublish" } as never, { method: "post", encType: "application/json" })}>Gỡ</button>}
+          {d.canPublish && (
+            <button className="abtn abtn-primary" disabled={st.dirty || st.saving || pub.state !== "idle" || !ready}
+              title={st.dirty ? "Đang chờ lưu…" : ""}
+              onClick={() => { const note = prompt("Ghi chú cho phiên bản này (không bắt buộc):", ""); if (note !== null) pub.submit({ intent: "publish", rev: st.rev, note } as never, { method: "post", encType: "application/json" }); }}>
+              {pub.state !== "idle" ? "Đang xuất bản…" : "Xuất bản"}
+            </button>
+          )}
+        </div>
+      </header>
+
+      {ready && (
+        <div className="flex-1 min-h-0 grid lg:grid-cols-[230px_minmax(360px,440px)_1fr]">
+          <aside className="border-r border-[var(--a-line)] p-3 overflow-y-auto bg-[var(--a-card)]">
+            <Outline library={d.library} onAdd={() => setPalette(true)} />
+          </aside>
+          <section className="border-r border-[var(--a-line)] overflow-y-auto bg-[var(--a-card)]">
+            <div className="sticky top-0 z-[1] bg-[var(--a-card)] px-5 pt-4 pb-3 border-b border-[var(--a-line)]">
+              <div className="aseg w-full grid grid-cols-3">
+                {([["blocks", "Khối"], ["page", "Trang"], ["versions", `Phiên bản (${d.versions.length})`]] as const).map(([k, l]) => (
+                  <button key={k} className={tab === k ? "on" : ""} onClick={() => setTab(k)}>{l}</button>
+                ))}
+              </div>
+            </div>
+            <div className="p-5">
+              {tab === "blocks" && <BlockForm library={d.library} collections={d.collections} />}
+              {tab === "page" && <PageSettings parents={d.parents} isHome={d.isHome} path={d.path} />}
+              {tab === "versions" && <Versions versions={d.versions} published={d.page.published_version} canPublish={d.canPublish} />}
+            </div>
+          </section>
+          <section className="hidden lg:flex flex-col min-w-0 bg-[var(--a-bg)]">
+            <div className="flex items-center gap-2 px-4 py-2.5 border-b border-[var(--a-line)]">
+              <Icon name="eye" size={16} className="text-[var(--a-muted)]" /><span className="text-[13px] text-[var(--a-muted)]">Xem trước bản nháp (tự làm mới sau khi lưu)</span>
+              <div className="ml-auto flex gap-2">
+                <div className="aseg">{(["vi", "en"] as const).map((l) => <button key={l} className={lang === l ? "on" : ""} onClick={() => setLang(l)}>{l.toUpperCase()}</button>)}</div>
+                <div className="aseg">{(["desktop", "mobile"] as const).map((v) => <button key={v} className={device === v ? "on" : ""} onClick={() => setDevice(v)}>{v === "desktop" ? "Máy tính" : "Điện thoại"}</button>)}</div>
+              </div>
+            </div>
+            <div className="flex-1 min-h-0 p-4 grid place-items-center">
+              <iframe key={previewSrc} src={previewSrc} title="Xem trước" className="bg-white rounded-xl border border-[var(--a-line)] shadow-sm h-full"
+                style={{ width: device === "mobile" ? 390 : "100%" }} />
+            </div>
+          </section>
+        </div>
+      )}
+      {palette && <Palette enabled={d.enabled} library={d.library} onClose={() => setPalette(false)} />}
+    </div>
+  );
+}

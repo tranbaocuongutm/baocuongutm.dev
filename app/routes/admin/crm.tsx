@@ -5,7 +5,6 @@ import { requirePerm } from "~/lib/auth.server";
 import { all, audit, db, now, run, uid } from "~/lib/db.server";
 import { can } from "~/lib/perms";
 import { PageHead, Status, fmtDate, fmtVnd, useActionToast } from "~/components/admin/ui";
-import { RoughBox } from "~/components/rough/rough";
 
 const STAGES = ["lead", "contacted", "qualified", "customer", "churned"] as const;
 const DEAL_STAGES = ["new", "proposal", "negotiation", "won", "lost"] as const;
@@ -70,8 +69,7 @@ function Pipeline({ deals, canWrite }: { deals: { id: string; title: string; val
       {DEAL_STAGES.map((s) => {
         const col = list.filter((d) => d.stage === s);
         return (
-          <RoughBox key={s} seed={`col-${s}`} className="p-3 min-h-60"
-            fill={s === "won" ? "var(--accent2)" : s === "lost" ? "var(--muted)" : undefined} opts={{ fillStyle: "hachure", hachureGap: 14, fillWeight: 0.4 }}>
+          <div key={s} className="rounded-2xl bg-[var(--a-fill)] p-3 min-h-60">
             <div onDragOver={(e) => canWrite && e.preventDefault()}
               onDrop={() => { if (dragId) f.submit({ intent: "deal-stage", id: dragId, stage: s }, { method: "post" }); setDragId(null); }}
               className="min-h-52">
@@ -86,7 +84,7 @@ function Pipeline({ deals, canWrite }: { deals: { id: string; title: string; val
                 ))}
               </div>
             </div>
-          </RoughBox>
+          </div>
         );
       })}
     </div>

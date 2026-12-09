@@ -42,7 +42,7 @@ function withSecurityHeaders(res: Response, url: URL) {
   const h = new Headers(res.headers);
   h.set("X-Content-Type-Options", "nosniff");
   h.set("Referrer-Policy", "strict-origin-when-cross-origin");
-  h.set("X-Frame-Options", url.pathname.startsWith("/admin") ? "DENY" : "SAMEORIGIN");
+  h.set("X-Frame-Options", url.pathname.startsWith("/admin") && !url.pathname.startsWith("/admin/preview/") ? "DENY" : "SAMEORIGIN");
   h.set("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
   if (url.protocol === "https:") h.set("Strict-Transport-Security", "max-age=31536000; includeSubDomains");
   if (url.pathname.startsWith("/admin") || url.pathname.startsWith("/api/")) {

@@ -1,7 +1,7 @@
 import { Link, useRouteLoaderData } from "react-router";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "~/lib/api-client";
-import { RoughBars, RoughBox } from "~/components/rough/rough";
+import { Bars } from "~/components/admin/Bars";
 import { PageHead, fmtDate, fmtVnd } from "~/components/admin/ui";
 import type { loader as layoutLoader } from "./layout";
 
@@ -30,29 +30,30 @@ export default function Dashboard() {
   return (
     <>
       <PageHead title={`Chào ${user.name.split(" ").pop()} 👋`}>
+        <Link to="/admin/pages" className="btn">Quản lý trang</Link>
         <Link to="/admin/posts/new" className="btn btn-primary">+ Bài viết mới</Link>
       </PageHead>
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {tiles.map((t, i) => (
           <Link key={t.label} to={t.to}>
-            <RoughBox seed={`tile${i}`} className="p-5" fill="var(--paper)" opts={{ fillStyle: "solid" }}>
+            <div className="card p-5 hover:shadow-md transition" data-i={i}>
               <div className="text-xs font-extrabold uppercase tracking-wider text-muted">{t.label}</div>
               <div className="text-3xl font-extrabold mt-1">{isLoading ? "…" : t.value}</div>
               <div className="text-sm font-semibold text-muted">{t.sub}</div>
-            </RoughBox>
+            </div>
           </Link>
         ))}
       </div>
       <div className="grid gap-6 lg:grid-cols-2 mt-8">
-        <RoughBox seed="chart1" className="p-5">
+        <div className="card p-5">
           <h2 className="font-extrabold mb-3">Lead mới 14 ngày</h2>
-          {data?.leadsWeek.length ? <RoughBars data={data.leadsWeek.map((d) => ({ label: d.day, value: d.n }))} /> : <p className="text-muted font-semibold py-10 text-center">Chưa có lead nào.</p>}
-        </RoughBox>
-        <RoughBox seed="chart2" className="p-5">
+          {data?.leadsWeek.length ? <Bars data={data.leadsWeek.map((d) => ({ label: d.day, value: d.n }))} /> : <p className="text-muted font-semibold py-10 text-center">Chưa có lead nào.</p>}
+        </div>
+        <div className="card p-5">
           <h2 className="font-extrabold mb-3">Pipeline theo giai đoạn</h2>
-          <RoughBars color="var(--accent2)" format={(n) => (n >= 1e6 ? `${(n / 1e6).toFixed(1)}tr` : String(n))}
+          <Bars color="var(--a-green)" format={(n) => (n >= 1e6 ? `${(n / 1e6).toFixed(1)}tr` : String(n))}
             data={["new", "proposal", "negotiation", "won", "lost"].map((s) => ({ label: s, value: data?.deals.find((d) => d.stage === s)?.total ?? 0 }))} />
-        </RoughBox>
+        </div>
       </div>
       {!!data?.activities.length && (
         <section className="mt-8">

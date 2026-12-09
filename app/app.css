@@ -138,3 +138,81 @@ html, * { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--ink) 
 a.poster:hover .cta { transform: translateX(-50%) translateY(-.6cqw); }
 
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; scroll-behavior: auto !important; } }
+
+/* ═════════ Quản trị — phong cách Apple: gọn, sáng, ưu tiên nhập liệu ═════════ */
+.admin {
+  --a-bg: #f5f5f7; --a-card: #ffffff; --a-text: #1d1d1f; --a-muted: #6e6e73; --a-line: rgba(0,0,0,.09);
+  --a-fill: rgba(118,118,128,.12); --a-blue: #0071e3; --a-blue-h: #0077ed; --a-red: #ff3b30; --a-green: #34c759; --a-orange: #ff9500;
+  /* ánh xạ biến theme cũ để các lớp Tailwind sẵn có theo bảng màu Apple */
+  --bg: var(--a-bg); --ink: var(--a-text); --muted: var(--a-muted); --paper: var(--a-card); --accent: var(--a-blue); --accent2: var(--a-green); --radius: 14px;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", system-ui, sans-serif;
+  font-size: 15px; letter-spacing: -.01em; color: var(--a-text); background: var(--a-bg); line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-mode=light]) .admin {
+    --a-bg: #000; --a-card: #1c1c1e; --a-text: #f5f5f7; --a-muted: #98989d; --a-line: rgba(255,255,255,.1);
+    --a-fill: rgba(118,118,128,.24); --a-blue: #0a84ff; --a-blue-h: #409cff;
+  }
+}
+:root[data-mode=dark] .admin {
+  --a-bg: #000; --a-card: #1c1c1e; --a-text: #f5f5f7; --a-muted: #98989d; --a-line: rgba(255,255,255,.1);
+  --a-fill: rgba(118,118,128,.24); --a-blue: #0a84ff; --a-blue-h: #409cff;
+}
+.admin h1, .admin h2, .admin h3 { letter-spacing: -.02em; }
+.admin .font-extrabold { font-weight: 700; }
+
+/* nút */
+.admin .btn, .abtn {
+  display: inline-flex; align-items: center; justify-content: center; gap: .35rem; white-space: nowrap; cursor: pointer;
+  font-family: inherit; font-size: 14px; font-weight: 500; line-height: 1; padding: .55rem .95rem; border-radius: 999px; border: 0;
+  background: var(--a-fill); color: var(--a-text); box-shadow: none; transition: background .15s, opacity .15s, transform .1s;
+}
+.admin .btn:hover, .abtn:hover { transform: none; box-shadow: none; filter: brightness(.97); }
+.admin .btn:active, .abtn:active { transform: scale(.97); box-shadow: none; }
+.admin .btn:disabled, .abtn:disabled { opacity: .4; cursor: default; transform: none; }
+.admin .btn-primary, .abtn-primary { background: var(--a-blue); color: #fff; }
+.admin .btn-primary:hover, .abtn-primary:hover { background: var(--a-blue-h); filter: none; }
+.admin .btn-danger, .abtn-danger { background: transparent; color: var(--a-red); }
+.admin .btn-danger:hover, .abtn-danger:hover { background: color-mix(in srgb, var(--a-red) 10%, transparent); }
+.admin .btn-ghost, .abtn-plain { background: transparent; color: var(--a-blue); }
+.admin .btn-ghost:hover, .abtn-plain:hover { background: var(--a-fill); }
+.admin .btn-sm, .abtn-sm { padding: .38rem .75rem; font-size: 13px; box-shadow: none; }
+.aicon { display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 8px; color: var(--a-muted); }
+.aicon:hover:not(:disabled) { background: var(--a-fill); color: var(--a-text); }
+.aicon:disabled { opacity: .3; }
+
+/* ô nhập */
+.admin .input, .ainput {
+  width: 100%; font: inherit; font-weight: 400; padding: .55rem .75rem; border-radius: 10px;
+  border: 1px solid var(--a-line); background: var(--a-card); color: var(--a-text); transition: border-color .15s, box-shadow .15s;
+}
+.admin .input:focus, .ainput:focus { outline: none; border-color: var(--a-blue); box-shadow: 0 0 0 4px color-mix(in srgb, var(--a-blue) 20%, transparent); }
+.admin textarea.input, textarea.ainput { line-height: 1.5; resize: vertical; }
+.admin .field { font-weight: 600; font-size: 13px; gap: .35rem; }
+.admin :focus-visible { outline-color: var(--a-blue); }
+.lang-tag { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--a-muted); background: var(--a-fill); border-radius: 5px; padding: 2px 5px; min-width: 24px; text-align: center; }
+
+/* công tắc & phân đoạn */
+.aswitch { width: 44px; height: 26px; border-radius: 99px; background: var(--a-fill); position: relative; transition: background .2s; flex-shrink: 0; }
+.aswitch span { position: absolute; top: 2px; left: 2px; width: 22px; height: 22px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.25); transition: transform .2s; }
+.aswitch.on { background: var(--a-green); }
+.aswitch.on span { transform: translateX(18px); }
+.aseg { display: inline-flex; background: var(--a-fill); border-radius: 9px; padding: 2px; gap: 2px; flex-wrap: wrap; }
+.aseg button { font-size: 13px; font-weight: 500; padding: .3rem .75rem; border-radius: 7px; color: var(--a-text); }
+.aseg button.on { background: var(--a-card); box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+
+/* thẻ, bảng, nhãn */
+.admin .card, .acard { background: var(--a-card); border: 1px solid var(--a-line); border-radius: 14px; box-shadow: 0 1px 2px rgba(0,0,0,.03); }
+.admin .table th { font-size: 12px; font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--a-muted); padding: .6rem .9rem; }
+.admin .table td { padding: .7rem .9rem; border-top: 1px solid var(--a-line); }
+.admin .table tbody tr:hover td { background: color-mix(in srgb, var(--a-fill) 40%, transparent); }
+.admin .badge { font-size: 11px; font-weight: 600; letter-spacing: 0; text-transform: none; padding: .15rem .55rem; border-radius: 6px; border: 0; background: var(--a-fill); }
+.admin .prose-cms { font-size: 1rem; }
+
+/* điều hướng */
+.anav a { display: flex; align-items: center; gap: .65rem; padding: .42rem .65rem; border-radius: 8px; font-weight: 500; color: var(--a-text); }
+.anav a:hover { background: var(--a-fill); }
+.anav a.active { background: var(--a-blue); color: #fff; }
+.anav .sec { font-size: 11px; font-weight: 600; color: var(--a-muted); padding: .9rem .65rem .25rem; text-transform: uppercase; letter-spacing: .04em; }
+.aglass { background: color-mix(in srgb, var(--a-card) 78%, transparent); backdrop-filter: saturate(180%) blur(20px); -webkit-backdrop-filter: saturate(180%) blur(20px); }

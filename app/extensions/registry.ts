@@ -1,0 +1,78 @@
+// Danh mục extension đi kèm mã nguồn. DB chỉ lưu trạng thái cài đặt (phiên bản đã cài, bật/tắt, cài đặt).
+// Tăng `version` khi đổi extension; trang Extensions sẽ báo "Có bản cập nhật" và chạy migrate() khi cập nhật.
+import type { Field } from "~/blocks/defs";
+
+export const CORE_VERSION = "2.0.0";
+
+export type ExtensionManifest = {
+  key: string;
+  name: string;
+  version: string;           // semver
+  description: string;
+  author: string;
+  requires?: string[];       // extension phụ thuộc
+  blocks?: string[];         // khối giao diện cung cấp
+  adminNav?: string;         // đường dẫn admin
+  settings?: Field[];        // form cài đặt (nhập liệu, không JSON)
+  locked?: boolean;          // không gỡ được
+  /** Chạy khi cập nhật từ phiên bản cũ; trả về câu SQL cần chạy (nếu có) */
+  migrate?: (from: string) => string[];
+};
+
+export const EXTENSIONS: ExtensionManifest[] = [
+  {
+    key: "blog", name: "Blog", version: "1.1.0", author: "baocuongutm", blocks: ["latest_posts"], adminNav: "/admin/posts",
+    description: "Bài viết song ngữ, chuyên mục, tag, hẹn giờ đăng, RSS.",
+    settings: [{ key: "perPage", label: "Số bài mỗi trang", type: "number", default: 10, min: 3, max: 50 }],
+  },
+  {
+    key: "posters", name: "Poster truyện tranh", version: "1.1.0", author: "baocuongutm", blocks: ["poster_rail"], adminNav: "/admin/posters",
+    description: "Bộ poster 4:5 cuộn ngang với bong bóng thoại song ngữ.",
+  },
+  {
+    key: "crm", name: "CRM", version: "1.0.0", author: "baocuongutm", adminNav: "/admin/crm",
+    description: "Danh bạ khách, pipeline deal, hoạt động và nhắc việc.",
+  },
+  {
+    key: "contact", name: "Form liên hệ", version: "1.1.0", author: "baocuongutm", requires: ["crm"], blocks: ["contact_form"],
+    description: "Form trên trang công khai, tự tạo lead trong CRM, chống spam.",
+    settings: [{ key: "perHour", label: "Giới hạn lời nhắn / giờ / IP", type: "number", default: 5, min: 1, max: 100 }],
+  },
+  {
+    key: "ai", name: "Trợ lý AI", version: "1.0.0", author: "baocuongutm",
+    description: "Workers AI: viết nháp, dịch, SEO, tóm tắt khách, soạn tin trả lời.",
+    settings: [
+      { key: "model", label: "Mô hình", type: "select", default: "@cf/google/gemma-4-26b-a4b-it", options: [
+        { value: "@cf/google/gemma-4-26b-a4b-it", label: "Gemma 4 26B (mặc định, tiếng Việt tốt)" },
+        { value: "@cf/qwen/qwen3.8-27b", label: "Qwen 3.8 27B" },
+        { value: "@cf/meta/llama-3.3-70b-instruct-fp8-fast", label: "Llama 3.3 70B fast" },
+        { value: "@cf/openai/gpt-oss-120b", label: "GPT-OSS 120B" },
+      ] },
+      { key: "maxTokens", label: "Độ dài tối đa (token)", type: "number", default: 1800, min: 200, max: 6000 },
+      { key: "perHour", label: "Lượt / giờ / người", type: "number", default: 60, min: 1, max: 1000 },
+    ],
+  },
+  {
+    key: "api", name: "API & AI agent", version: "1.0.0", author: "baocuongutm", requires: [],
+    description: "REST /api/v1 với Bearer token theo phạm vi; llms.txt cho mô hình AI.",
+  },
+  {
+    key: "embed", name: "Nhúng nội dung", version: "1.0.0", author: "baocuongutm", blocks: ["embed"],
+    description: "Nhúng YouTube, Google Maps, TikTok vào trang (chỉ nguồn được phép).",
+  },
+  {
+    key: "gallery", name: "Thư viện ảnh", version: "1.0.0", author: "baocuongutm", blocks: ["gallery"],
+    description: "Khối lưới ảnh có phóng to cho trang.",
+  },
+];
+
+export const EXT_MAP = Object.fromEntries(EXTENSIONS.map((e) => [e.key, e])) as Record<string, ExtensionManifest>;
+
+/** So sánh semver đơn giản: -1, 0, 1 */
+export function cmpVersion(a: string, b: string) {
+  const pa = a.split(".").map(Number), pb = b.split(".").map(Number);
+  for (let i = 0; i < 3; i++) {
+    if ((pa[i] ?? 0) !== (pb[i] ?? 0)) return (pa[i] ?? 0) < (pb[i] ?? 0) ? -1 : 1;
+  }
+  return 0;
+}

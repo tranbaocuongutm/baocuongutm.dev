@@ -35,7 +35,6 @@ export default function Posts() {
   return (
     <>
       <PageHead title={type === "page" ? "Trang tĩnh" : "Bài viết"}>
-        <Link to={`?type=${type === "page" ? "post" : "page"}`} className="btn btn-ghost">{type === "page" ? "Xem bài viết" : "Xem trang tĩnh"}</Link>
         <Link to={`/admin/posts/new?type=${type}`} className="btn btn-primary">+ Tạo mới</Link>
       </PageHead>
       <Form className="flex flex-wrap gap-2 mb-4">

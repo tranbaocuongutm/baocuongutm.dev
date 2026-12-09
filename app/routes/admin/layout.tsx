@@ -6,6 +6,7 @@ import { getSite } from "~/lib/site.server";
 import { can, ROLE_PERMS, type Perm } from "~/lib/perms";
 import { at, type AKey } from "~/lib/admin-i18n";
 import { Toasts } from "~/components/admin/ui";
+import { Icon } from "~/components/admin/icons";
 import { actions, useAppDispatch, useAppSelector } from "~/store";
 
 export const middleware: Route.MiddlewareFunction[] = [authMiddleware];
@@ -18,17 +19,19 @@ export async function loader({ context }: Route.LoaderArgs) {
 
 export const meta = () => [{ name: "robots", content: "noindex" }];
 
-const NAV: { to: string; k: AKey; icon: string; perm: Perm; module?: string }[] = [
-  { to: "/admin", k: "dashboard", icon: "▦", perm: "dashboard" },
-  { to: "/admin/posts", k: "posts", icon: "✎", perm: "posts.read", module: "blog" },
-  { to: "/admin/posters", k: "posters", icon: "▣", perm: "posters.write", module: "posters" },
-  { to: "/admin/media", k: "media", icon: "◫", perm: "media.write" },
-  { to: "/admin/crm", k: "crm", icon: "☺", perm: "crm.read", module: "crm" },
-  { to: "/admin/themes", k: "themes", icon: "◐", perm: "themes.write" },
-  { to: "/admin/modules", k: "modules", icon: "⚙", perm: "modules.write" },
-  { to: "/admin/users", k: "users", icon: "♟", perm: "users.manage" },
-  { to: "/admin/settings", k: "settings", icon: "☰", perm: "settings.write" },
-  { to: "/admin/audit", k: "audit", icon: "⌚", perm: "audit.read" },
+const NAV: { sec?: string; to: string; k: AKey | string; icon: string; perm: Perm; ext?: string }[] = [
+  { to: "/admin", k: "dashboard", icon: "dashboard", perm: "dashboard" },
+  { sec: "Nội dung", to: "/admin/pages", k: "Trang", icon: "pages", perm: "pages.write" },
+  { to: "/admin/posts", k: "posts", icon: "posts", perm: "posts.read", ext: "blog" },
+  { to: "/admin/posters", k: "posters", icon: "poster", perm: "posters.write", ext: "posters" },
+  { to: "/admin/library", k: "Thư viện khối", icon: "library", perm: "pages.write" },
+  { to: "/admin/media", k: "media", icon: "media", perm: "media.write" },
+  { sec: "Kinh doanh", to: "/admin/crm", k: "crm", icon: "crm", perm: "crm.read", ext: "crm" },
+  { sec: "Hệ thống", to: "/admin/themes", k: "themes", icon: "theme", perm: "themes.write" },
+  { to: "/admin/extensions", k: "Extensions", icon: "ext", perm: "modules.write" },
+  { to: "/admin/users", k: "users", icon: "users", perm: "users.manage" },
+  { to: "/admin/settings", k: "settings", icon: "settings", perm: "settings.write" },
+  { to: "/admin/audit", k: "audit", icon: "audit", perm: "audit.read" },
 ];
 
 export default function AdminLayout() {
@@ -39,30 +42,36 @@ export default function AdminLayout() {
   const loc = useLocation();
   useEffect(() => { dispatch(actions.setAdminLang(user.locale)); }, [user.locale, dispatch]);
   useEffect(() => { dispatch(actions.toggleSidebar(false)); }, [loc.pathname, dispatch]);
-  const items = NAV.filter((n) => can(user.role, n.perm) && (!n.module || modules[n.module]));
+  const items = NAV.filter((n) => can(user.role, n.perm) && (!n.ext || modules[n.ext]));
+  const label = (k: string) => (k.includes(" ") || /[A-ZĐ]/.test(k[0]) ? k : at(lang, k as AKey));
   return (
-    <div className="min-h-dvh lg:grid lg:grid-cols-[240px_1fr]">
-      <aside className={`fixed lg:sticky top-0 z-40 h-dvh w-[240px] bg-paper border-r-2 border-ink p-4 flex flex-col gap-1 transition-transform ${open ? "translate-x-0" : "-translate-x-full lg:translate-x-0"}`}>
-        <Link to="/admin" className="text-xl font-extrabold mb-4 px-2">baocuongutm<span className="text-accent">.cms</span></Link>
-        {items.map((n) => (
-          <NavLink key={n.to} to={n.to} end={n.to === "/admin"}
-            className={({ isActive }) => `flex items-center gap-3 px-3 py-1.5 rounded-xl font-bold ${isActive ? "bg-ink text-bg" : "hover:bg-[color-mix(in_srgb,var(--ink)_8%,transparent)]"}`}>
-            <span className="w-5 text-center">{n.icon}</span>{at(lang, n.k)}
-          </NavLink>
-        ))}
-        <div className="mt-auto grid gap-1 pt-4 border-t border-dashed border-muted text-sm">
-          <NavLink to="/admin/account" className="px-3 py-1 font-bold">{user.name}<div className="text-xs text-muted font-semibold">{user.role} · {at(lang, "account")}</div></NavLink>
-          <a href="/" target="_blank" className="px-3 py-1 font-bold">↗ {at(lang, "viewSite")}</a>
-          <Form method="post" action="/admin/logout"><button className="px-3 py-1 font-bold text-left w-full">⎋ {at(lang, "logout")}</button></Form>
+    <div className="admin min-h-dvh lg:grid lg:grid-cols-[248px_1fr]">
+      <aside className={`aglass fixed lg:sticky top-0 z-40 h-dvh w-[248px] border-r border-[var(--a-line)] px-3 py-4 flex flex-col transition-transform ${open ? "translate-x-0" : "-translate-x-full lg:translate-x-0"}`}>
+        <Link to="/admin" className="flex items-center gap-2 px-2 mb-3">
+          <span className="w-7 h-7 rounded-lg grid place-items-center text-white text-xs font-bold" style={{ background: "linear-gradient(135deg,#ff6a3d,#7b5cff)" }}>BC</span>
+          <span className="font-semibold">baocuongutm</span>
+        </Link>
+        <nav className="anav grid gap-0.5 overflow-y-auto">
+          {items.map((n) => (
+            <div key={n.to}>
+              {n.sec && <div className="sec">{n.sec}</div>}
+              <NavLink to={n.to} end={n.to === "/admin"}><Icon name={n.icon} size={17} />{label(String(n.k))}</NavLink>
+            </div>
+          ))}
+        </nav>
+        <div className="anav mt-auto grid gap-0.5 pt-3 border-t border-[var(--a-line)] text-sm">
+          <NavLink to="/admin/account"><Icon name="user" size={17} /><span className="truncate">{user.name}<span className="block text-xs opacity-70">{user.role}</span></span></NavLink>
+          <a href="/" target="_blank" rel="noopener"><Icon name="external" size={17} />{at(lang, "viewSite")}</a>
+          <Form method="post" action="/admin/logout"><button className="w-full flex items-center gap-2.5 px-[.65rem] py-[.42rem] rounded-lg hover:bg-[var(--a-fill)] font-medium"><Icon name="logout" size={17} />{at(lang, "logout")}</button></Form>
         </div>
       </aside>
       {open && <div className="fixed inset-0 z-30 bg-black/30 lg:hidden" onClick={() => dispatch(actions.toggleSidebar(false))} />}
       <div className="min-w-0">
-        <div className="lg:hidden sticky top-0 z-20 flex items-center gap-3 px-4 py-2 bg-bg border-b-2 border-ink">
-          <button className="btn btn-sm" onClick={() => dispatch(actions.toggleSidebar())} aria-label="Menu">☰</button>
-          <span className="font-extrabold">baocuongutm.cms</span>
+        <div className="aglass lg:hidden sticky top-0 z-20 flex items-center gap-3 px-4 py-2.5 border-b border-[var(--a-line)]">
+          <button className="aicon" onClick={() => dispatch(actions.toggleSidebar())} aria-label="Menu"><Icon name="menu" /></button>
+          <span className="font-semibold">baocuongutm</span>
         </div>
-        <main className="p-5 lg:p-8 max-w-[1200px]"><Outlet /></main>
+        <main className="px-5 py-6 lg:px-10 lg:py-8 max-w-[1280px]"><Outlet /></main>
       </div>
       <Toasts />
     </div>

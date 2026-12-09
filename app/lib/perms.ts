@@ -4,19 +4,19 @@ export type Role = (typeof ROLES)[number];
 
 export type Perm =
   | "dashboard" | "posts.read" | "posts.write" | "posts.write_own" | "posts.publish" | "posts.delete"
-  | "posters.write" | "media.write" | "crm.read" | "crm.write" | "themes.write" | "modules.write"
+  | "posters.write" | "pages.write" | "pages.publish" | "media.write" | "crm.read" | "crm.write" | "themes.write" | "modules.write"
   | "settings.write" | "users.manage" | "tokens.manage" | "audit.read" | "ai.use";
 
 const ALL: Perm[] = [
   "dashboard", "posts.read", "posts.write", "posts.write_own", "posts.publish", "posts.delete",
-  "posters.write", "media.write", "crm.read", "crm.write", "themes.write", "modules.write",
+  "posters.write", "pages.write", "pages.publish", "media.write", "crm.read", "crm.write", "themes.write", "modules.write",
   "settings.write", "users.manage", "tokens.manage", "audit.read", "ai.use",
 ];
 
 export const ROLE_PERMS: Record<Role, Perm[]> = {
   owner: ALL,
   admin: ALL,
-  editor: ["dashboard", "posts.read", "posts.write", "posts.write_own", "posts.publish", "posts.delete", "posters.write", "media.write", "crm.read", "ai.use"],
+  editor: ["dashboard", "posts.read", "posts.write", "posts.write_own", "posts.publish", "posts.delete", "posters.write", "pages.write", "pages.publish", "media.write", "crm.read", "ai.use"],
   author: ["dashboard", "posts.read", "posts.write_own", "media.write", "ai.use"],
   sales: ["dashboard", "crm.read", "crm.write", "ai.use"],
   viewer: ["dashboard", "posts.read", "crm.read"],

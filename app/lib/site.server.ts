@@ -15,7 +15,7 @@ export type SiteSettings = {
   bio: L10n; chips: Record<string, string[]>;
   socials: { kind: "github" | "facebook" | "zalo" | "tiktok" | "youtube" | "x"; url: string }[];
 };
-export type ModuleKey = "blog" | "posters" | "crm" | "contact" | "ai" | "api";
+export type ModuleKey = "blog" | "posters" | "crm" | "contact" | "ai" | "api" | "embed" | "gallery";
 export type Modules = Record<ModuleKey, { enabled: boolean; settings: Record<string, unknown> }>;
 
 export async function getSite(context: Readonly<RouterContextProvider>) {
@@ -23,7 +23,7 @@ export async function getSite(context: Readonly<RouterContextProvider>) {
   const [settingRow, themeRow, moduleRows] = await d.batch([
     d.prepare("SELECT value FROM settings WHERE key = 'site'"),
     d.prepare("SELECT id, name, tokens FROM themes WHERE is_active = 1 LIMIT 1"),
-    d.prepare("SELECT key, enabled, settings FROM modules"),
+    d.prepare("SELECT key, enabled, settings FROM extensions"),
   ]);
   const site = json<SiteSettings>((settingRow.results[0] as { value: string } | undefined)?.value, DEFAULT_SITE);
   const t = themeRow.results[0] as { id: string; name: string; tokens: string } | undefined;
@@ -36,14 +36,20 @@ export async function getSite(context: Readonly<RouterContextProvider>) {
   return { site, theme, modules };
 }
 
+/** Extension phải được cài và bật, nếu không coi như trang không tồn tại */
 export async function requireModule(context: Readonly<RouterContextProvider>, key: ModuleKey) {
-  const m = await one<{ enabled: number }>(db(context), "SELECT enabled FROM modules WHERE key = ?", key);
-  if (!m?.enabled) throw new Response("Module đang tắt", { status: 404 });
+  const m = await one<{ enabled: number }>(db(context), "SELECT enabled FROM extensions WHERE key = ?", key);
+  if (!m?.enabled) throw new Response("Extension đang tắt", { status: 404 });
 }
 
 export async function moduleSettings<T>(context: Readonly<RouterContextProvider>, key: ModuleKey, fallback: T) {
-  const m = await one<{ settings: string }>(db(context), "SELECT settings FROM modules WHERE key = ?", key);
+  const m = await one<{ settings: string }>(db(context), "SELECT settings FROM extensions WHERE key = ?", key);
   return { ...fallback, ...json<Partial<T>>(m?.settings, {}) } as T;
+}
+
+export async function enabledExtensions(context: Readonly<RouterContextProvider>) {
+  const rows = await all<{ key: string }>(db(context), "SELECT key FROM extensions WHERE enabled = 1");
+  return new Set(rows.map((r) => r.key));
 }
 
 export const listThemes = (context: Readonly<RouterContextProvider>) =>

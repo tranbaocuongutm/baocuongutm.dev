@@ -1,17 +1,14 @@
 import { useFetcher } from "react-router";
-import { RoughBox } from "~/components/rough/rough";
 import { t, type Lang } from "~/lib/i18n";
 
-export function ContactForm({ lang }: { lang: Lang }) {
+export function ContactForm({ lang, title }: { lang: Lang; title?: string }) {
   const f = useFetcher<{ ok?: boolean; error?: string }>();
-  const done = f.data?.ok;
   return (
-    <RoughBox className="mx-auto max-w-xl p-6 sm:p-8" seed="contact" fill="var(--paper)" opts={{ fillStyle: "solid" }}>
-      <h2 className="text-2xl font-extrabold mb-4">{t(lang, "contact.title")}</h2>
-      {done ? <p className="font-bold text-lg">{t(lang, "contact.sent")}</p> : (
+    <div>
+      <h2 className="text-2xl font-extrabold mb-4">{title || t(lang, "contact.title")}</h2>
+      {f.data?.ok ? <p className="font-bold text-lg">{t(lang, "contact.sent")}</p> : (
         <f.Form method="post" action="/contact" className="grid gap-3">
           <input type="hidden" name="lang" value={lang} />
-          {/* bẫy bot */}
           <input type="text" name="website" tabIndex={-1} autoComplete="off" className="hidden" aria-hidden />
           <label className="field">{t(lang, "contact.name")}<input className="input" name="name" required maxLength={120} /></label>
           <div className="grid sm:grid-cols-2 gap-3">
@@ -23,6 +20,6 @@ export function ContactForm({ lang }: { lang: Lang }) {
           <div><button className="btn btn-primary" disabled={f.state !== "idle"}>{t(lang, "contact.send")}</button></div>
         </f.Form>
       )}
-    </RoughBox>
+    </div>
   );
 }

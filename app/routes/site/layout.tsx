@@ -1,6 +1,8 @@
-import { Link, NavLink, Outlet, useFetcher, useLocation, useRouteLoaderData } from "react-router";
+import { Link, NavLink, Outlet, useFetcher, useLoaderData, useLocation, useRouteLoaderData } from "react-router";
+import type { Route } from "./+types/layout";
+import { navPages } from "~/lib/pages.server";
+import { isLang } from "~/lib/i18n";
 import { LANGS, LANG_NAMES, localePath, t, DEFAULT_LANG, type Lang } from "~/lib/i18n";
-import { useLang } from "~/lib/use-lang";
 import { actions, useAppDispatch, useAppSelector, type Mode } from "~/store";
 import type { loader as rootLoader } from "~/root";
 
@@ -8,6 +10,7 @@ import type { loader as rootLoader } from "~/root";
 function switchPath(pathname: string, from: Lang, to: Lang) {
   let rest = from === DEFAULT_LANG ? pathname : pathname.replace(new RegExp(`^/${from}`), "") || "/";
   if (/^\/blog\/.+/.test(rest) || /^\/p\/.+/.test(rest)) rest = "/blog";
+  // trang dựng bằng khối dùng chung đường dẫn cho mọi ngôn ngữ
   return localePath(to, rest);
 }
 
@@ -29,8 +32,16 @@ function ModeToggle() {
   );
 }
 
+export async function loader({ request, context }: Route.LoaderArgs) {
+  const seg = new URL(request.url).pathname.split("/")[1];
+  return { nav: await navPages(context, isLang(seg) ? seg : DEFAULT_LANG) };
+}
+
 export default function SiteLayout() {
-  const lang = useLang();
+  const { nav } = useLoaderData<typeof loader>();
+  const seg = useLocation().pathname.split("/")[1];
+  const urlLang = isLang(seg) ? seg : DEFAULT_LANG;
+  const lang = urlLang;
   const { pathname } = useLocation();
   const root = useRouteLoaderData<typeof rootLoader>("root");
   const blogOn = root?.modules.blog?.enabled;
@@ -39,6 +50,7 @@ export default function SiteLayout() {
       <header className="mx-auto w-full max-w-[1100px] flex items-center gap-2 px-5 pt-4 text-sm font-bold">
         <Link to={localePath(lang)} className="mr-auto">@{root?.site.handle ?? "baocuongutm"}</Link>
         <NavLink to={localePath(lang)} end className={({ isActive }) => `btn btn-ghost btn-sm ${isActive ? "underline" : ""}`}>{t(lang, "nav.home")}</NavLink>
+        {nav.map((n) => <NavLink key={n.id} to={localePath(lang, n.path)} className={({ isActive }) => `btn btn-ghost btn-sm ${isActive ? "underline" : ""}`}>{n.title}</NavLink>)}
         {blogOn && <NavLink to={localePath(lang, "/blog")} className={({ isActive }) => `btn btn-ghost btn-sm ${isActive ? "underline" : ""}`}>{t(lang, "nav.blog")}</NavLink>}
         {LANGS.filter((l) => l !== lang).map((l) => (
           <Link key={l} to={switchPath(pathname, lang, l)} hrefLang={l} className="btn btn-ghost btn-sm" title={LANG_NAMES[l]}>{l.toUpperCase()}</Link>

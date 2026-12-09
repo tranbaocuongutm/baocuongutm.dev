@@ -2,7 +2,7 @@
 import { data } from "react-router";
 import type { Route } from "./+types/contact";
 import { db, now, one, run, uid } from "~/lib/db.server";
-import { requireModule } from "~/lib/site.server";
+import { requireModule, moduleSettings } from "~/lib/site.server";
 
 export async function loader() { throw new Response(null, { status: 302, headers: { Location: "/#contact" } }); }
 
@@ -20,7 +20,8 @@ export async function action({ request, context }: Route.ActionArgs) {
   const ip = request.headers.get("cf-connecting-ip") ?? "local";
   const d = db(context);
   const recent = await one<{ n: number }>(d, "SELECT COUNT(*) n FROM login_attempts WHERE key = ? AND at > ?", `contact:${ip}`, now() - 3600);
-  if ((recent?.n ?? 0) >= 5) return data({ error: "rate" }, { status: 429 });
+  const { perHour } = await moduleSettings(context, "contact", { perHour: 5 });
+  if ((recent?.n ?? 0) >= perHour) return data({ error: "rate" }, { status: 429 });
   await run(d, "INSERT INTO login_attempts (key) VALUES (?)", `contact:${ip}`);
 
   const existing = email ? await one<{ id: string }>(d, "SELECT id FROM crm_contacts WHERE email = ?", email)

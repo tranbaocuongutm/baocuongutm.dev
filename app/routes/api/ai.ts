@@ -2,7 +2,7 @@ import type { Route } from "./+types/ai";
 import { requireScope } from "~/lib/auth.server";
 import { runAi, type AiTask } from "~/lib/ai.server";
 import { audit, db, now, one, run } from "~/lib/db.server";
-import { requireModule } from "~/lib/site.server";
+import { requireModule, moduleSettings } from "~/lib/site.server";
 
 const TASKS: AiTask[] = ["draft", "rewrite", "translate", "excerpt", "seo", "tags", "outline", "crm_summary", "crm_reply", "chat"];
 
@@ -17,7 +17,8 @@ export async function action({ request, params, context }: Route.ActionArgs) {
   // hạn mức: 60 lượt / giờ / người
   const key = `ai:${p.user.id}`;
   const used = await one<{ n: number }>(db(context), "SELECT COUNT(*) n FROM login_attempts WHERE key = ? AND at > ?", key, now() - 3600);
-  if ((used?.n ?? 0) >= 60) return Response.json({ error: "Đã dùng hết 60 lượt AI trong giờ này." }, { status: 429 });
+  const { perHour } = await moduleSettings(context, "ai", { perHour: 60 });
+  if ((used?.n ?? 0) >= perHour) return Response.json({ error: `Đã dùng hết ${perHour} lượt AI trong giờ này.` }, { status: 429 });
   await run(db(context), "INSERT INTO login_attempts (key) VALUES (?)", key);
 
   try {

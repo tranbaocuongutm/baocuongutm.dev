@@ -1,6 +1,7 @@
 import type { Route } from "./+types/sitemap";
 import { all, db } from "~/lib/db.server";
 import { LANGS, localePath, type Lang } from "~/lib/i18n";
+import { allPages, buildPaths, homePageId } from "~/lib/pages.server";
 
 const SITE = "https://baocuongutm.dev";
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;");
@@ -29,6 +30,10 @@ export async function loader({ context }: Route.LoaderArgs) {
     byPost.set(p.post_id, e);
   }
   byPost.forEach((e) => group(e.paths, e.at));
+  const [pages, home] = await Promise.all([allPages(context), homePageId(context)]);
+  const ppaths = buildPaths(pages, home);
+  pages.filter((p) => p.status === "published" && p.id !== home)
+    .forEach((p) => group(Object.fromEntries(LANGS.map((l) => [l, localePath(l, ppaths.get(p.id)!)])), p.published_at ?? p.updated_at));
   return new Response(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">${urls.join("")}</urlset>`, {
     headers: { "Content-Type": "application/xml; charset=utf-8", "Cache-Control": "public, max-age=3600" },
   });
