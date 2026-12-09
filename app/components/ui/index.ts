@@ -4,3 +4,4 @@ export { Select, SEARCH_THRESHOLD, type SelectOption, type SelectProps } from ".
 export { Sheet } from "./Sheet";
 export { DateTimeInput } from "./DateTimeInput";
 export { useMediaQuery, useCompact, useScrollLock, fold } from "./hooks";
+export { backLayers, useBackLayer, useBackLayerCount } from "./back";

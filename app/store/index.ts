@@ -25,13 +25,14 @@ const editor = createSlice({
   },
 });
 
-type Toast = { id: number; kind: "ok" | "error" | "info"; text: string };
+/** ref: khoá trong sổ hàm "Thử lại" của app Telegram (hàm không lưu được trong Redux) */
+type Toast = { id: number; kind: "ok" | "error" | "info"; text: string; ref?: number };
 let seq = 0;
 const toasts = createSlice({
   name: "toasts",
   initialState: [] as Toast[],
   reducers: {
-    push: { reducer(s, a: PayloadAction<Toast>) { s.push(a.payload); }, prepare: (kind: Toast["kind"], text: string) => ({ payload: { id: ++seq, kind, text } }) },
+    push: { reducer(s, a: PayloadAction<Toast>) { s.push(a.payload); }, prepare: (kind: Toast["kind"], text: string, ref?: number) => ({ payload: { id: ++seq, kind, text, ref } }) },
     dismiss(s, a: PayloadAction<number>) { return s.filter((t) => t.id !== a.payload); },
   },
 });

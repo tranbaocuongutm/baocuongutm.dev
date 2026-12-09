@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useMounted, useScrollLock } from "./hooks";
+import { useBackLayer } from "./back";
 
 export function Sheet({ open, onClose, title, children, footer, initialFocus, tall }: {
   open: boolean; onClose: () => void; title?: ReactNode; children: ReactNode; footer?: ReactNode;
@@ -13,6 +14,7 @@ export function Sheet({ open, onClose, title, children, footer, initialFocus, ta
   const start = useRef<number | null>(null);
   const [dy, setDy] = useState(0);
   useScrollLock(open);
+  useBackLayer(open, onClose);
   useEffect(() => {
     if (!open) return;
     setDy(0);

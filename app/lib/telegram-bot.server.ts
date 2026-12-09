@@ -515,7 +515,7 @@ export async function postCard(c: Ctx, id: string): Promise<[string, Kb]> {
   const kb: Kb = [];
   if (p.status !== "published" && p.status !== "archived") kb.push([{ text: "Đăng ngay", callback_data: `p:pub:${id}` }, { text: "Hẹn giờ", callback_data: `p:sch:${id}` }]);
   if (p.status === "scheduled") kb.push([{ text: "↩️ Huỷ hẹn, về nháp", callback_data: `p:draft:${id}` }]);
-  kb.push([{ text: "Sửa trên web", url: `${SITE(c)}/admin/posts/${id}` }, ...(p.status === "published" ? [{ text: "Xem bài", url }] : [{ text: "Xem thử", url: `${SITE(c)}/admin/preview/${id}` }])]);
+  kb.push([{ text: "Sửa trong app", web_app: { url: `${SITE(c)}${APP_PATH}/posts/${encodeURIComponent(id)}` } }, ...(p.status === "published" ? [{ text: "Xem bài", url }] : [{ text: "Xem thử", url: `${SITE(c)}/admin/preview/${id}` }])]);
   if (p.status !== "archived") kb.push([{ text: "Lưu trữ", callback_data: `p:arc:${id}` }, { text: "« Bài viết", callback_data: "m:posts" }]);
   else kb.push([{ text: "« Bài viết", callback_data: "m:posts" }]);
   return [html, kb];

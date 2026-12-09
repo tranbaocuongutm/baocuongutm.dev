@@ -101,7 +101,7 @@ function withSecurityHeaders(res: Response, url: URL) {
   const h = new Headers(res.headers);
   h.set("X-Content-Type-Options", "nosniff");
   h.set("Referrer-Policy", "strict-origin-when-cross-origin");
-  if (url.pathname === "/admin/tg") {
+  if (url.pathname === "/admin/tg" || url.pathname.startsWith("/admin/tg/")) {
     // Mini App quản trị: Telegram Web mở trong khung → chỉ cho phép nhúng từ chính site và telegram.org
     h.set("Content-Security-Policy", "frame-ancestors 'self' https://web.telegram.org https://*.telegram.org");
   } else h.set("X-Frame-Options", url.pathname.startsWith("/admin") && !url.pathname.startsWith("/admin/preview/") ? "DENY" : "SAMEORIGIN");

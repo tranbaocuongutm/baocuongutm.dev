@@ -233,3 +233,24 @@ a.poster:hover .cta { transform: translateX(-50%) translateY(-.6cqw); }
 .nav-progress::after { content: ""; position: absolute; inset: 0; width: 40%; background: var(--accent, #2f6fed); border-radius: 3px; animation: nav-run 1s ease-in-out infinite; }
 @keyframes nav-run { from { transform: translateX(-100%); } to { transform: translateX(260%); } }
 @media (prefers-reduced-motion: reduce) { .nav-progress::after { animation-duration: 2.5s; } }
+
+/* ── App quản trị trong Telegram: dùng chung mọi tiện ích Tailwind, chỉ đổi bảng màu theo Telegram ── */
+:root.tg {
+  --bg: var(--tg-theme-secondary-bg-color, #f2f2f7);
+  --paper: var(--tg-theme-section-bg-color, var(--tg-theme-bg-color, #fff));
+  --ink: var(--tg-theme-text-color, #111);
+  --muted: var(--tg-theme-hint-color, #8a8a8e);
+  --accent: var(--tg-theme-button-color, #ff6a3d);
+  --accent-ink: var(--tg-theme-button-text-color, #fff);
+  --link: var(--tg-theme-link-color, var(--accent));
+  --line: var(--tg-theme-section-separator-color, color-mix(in srgb, var(--ink) 12%, transparent));
+  --fill: color-mix(in srgb, var(--ink) 7%, transparent);
+  --danger: var(--tg-theme-destructive-text-color, #e5484d);
+  --font: -apple-system, system-ui, "Segoe UI", Roboto, sans-serif;
+  --radius: 14px;
+}
+:root.tg body { -webkit-tap-highlight-color: transparent; overscroll-behavior-y: none; }
+:root.tg .input { font-size: 16px; min-height: 44px; }
+:root.tg .btn { min-height: 44px; }
+:root.tg .btn-primary { color: var(--accent-ink); }
+@keyframes tg-in { from { opacity: 0; } }

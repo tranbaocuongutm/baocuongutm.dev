@@ -15,10 +15,13 @@ import { BRAND } from "~/lib/brand";
 export async function loader({ request, context }: Route.LoaderArgs) {
   const [{ site, theme, modules }, seoCfg] = await Promise.all([getSite(context), seoSettings(context)]);
   const mode = (request.headers.get("cookie")?.match(/bc_mode=(light|dark|system)/)?.[1] ?? "system") as Mode;
-  const seg = new URL(request.url).pathname.split("/")[1];
+  const path = new URL(request.url).pathname;
+  const seg = path.split("/")[1];
+  // App quản trị trong Telegram: đổi bảng màu theo giao diện Telegram ngay từ máy chủ (không nháy màu)
+  const tg = path === "/admin/tg" || path.startsWith("/admin/tg/");
   const lang = isLang(seg) ? seg : DEFAULT_LANG;
   const verify = Object.entries(seoCfg.verify ?? {}).filter(([k, v]) => v && VERIFY_META[k]).map(([k, v]) => ({ name: VERIFY_META[k], content: v! }));
-  return { site, theme, modules, mode, lang, verify, css: themeCss(theme.tokens) };
+  return { site, theme, modules, mode, lang, verify, tg, css: themeCss(theme.tokens) };
 }
 
 export const links: Route.LinksFunction = () => [
@@ -33,18 +36,19 @@ export const links: Route.LinksFunction = () => [
 export function Layout({ children }: { children: React.ReactNode }) {
   const data = useRouteLoaderData<typeof loader>("root");
   return (
-    <html lang={data?.lang ?? "vi"} data-mode={data?.mode === "system" ? undefined : data?.mode} suppressHydrationWarning>
+    <html lang={data?.lang ?? "vi"} data-mode={data?.mode === "system" ? undefined : data?.mode} className={data?.tg ? "tg" : undefined} suppressHydrationWarning>
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
         {data?.verify.map((m) => <meta key={m.name} name={m.name} content={m.content} />)}
         <Meta />
         <Links />
+        {data?.tg && <script src="https://telegram.org/js/telegram-web-app.js" />}
         {data && <style dangerouslySetInnerHTML={{ __html: data.css }} />}
       </head>
       <body>
         {children}
-        <ScrollRestoration />
+        <ScrollRestoration getKey={(l) => (l.pathname.startsWith("/admin/tg") ? l.pathname : l.key)} />
         <Scripts />
         {/* Cloudflare Web Analytics gắn thủ công (tắt tự chèn) để Cloudflare không sửa HTML → giữ được ETag/304 */}
         {import.meta.env.PROD && <script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "2eed4eba007c475ba845d2058f5a2e77"}' />}
