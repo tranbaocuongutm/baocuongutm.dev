@@ -6,9 +6,9 @@ import { audit, db, now, one, run, slugify, uid } from "~/lib/db.server";
 import { getCollection } from "~/lib/posters.server";
 import { LayersSchema, assetUrl, type PosterData } from "~/lib/poster";
 import { Poster } from "~/components/site/Poster";
-import { PageHead, useActionToast } from "~/components/admin/ui";
+import { PageHead, Status, useActionToast } from "~/components/admin/ui";
 import { MediaPicker } from "~/components/admin/MediaPicker";
-import { LANGS, type Lang } from "~/lib/i18n";
+import { LANGS, LANG_NAMES, type Lang } from "~/lib/i18n";
 import { Select } from "~/components/ui";
 import { Icon } from "~/components/admin/icons";
 
@@ -96,29 +96,40 @@ function PosterEditor({ p, index, total }: { p: Raw; index: number; total: numbe
   return (
     <div className="card p-3 sm:p-4 grid gap-3 sm:gap-4 lg:grid-cols-[auto_1fr]">
       <div className="grid gap-2 justify-items-center">
-        {preview ? <Poster poster={preview} lang={lang} index={index} total={total} mini /> : <div className="poster mini grid place-items-center !bg-red-100 text-danger font-bold p-3 sm:p-4 text-center">JSON lỗi — chưa xem trước được</div>}
-        <div className="flex gap-1">{LANGS.map((l) => <button key={l} type="button" onClick={() => setLang(l)} className={`btn btn-sm ${l === lang ? "!bg-ink !text-bg" : ""}`}>{l}</button>)}</div>
+        {preview ? <Poster poster={preview} lang={lang} index={index} total={total} mini /> : <div className="poster mini grid place-items-center !bg-red-100 text-danger font-bold p-3 sm:p-4 text-center">Nội dung chi tiết đang sai, chưa xem trước được</div>}
+        <div className="flex gap-1">{LANGS.map((l) => <button key={l} type="button" onClick={() => setLang(l)} className={`btn min-h-11 ${l === lang ? "!bg-ink !text-bg" : ""}`}>{LANG_NAMES[l]}</button>)}</div>
       </div>
-      <f.Form method="post" className="grid gap-3 content-start">
+      <f.Form method="post" className="grid min-w-0 gap-3 content-start">
         <input type="hidden" name="id" value={p.id} />
-        <div className="flex flex-wrap gap-2 items-end">
-          <span className="font-semibold text-lg mr-auto">#{index + 1}</span>
-          <label className="field">Màu nền<input className="input !w-28" name="bg_color" value={bg.color} onChange={(e) => setBg({ ...bg, color: e.target.value })} placeholder="#f6c445" /></label>
-          <label className="field">Ảnh nền (khoá R2)<input className="input !w-56" name="bg_media" value={bg.media} onChange={(e) => setBg({ ...bg, media: e.target.value })} /></label>
-          <button type="button" className="btn btn-sm" onClick={() => setPick(true)}>Chọn ảnh</button>
-          <label className="field">Link khi bấm<input className="input !w-56" name="href" value={href} onChange={(e) => setHref(e.target.value)} placeholder="https://…" /></label>
-          <label className="field">Trạng thái<Select label="Trạng thái" name="status" defaultValue={p.status} options={[{ value: "published", label: "Hiện" }, { value: "draft", label: "Ẩn" }]} /></label>
+        <div className="flex items-center gap-2"><span className="mr-auto text-lg font-semibold">Poster số {index + 1}</span><Status s={p.status === "draft" ? "draft" : "published"} label={p.status === "draft" ? "Đang ẩn" : "Đang hiện"} /></div>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <label className="field">Màu nền<input className="input" name="bg_color" value={bg.color} onChange={(e) => setBg({ ...bg, color: e.target.value })} placeholder="Ví dụ: #f6c445" /></label>
+          <div className="field">Hiện hay ẩn<Select label="Hiện hay ẩn" name="status" defaultValue={p.status} options={[{ value: "published", label: "Hiện" }, { value: "draft", label: "Ẩn" }]} /></div>
+          <label className="field sm:col-span-2">Bấm vào poster thì mở <span className="font-normal text-muted">(không bắt buộc)</span><input className="input" name="href" value={href} onChange={(e) => setHref(e.target.value)} placeholder="Ví dụ: https://zalo.me/..." inputMode="url" /></label>
         </div>
-        <label className="field">Các lớp (JSON) — <span className="text-muted">bubble · image · sticker · cta · num · burst · ground; chữ {"{vi,en}"}; *nhấn*, ~nhỏ~</span>
-          <textarea className="input font-mono text-xs !min-h-72" name="layers" value={layers} onChange={(e) => setLayers(e.target.value)} spellCheck={false} />
-        </label>
+        <div className="flex flex-wrap items-center gap-2">
+          <button type="button" className="btn min-h-11" onClick={() => setPick(true)}>{bg.media ? "Đổi ảnh nền" : "Chọn ảnh nền"}</button>
+          {bg.media && <button type="button" className="btn btn-ghost min-h-11" onClick={() => setBg({ ...bg, media: "" })}>Bỏ ảnh nền</button>}
+          <input type="hidden" name="bg_media" value={bg.media} />
+        </div>
+        <details className="rounded-xl border border-line p-3">
+          <summary className="min-h-11 cursor-pointer text-sm font-bold leading-[2.75rem]">Nâng cao: sửa chi tiết chữ và hình trên poster</summary>
+          <label className="field mt-1">Nội dung chi tiết <span className="font-normal text-muted">(chỉ sửa khi bạn đã quen)</span>
+            <textarea className="input font-mono text-xs !min-h-72" name="layers" value={layers} onChange={(e) => setLayers(e.target.value)} spellCheck={false} />
+          </label>
+        </details>
         {f.data?.error && <p className="text-danger font-bold text-sm">{f.data.error}</p>}
-        <div className="flex gap-2">
-          <button className="btn btn-primary btn-sm" name="intent" value="poster" disabled={!preview || f.state !== "idle"}>{f.state !== "idle" ? "Đang lưu…" : f.data?.ok ? <><Icon name="check" size={15} /> Đã lưu</> : "Lưu poster"}</button>
-          <button className="btn btn-sm" name="intent" value="move" onClick={(e) => { (e.currentTarget.form!.elements.namedItem("dir") as HTMLInputElement).value = "-1"; }} aria-label="Lên"><Icon name="up" size={15} /></button>
-          <button className="btn btn-sm" name="intent" value="move" onClick={(e) => { (e.currentTarget.form!.elements.namedItem("dir") as HTMLInputElement).value = "1"; }} aria-label="Xuống"><Icon name="down" size={15} /></button>
+        <div className="flex flex-wrap gap-2">
+          <button className="btn btn-primary min-h-11" name="intent" value="poster" disabled={!preview || f.state !== "idle"}>{f.state !== "idle" ? "Đang lưu…" : f.data?.ok ? <><Icon name="check" size={15} /> Đã lưu</> : "Lưu poster"}</button>
           <input type="hidden" name="dir" defaultValue="0" />
-          <button className="btn btn-sm btn-danger ml-auto" name="intent" value="delete-poster" onClick={(e) => { if (!confirm("Xoá poster này?")) e.preventDefault(); }}>Xoá</button>
+          <details className="relative">
+            <summary className="btn min-h-11 cursor-pointer list-none" aria-label="Thêm thao tác" title="Thêm thao tác">Thêm…</summary>
+            <div className="absolute left-0 z-10 mt-1 grid min-w-48 gap-1 rounded-xl border border-line bg-paper p-1 shadow-xl">
+              <button className="btn btn-ghost min-h-11 justify-start" name="intent" value="move" disabled={index === 0} onClick={(e) => { (e.currentTarget.form!.elements.namedItem("dir") as HTMLInputElement).value = "-1"; }}><Icon name="up" size={15} /> Đưa lên trước</button>
+              <button className="btn btn-ghost min-h-11 justify-start" name="intent" value="move" disabled={index === total - 1} onClick={(e) => { (e.currentTarget.form!.elements.namedItem("dir") as HTMLInputElement).value = "1"; }}><Icon name="down" size={15} /> Đưa xuống sau</button>
+              <button className="btn btn-ghost btn-danger min-h-11 justify-start" name="intent" value="delete-poster" onClick={(e) => { if (!confirm("Xoá poster này?")) e.preventDefault(); }}><Icon name="trash" size={15} /> Xoá poster</button>
+            </div>
+          </details>
         </div>
       </f.Form>
       {pick && <MediaPicker onClose={() => setPick(false)} onPick={(m) => { setBg({ ...bg, media: m.key }); setPick(false); }} />}
@@ -132,25 +143,30 @@ export default function PosterEdit() {
   return (
     <>
       <PageHead title={c.title.vi || c.slug}>
-        {c.status === "published" && <a className="btn btn-ghost btn-sm" href={`/posters/${c.slug}`} target="_blank"><Icon name="external" size={15} /> Xem</a>}
-        <Form method="post"><button className="btn btn-sm btn-danger" name="intent" value="delete" onClick={(e) => { if (!confirm("Xoá cả bộ poster?")) e.preventDefault(); }}>Xoá bộ</button></Form>
+        {c.status === "published" && <a className="btn btn-ghost min-h-11" href={`/posters/${c.slug}`} target="_blank" rel="noreferrer"><Icon name="external" size={15} /> Xem trên web</a>}
+        <Form method="post"><button className="btn btn-danger min-h-11" name="intent" value="delete" onClick={(e) => { if (!confirm("Xoá cả bộ poster?")) e.preventDefault(); }}>Xoá bộ</button></Form>
       </PageHead>
       <Form method="post" className="card p-3 sm:p-4 grid gap-3 sm:grid-cols-2 mb-4 sm:mb-6">
         <input type="hidden" name="intent" value="collection" />
-        {LANGS.map((l) => <label key={l} className="field">Tên ({l})<input className="input" name={`title.${l}`} defaultValue={c.title[l] ?? ""} /></label>)}
-        <label className="field">Slug<input className="input font-mono" name="slug" defaultValue={c.slug} /></label>
-        <label className="field">Link chính (chơi thử…)<input className="input" name="link_url" defaultValue={c.link_url ?? ""} /></label>
-        {LANGS.map((l) => <label key={l} className="field">Nhãn link ({l})<input className="input" name={`link_label.${l}`} defaultValue={c.link_label[l] ?? ""} /></label>)}
-        <div className="flex gap-3 sm:gap-4 items-center sm:col-span-2">
-          <Select label="Trạng thái bộ" name="status" defaultValue={c.status} wrapClassName="w-40" options={[{ value: "published", label: "Công khai" }, { value: "draft", label: "Nháp" }]} />
-          <label className="font-bold flex gap-2 items-center"><input type="checkbox" name="is_featured" defaultChecked={!!c.is_featured} /> Hiện ở trang chủ</label>
-          <button className="btn btn-primary ml-auto">Lưu thông tin bộ</button>
+        {LANGS.map((l) => <label key={l} className="field">Tên bộ ({LANG_NAMES[l]})<input className="input" name={`title.${l}`} defaultValue={c.title[l] ?? ""} /></label>)}
+        <div className="field">Trạng thái
+          <Select label="Trạng thái" name="status" defaultValue={c.status} options={[{ value: "published", label: "Công khai" }, { value: "draft", label: "Bản nháp" }]} />
         </div>
+        <label className="flex min-h-11 items-center gap-3 font-bold"><input type="checkbox" className="size-5" name="is_featured" defaultChecked={!!c.is_featured} /> Hiện ở trang chủ</label>
+        <details className="sm:col-span-2">
+          <summary className="min-h-11 cursor-pointer text-sm font-bold leading-[2.75rem]">Nâng cao</summary>
+          <div className="mt-1 grid gap-3 sm:grid-cols-2">
+            <label className="field">Đường dẫn bộ<input className="input" name="slug" defaultValue={c.slug} /></label>
+            <label className="field">Nút bấm mở đường dẫn <span className="font-normal text-muted">(không bắt buộc)</span><input className="input" name="link_url" defaultValue={c.link_url ?? ""} placeholder="Ví dụ: /bang-gia" inputMode="url" /></label>
+            {LANGS.map((l) => <label key={l} className="field">Chữ trên nút ({LANG_NAMES[l]})<input className="input" name={`link_label.${l}`} defaultValue={c.link_label[l] ?? ""} placeholder="Ví dụ: Xem ngay" /></label>)}
+          </div>
+        </details>
+        <button className="btn btn-primary min-h-11 sm:col-span-2 sm:justify-self-end">Lưu thông tin bộ</button>
       </Form>
       <div className="grid gap-3.5 sm:gap-5">
         {posters.map((p, i) => <PosterEditor key={p.id + p.layers + p.status} p={p} index={i} total={posters.length} />)}
       </div>
-      <Form method="post" className="mt-3.5 sm:mt-5 flex gap-3"><button className="btn" name="intent" value="add"><Icon name="plus" size={16} /> Thêm poster</button><Link to="/admin/posters" className="btn btn-ghost"><Icon name="back" size={15} /> Tất cả bộ</Link></Form>
+      <Form method="post" className="mt-3.5 sm:mt-5 flex flex-wrap gap-3"><button className="btn min-h-11" name="intent" value="add"><Icon name="plus" size={16} /> Thêm poster</button><Link to="/admin/posters" className="btn btn-ghost min-h-11"><Icon name="back" size={15} /> Về danh sách bộ</Link></Form>
     </>
   );
 }

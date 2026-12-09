@@ -19,25 +19,27 @@ export async function loader({ context }: Route.LoaderArgs) {
   return { blocks: blocks.map((b) => ({ ...b, uses: uses.get(b.id) ?? 0 })) };
 }
 
-export const meta = () => [{ title: "Thư viện khối — CMS" }];
+export const meta = () => [{ title: "Kho khối — CMS" }];
 
 export default function Library() {
   const { blocks } = useLoaderData<typeof loader>();
   return (
     <>
-      <PageHead title="Thư viện khối" />
-      <p className="text-muted -mt-3 mb-3.5 sm:mb-5">Khối dùng chung giữa nhiều trang (chân trang, kêu gọi hành động, bảng giá…). Sửa ở đây — mọi trang dùng khối cập nhật theo, mỗi lần lưu tạo một phiên bản. Tạo khối mới bằng nút “Lưu vào thư viện khối” trong trình dựng trang.</p>
+      <PageHead title="Kho khối" />
+      <p className="text-muted -mt-1 mb-3.5 sm:mb-5">Khối dùng chung cho nhiều trang. Sửa một chỗ, mọi trang đổi theo.</p>
       <div className="card overflow-hidden">
         {blocks.map((b) => (
-          <Link key={b.id} to={`/admin/library/${b.id}`} className="flex items-center gap-3 px-3 sm:px-4 py-3 border-t border-line first:border-t-0 hover:bg-fill/50">
-            <span className="w-9 h-9 rounded-lg grid place-items-center bg-fill text-warning"><Icon name={BLOCK_MAP[b.type]?.icon ?? "library"} /></span>
-            <span className="flex-1"><span className="font-medium block">{b.name}</span><span className="text-xs text-muted">{BLOCK_MAP[b.type]?.name ?? b.type}</span></span>
-            <span className="badge">v{b.version}</span>
-            <span className="text-sm text-muted w-28 text-right">{b.uses} trang dùng</span>
-            <span className="text-xs text-muted w-28 text-right hidden md:block">{fmtDate(b.updated_at)}</span>
+          <Link key={b.id} to={`/admin/library/${b.id}`} className="flex items-center gap-3 px-3 sm:px-4 py-3 min-h-14 border-t border-line first:border-t-0 hover:bg-fill/50">
+            <span className="w-9 h-9 shrink-0 rounded-lg grid place-items-center bg-fill text-warning"><Icon name={BLOCK_MAP[b.type]?.icon ?? "library"} /></span>
+            <span className="flex-1 min-w-0">
+              <span className="font-medium block truncate">{b.name}</span>
+              <span className="block truncate text-xs text-muted">{BLOCK_MAP[b.type]?.name ?? b.type} · {b.uses ? `${b.uses} trang đang dùng` : "Chưa trang nào dùng"}</span>
+            </span>
+            <span className="text-xs text-muted shrink-0 text-right hidden md:block">{fmtDate(b.updated_at)}</span>
+            <Icon name="chevron" size={16} className="shrink-0 text-muted" />
           </Link>
         ))}
-        {!blocks.length && <p className="p-6 sm:p-10 text-center text-muted">Chưa có khối nào trong thư viện.</p>}
+        {!blocks.length && <p className="p-6 sm:p-10 text-center text-muted">Chưa có khối nào. Mở một trang, chọn khối rồi bấm “Lưu vào kho khối”.</p>}
       </div>
     </>
   );

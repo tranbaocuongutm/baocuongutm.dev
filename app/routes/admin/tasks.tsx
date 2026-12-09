@@ -16,7 +16,10 @@ const FILTERS = ["open", "late", "done", "all"] as const;
 type Filter = (typeof FILTERS)[number];
 const TAB_LABEL: Record<Filter, string> = { open: statusLabel("open"), late: statusLabel("late"), done: "Đã xong", all: "Tất cả" };
 const REPEAT_LABEL: Record<string, string> = { daily: "Mỗi ngày", weekly: "Mỗi tuần", monthly: "Mỗi tháng" };
-const CHIPS = ["+1h", "20h hôm nay", "mai 8h", "mỗi ngày 8h"];
+const CHIPS = [
+  { value: "+1h", label: "Sau 1 giờ" }, { value: "20h hôm nay", label: "Tối nay 8 giờ" },
+  { value: "mai 8h", label: "Mai 8 giờ sáng" }, { value: "mỗi ngày 8h", label: "Mỗi ngày 8 giờ" },
+];
 
 export async function loader({ request, context }: Route.LoaderArgs) {
   requirePerm(context, "dashboard");
@@ -177,14 +180,16 @@ function Row({ t, now: nowTs, selected, onSelect, selectMode }: { t: Task; now: 
         )}
         <button type="button" aria-label={optDone ? "Mở lại việc" : "Đánh dấu xong"}
           onClick={() => submit({ intent: optDone ? "undo" : "done" })}
-          className={"mt-0.5 size-8 shrink-0 rounded-full border-2 grid place-items-center " + (optDone ? "bg-success border-success text-white" : "border-line")}>
-          {optDone && <Icon name="check" size={16} strokeWidth={3} />}
+          className="-m-1.5 grid size-11 shrink-0 place-items-center">
+          <span className={"grid size-8 place-items-center rounded-full border-2 " + (optDone ? "bg-success border-success text-white" : "border-line")}>
+            {optDone && <Icon name="check" size={16} strokeWidth={3} />}
+          </span>
         </button>
         <div className="min-w-0 flex-1">
           {renaming ? (
             <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); submit({ intent: "rename", title: String(new FormData(e.currentTarget).get("title")) }); }}>
               <input name="title" className="input flex-1" defaultValue={t.title} autoFocus maxLength={300} />
-              <button className="btn btn-sm btn-primary">Lưu</button>
+              <button className="btn btn-primary min-h-11">Lưu</button>
             </form>
           ) : (
             <button type="button" onClick={() => setRenaming(true)} className={"text-left font-semibold leading-snug break-words " + (optDone ? "line-through text-muted" : "")}>{t.title}</button>
@@ -195,24 +200,28 @@ function Row({ t, now: nowTs, selected, onSelect, selectMode }: { t: Task; now: 
             </span>
             {late && <Status s="late" />}
             {t.repeat && <span className="badge">{REPEAT_LABEL[t.repeat] ?? t.repeat}</span>}
-            <span className="badge">{t.source === "telegram" ? "Telegram" : "Web"}</span>
+            {t.source === "telegram" && <span className="badge">Telegram</span>}
           </div>
-        </div>
-        <div className="flex shrink-0">
-          <button type="button" className="btn btn-sm" aria-label="Sửa giờ nhắc" onClick={() => setEditing(!editing)}><Icon name="history" size={16} /></button>
-          <button type="button" className="btn btn-sm btn-danger ml-1" aria-label="Xoá việc"
-            onClick={() => { if (confirm("Xoá việc “" + t.title + "”?")) submit({ intent: "delete" }); }}><Icon name="trash" size={16} /></button>
         </div>
       </div>
+      <div className="mt-1 flex flex-wrap justify-end gap-1">
+        <button type="button" className="btn btn-ghost min-h-11" aria-expanded={editing} onClick={() => setEditing(!editing)}>
+          <Icon name="history" size={16} /> Đổi giờ nhắc
+        </button>
+        <button type="button" className="btn btn-ghost min-h-11 text-danger"
+          onClick={() => { if (confirm("Xoá việc “" + t.title + "”?")) submit({ intent: "delete" }); }}>
+          <Icon name="trash" size={16} /> Xoá
+        </button>
+      </div>
       {editing && (
-        <div className="mt-2.5 pl-9 grid gap-2">
+        <div className="mt-1.5 grid gap-2">
           <div className="flex flex-wrap gap-1.5">
-            {t.repeat && <button type="button" className="btn btn-sm" onClick={() => submit({ intent: "noRepeat" })}>Bỏ lặp</button>}
-            {CHIPS.map((c) => <button key={c} type="button" className="btn btn-sm" onClick={() => submit({ intent: "when", text: c })}>{c}</button>)}
+            {t.repeat && <button type="button" className="btn min-h-11" onClick={() => submit({ intent: "noRepeat" })}>Không lặp nữa</button>}
+            {CHIPS.map((c) => <button key={c.value} type="button" className="btn min-h-11" onClick={() => submit({ intent: "when", text: c.value })}>{c.label}</button>)}
           </div>
           <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); const v = inputRef.current?.value.trim(); if (v) submit({ intent: "when", text: v }); }}>
-            <input ref={inputRef} className="input flex-1" placeholder="vd: mai 9h · thứ 6 15h · mỗi tuần" enterKeyHint="done" />
-            <button className="btn btn-sm btn-primary">Đặt giờ</button>
+            <input ref={inputRef} className="input min-w-0 flex-1" placeholder="Vd: mai 9h, thứ 6 15h" enterKeyHint="done" />
+            <button className="btn btn-primary min-h-11">Đặt giờ</button>
           </form>
         </div>
       )}
@@ -253,10 +262,10 @@ export default function Tasks() {
   };
 
   const emptyText: Record<Filter, string> = {
-    open: "Chưa có việc nào đang mở. Gõ vào ô phía trên, ví dụ “mai 9h gọi anh Vinh”.",
-    late: "Không có việc quá hạn — tuyệt!",
+    open: "Chưa có việc nào. Gõ vào ô phía trên để thêm.",
+    late: "Không có việc nào quá hạn.",
     done: "Chưa có việc nào đã xong.",
-    all: "Chưa có việc nào. Hãy thêm việc đầu tiên ở ô phía trên.",
+    all: "Chưa có việc nào. Gõ vào ô phía trên để thêm.",
   };
 
   return (
@@ -265,15 +274,15 @@ export default function Tasks() {
       <adding.Form method="post" ref={addRef} className="card p-3 mb-3 flex gap-2">
         <input type="hidden" name="intent" value="add" />
         <input name="text" className="input flex-1 !text-base !py-3" maxLength={500} required enterKeyHint="send" autoComplete="off"
-          placeholder="vd: mai 9h gọi anh Vinh · mỗi ngày 8h đọc tin" />
-        <button className="btn btn-primary" disabled={adding.state !== "idle"} aria-label="Thêm việc"><Icon name="plus" size={18} /><span className="hidden sm:inline">Thêm</span></button>
+          placeholder="Vd: mai 9h gọi anh Vinh" />
+        <button className="btn btn-primary min-h-11" disabled={adding.state !== "idle"} aria-label="Thêm việc"><Icon name="plus" size={18} /><span className="hidden sm:inline">Thêm</span></button>
       </adding.Form>
 
       <div role="tablist" className="grid grid-cols-4 gap-1 p-1 rounded-2xl bg-fill mb-3">
         {FILTERS.map((k) => (
           <button key={k} role="tab" aria-selected={f === k} type="button"
             onClick={() => { const n = new URLSearchParams(sp); if (k === "open") n.delete("f"); else n.set("f", k); setSp(n, { replace: true }); }}
-            className={"rounded-xl px-1 py-2 text-xs sm:text-sm font-semibold leading-tight " + (f === k ? "bg-bg shadow-sm" : "text-muted")}>
+            className={"min-h-11 rounded-xl px-1 py-2 text-xs sm:text-sm font-semibold leading-tight " + (f === k ? "bg-bg shadow-sm" : "text-muted")}>
             {TAB_LABEL[k]}
             <span className={"block font-bold " + (k === "late" && counts.late ? "text-danger" : "")}>{counts[k]}</span>
           </button>
@@ -282,7 +291,7 @@ export default function Tasks() {
 
       {f === "done" && counts.done > 0 && (
         <div className="mb-3">
-          <button type="button" className="btn btn-danger btn-sm" disabled={clear.state !== "idle"}
+          <button type="button" className="btn btn-danger min-h-11" disabled={clear.state !== "idle"}
             onClick={() => { if (confirm("Xoá tất cả " + counts.done + " việc đã xong?")) clear.submit({ intent: "clearDone" }, { method: "post" }); }}>
             <Icon name="trash" size={16} /> Xoá tất cả việc đã xong
           </button>
@@ -297,7 +306,7 @@ export default function Tasks() {
       ) : (
         <>
           <div className="flex justify-end mb-2">
-            <button type="button" className={"btn btn-sm " + (selectMode ? "btn-primary" : "")} aria-pressed={selectMode}
+            <button type="button" className={"btn min-h-11 " + (selectMode ? "btn-primary" : "")} aria-pressed={selectMode}
               onClick={() => { setSelectMode(!selectMode); setSel([]); }}>
               <Icon name="check" size={16} /> {selectMode ? "Xong chọn" : "Chọn nhiều"}
             </button>
@@ -315,7 +324,7 @@ export default function Tasks() {
         <div className="fixed bottom-0 inset-x-0 lg:left-[248px] z-30 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] bg-bg border-t border-line flex gap-2 justify-center">
           <button type="button" className="btn btn-primary flex-1 sm:flex-none" onClick={() => doBulk("done")}><Icon name="check" size={16} /> Xong ({sel.length})</button>
           <button type="button" className="btn btn-danger flex-1 sm:flex-none" onClick={() => doBulk("delete")}><Icon name="trash" size={16} /> Xoá ({sel.length})</button>
-          <button type="button" className="btn" aria-label="Bỏ chọn" onClick={() => setSel([])}><Icon name="close" size={16} /></button>
+          <button type="button" className="btn min-h-11" title="Bỏ chọn" aria-label="Bỏ chọn" onClick={() => setSel([])}><Icon name="close" size={16} /><span className="sr-only">Bỏ chọn</span></button>
         </div>
       )}
     </>

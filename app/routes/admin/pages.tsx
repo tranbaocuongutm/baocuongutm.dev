@@ -7,7 +7,8 @@ import { audit, db, json, now, one, run, uid } from "~/lib/db.server";
 import { allPages, buildPaths, homePageId, EMPTY_CONTENT, type PageContent } from "~/lib/pages.server";
 import { PageHead, fmtDate, useActionToast } from "~/components/admin/ui";
 import { Icon } from "~/components/admin/icons";
-import { Select } from "~/components/ui";
+import { Select, Sheet } from "~/components/ui";
+import { Ellipsis } from "lucide-react";
 
 export async function loader({ context }: Route.LoaderArgs) {
   requirePerm(context, "pages.write");
@@ -98,25 +99,35 @@ type Row = Awaited<ReturnType<typeof loader>>["pages"][number];
 function PageRowView({ p, depth, home, isFirst, isLast }: { p: Row; depth: number; home: string | null; isFirst: boolean; isLast: boolean }) {
   const f = useFetcher();
   const act = (intent: string, extra: Record<string, string> = {}) => f.submit({ intent, id: p.id, ...extra }, { method: "post" });
+  const [menu, setMenu] = useState(false);
+  const item = "flex w-full items-center gap-3 px-4 min-h-12 text-left text-[15px] hover:bg-fill disabled:opacity-40";
+  const go = (fn: () => void) => () => { setMenu(false); fn(); };
+  const name = p.title.vi || p.title.en || "(chưa đặt tên)";
   return (
-    <div className="group flex items-center gap-3 px-3 sm:px-4 py-3 border-t border-line first:border-t-0 hover:bg-fill/50" style={{ paddingLeft: 16 + depth * 28 }}>
-      {depth > 0 && <span className="text-muted">↳</span>}
-      <Icon name={p.id === home ? "home" : "pages"} className={p.id === home ? "text-accent" : "text-muted"} />
-      <div className="flex-1 min-w-0">
-        <Link to={`/admin/pages/${p.id}`} className="font-medium hover:underline">{p.title.vi || p.title.en || "(chưa đặt tên)"}</Link>
-        <div className="text-xs text-muted truncate">{p.path}{p.id === home && " · Trang chủ"}</div>
-      </div>
-      <span className={`badge ${p.status === "published" ? "!text-success" : ""}`}>{p.status === "published" ? `Đã xuất bản v${p.published_version}` : "Nháp"}</span>
-      {p.changed && <span className="badge !text-warning" title="Bản nháp khác bản đang hiển thị">Có thay đổi</span>}
-      <button className={`icon-btn ${p.show_in_nav ? "!text-accent" : ""}`} title={p.show_in_nav ? "Đang hiện trên menu — bấm để ẩn" : "Hiện trên menu"} onClick={() => act("nav")}><Icon name="menu" size={16} /></button>
-      <span className="text-xs text-muted w-28 text-right hidden md:block">{fmtDate(p.updated_at)}</span>
-      <div className="flex items-center opacity-60 group-hover:opacity-100">
-        <button className="icon-btn" disabled={isFirst} title="Lên" onClick={() => act("move", { dir: "-1" })}><Icon name="up" size={15} /></button>
-        <button className="icon-btn" disabled={isLast} title="Xuống" onClick={() => act("move", { dir: "1" })}><Icon name="down" size={15} /></button>
-        {p.id !== home && <button className="icon-btn" title="Đặt làm trang chủ" onClick={() => act("set-home")}><Icon name="home" size={15} /></button>}
-        <button className="icon-btn" title="Nhân bản" onClick={() => act("duplicate")}><Icon name="copy" size={15} /></button>
-        {p.id !== home && <button className="icon-btn hover:!text-danger" title="Xoá" onClick={() => confirm("Xoá trang này cùng toàn bộ phiên bản?") && act("delete")}><Icon name="trash" size={15} /></button>}
-      </div>
+    <div className="flex items-center gap-2 pr-1.5 sm:pr-3 py-2 border-t border-line first:border-t-0 hover:bg-fill/50" style={{ paddingLeft: 12 + depth * 20 }}>
+      <Icon name={p.id === home ? "home" : "pages"} className={`shrink-0 ${p.id === home ? "text-accent" : "text-muted"}`} />
+      <Link to={`/admin/pages/${p.id}`} className="flex-1 min-w-0 py-1.5">
+        <span className="block truncate font-medium">{name}</span>
+        <span className="mt-1 flex flex-wrap items-center gap-1">
+          {p.id === home && <span className="badge !text-accent">Trang chủ</span>}
+          <span className={`badge ${p.status === "published" ? "!text-success" : ""}`}>{p.status === "published" ? "Đang hiện" : "Bản nháp"}</span>
+          {p.changed && <span className="badge !text-warning">Có sửa chưa đăng</span>}
+          {!p.show_in_nav && p.status === "published" && <span className="badge">Ẩn khỏi menu</span>}
+        </span>
+        <span className="block truncate text-xs text-muted mt-0.5">{p.path} <span className="max-md:hidden">· {fmtDate(p.updated_at)}</span></span>
+      </Link>
+      <button className="icon-btn shrink-0 !w-11 !h-11" aria-label={`Tuỳ chọn cho trang ${name}`} title="Tuỳ chọn" onClick={() => setMenu(true)}><Ellipsis size={20} /></button>
+      <Sheet open={menu} onClose={() => setMenu(false)} title={name}>
+        <div className="pb-2">
+          <Link to={`/admin/pages/${p.id}`} className={item}><Icon name="pages" size={18} /> Mở để sửa</Link>
+          <button className={item} onClick={go(() => act("nav"))}><Icon name="menu" size={18} /> {p.show_in_nav ? "Ẩn khỏi menu" : "Hiện trên menu"}</button>
+          <button className={item} disabled={isFirst} onClick={go(() => act("move", { dir: "-1" }))}><Icon name="up" size={18} /> Đưa lên trên</button>
+          <button className={item} disabled={isLast} onClick={go(() => act("move", { dir: "1" }))}><Icon name="down" size={18} /> Đưa xuống dưới</button>
+          {p.id !== home && <button className={item} onClick={go(() => act("set-home"))}><Icon name="home" size={18} /> Đặt làm trang chủ</button>}
+          <button className={item} onClick={go(() => act("duplicate"))}><Icon name="copy" size={18} /> Nhân bản trang</button>
+          {p.id !== home && <button className={`${item} text-danger`} onClick={go(() => { if (confirm("Xoá trang này cùng toàn bộ lịch sử?")) act("delete"); })}><Icon name="trash" size={18} /> Xoá trang</button>}
+        </div>
+      </Sheet>
     </div>
   );
 }
@@ -134,18 +145,18 @@ export default function Pages() {
   return (
     <>
       <PageHead title="Trang">
-        <button className="btn btn-primary" onClick={() => setCreating(!creating)}><Icon name="plus" size={16} /> Trang mới</button>
+        <button className="btn btn-primary min-h-11" onClick={() => setCreating(!creating)}><Icon name="plus" size={16} /> Trang mới</button>
       </PageHead>
-      <p className="text-muted -mt-3 mb-3.5 sm:mb-5">Mọi trang dựng bằng khối giao diện. Trang có biểu tượng <Icon name="home" size={14} className="inline text-accent" /> là trang chủ. Trang con nằm dưới trang cha, đường dẫn tự nối theo cha.</p>
+      <p className="text-muted -mt-1 mb-3.5 sm:mb-5">Bấm vào trang để sửa. Bấm dấu ba chấm để xem thêm.</p>
       {creating && (
         <Form method="post" className="card p-3 sm:p-4 mb-3.5 sm:mb-5 flex flex-wrap items-end gap-3">
           <input type="hidden" name="intent" value="create" />
-          <label className="field flex-1 min-w-60">Tên trang<input className="input" name="title" required autoFocus placeholder="Ví dụ: Giới thiệu" /></label>
-          <label className="field min-w-60">Trang cha
-            <Select label="Trang cha" name="parent_id" defaultValue=""
-              options={[{ value: "", label: "— Cấp gốc —" }, ...tree.map(({ p, depth }) => ({ value: p.id, label: `${"— ".repeat(depth)}${p.title.vi || p.slug}`, hint: p.path }))]} />
+          <label className="field w-full sm:flex-1 sm:min-w-60">Tên trang<input className="input" name="title" required autoFocus placeholder="Ví dụ: Giới thiệu" /></label>
+          <label className="field w-full sm:w-auto sm:min-w-60">Nằm trong trang (không bắt buộc)
+            <Select label="Nằm trong trang" name="parent_id" defaultValue=""
+              options={[{ value: "", label: "— Không, là trang chính —" }, ...tree.map(({ p, depth }) => ({ value: p.id, label: `${"— ".repeat(depth)}${p.title.vi || p.slug}`, hint: p.path }))]} />
           </label>
-          <button className="btn btn-primary">Tạo & mở trình dựng</button>
+          <button className="btn btn-primary min-h-11 w-full sm:w-auto">Tạo trang và mở để sửa</button>
         </Form>
       )}
       <div className="card overflow-hidden">

@@ -12,6 +12,7 @@ import { useAi } from "~/components/admin/AiPanel";
 import { actions, useAppDispatch } from "~/store";
 import { Select } from "~/components/ui";
 import { Icon } from "~/components/admin/icons";
+import { statusLabel } from "~/lib/status";
 
 type Contact = { id: string; name: string; email: string | null; phone: string | null; company: string | null; source: string; stage: string; tags: string; owner_id: string | null; notes: string | null; ai_summary: string | null; created_at: number; updated_at: number };
 
@@ -96,6 +97,9 @@ export async function action({ params, request, context }: Route.ActionArgs) {
 
 export const meta = () => [{ title: "Khách hàng — CMS" }];
 
+const STAGE_OPTS = ["lead", "contacted", "qualified", "customer", "churned"].map((s) => ({ value: s, label: statusLabel(s) }));
+const KIND_LABEL: Record<string, string> = { note: "Ghi chú", call: "Gọi điện", email: "Email", meeting: "Gặp mặt", task: "Việc cần làm" };
+
 export default function ContactPage() {
   const { c, deals, acts, users, mails, emailOn, canWrite, canAi } = useLoaderData<typeof loader>();
   const lastIn = mails.find((m) => m.direction === "in");
@@ -116,46 +120,51 @@ export default function ContactPage() {
     <>
       <PageHead title={c.name}>
         <Status s={c.stage} />
-        <Link to="/admin/crm" className="btn btn-ghost btn-sm"><Icon name="back" size={15} /> Danh bạ</Link>
+        <Link to="/admin/crm" className="btn btn-ghost min-h-11"><Icon name="back" size={15} /> Danh sách khách</Link>
       </PageHead>
       <div className="grid gap-4 sm:gap-6 xl:grid-cols-[1fr_380px]">
-        <div className="grid gap-4 sm:gap-6 content-start">
+        <div className="grid min-w-0 gap-4 sm:gap-6 content-start">
           <Form method="post" className="card p-3 sm:p-4 grid gap-3 sm:grid-cols-2">
             <input type="hidden" name="intent" value="update" />
             <fieldset disabled={!canWrite} className="contents">
-              <label className="field">Tên<input className="input" name="name" defaultValue={c.name} /></label>
-              <label className="field">Công ty / quán<input className="input" name="company" defaultValue={c.company ?? ""} /></label>
-              <label className="field">Email<input className="input" name="email" defaultValue={c.email ?? ""} /></label>
-              <label className="field">Điện thoại<input className="input" name="phone" defaultValue={c.phone ?? ""} /></label>
-              <label className="field">Giai đoạn<Select label="Giai đoạn" name="stage" defaultValue={c.stage} options={["lead", "contacted", "qualified", "customer", "churned"]} /></label>
-              <label className="field">Phụ trách<Select label="Phụ trách" name="owner_id" defaultValue={c.owner_id ?? ""} options={[{ value: "", label: "— Chưa giao —" }, ...users.map((u) => ({ value: u.id, label: u.name }))]} /></label>
-              <label className="field">Nguồn<input className="input" name="source" defaultValue={c.source} /></label>
-              <label className="field">Tag<input className="input" name="tags" defaultValue={c.tags.join(", ")} /></label>
-              <label className="field sm:col-span-2">Ghi chú<textarea className="input" name="notes" defaultValue={c.notes ?? ""} /></label>
-              {canWrite && <div className="flex gap-2 sm:col-span-2">
-                <button className="btn btn-primary">Lưu</button>
-                <button className="btn btn-sm btn-danger ml-auto" name="intent" value="delete" onClick={(e) => { if (!confirm("Xoá khách này cùng toàn bộ lịch sử?")) e.preventDefault(); }}>Xoá khách</button>
+              <label className="field">Tên khách<input className="input" name="name" defaultValue={c.name} /></label>
+              <label className="field">Số điện thoại<input className="input" name="phone" inputMode="tel" defaultValue={c.phone ?? ""} placeholder="0901 234 567" /></label>
+              <label className="field">Giai đoạn<Select label="Giai đoạn" name="stage" defaultValue={c.stage} options={STAGE_OPTS} /></label>
+              <label className="field">Người phụ trách<Select label="Người phụ trách" name="owner_id" defaultValue={c.owner_id ?? ""} options={[{ value: "", label: "Chưa giao" }, ...users.map((u) => ({ value: u.id, label: u.name }))]} /></label>
+              <label className="field sm:col-span-2">Ghi chú (không bắt buộc)<textarea className="input" name="notes" rows={3} defaultValue={c.notes ?? ""} placeholder="Thích cà phê ít đường, hay đặt vào sáng thứ Bảy" /></label>
+              <details className="sm:col-span-2">
+                <summary className="flex min-h-11 cursor-pointer items-center text-sm font-medium text-accent">Thông tin thêm</summary>
+                <div className="mt-2 grid gap-3 sm:grid-cols-2">
+                  <label className="field">Email (không bắt buộc)<input className="input" name="email" defaultValue={c.email ?? ""} placeholder="lan@gmail.com" /></label>
+                  <label className="field">Công ty hoặc quán (không bắt buộc)<input className="input" name="company" defaultValue={c.company ?? ""} placeholder="Quán Cà Phê Xanh" /></label>
+                  <label className="field">Khách biết đến từ đâu<input className="input" name="source" defaultValue={c.source} placeholder="Zalo, người quen…" /></label>
+                  <label className="field">Nhãn, cách nhau bằng dấu phẩy<input className="input" name="tags" defaultValue={c.tags.join(", ")} placeholder="khách quen, mua sỉ" /></label>
+                </div>
+              </details>
+              {canWrite && <div className="flex flex-wrap gap-2 sm:col-span-2">
+                <button className="btn btn-primary min-h-11 flex-1 sm:flex-none">Lưu</button>
+                <button className="btn btn-danger min-h-11 sm:ml-auto" name="intent" value="delete" onClick={(e) => { if (!confirm("Xoá khách này cùng toàn bộ lịch sử?")) e.preventDefault(); }}>Xoá khách</button>
               </div>}
             </fieldset>
           </Form>
 
           {emailOn && (
             <section className="card p-3.5 sm:p-5">
-              <div className="mb-3 flex items-center gap-2"><h2 className="text-lg font-semibold">Email</h2><span className="text-sm text-muted">{c.email ?? "chưa có địa chỉ"}</span></div>
+              <div className="mb-3 flex min-w-0 flex-wrap items-baseline gap-x-2"><h2 className="text-lg font-semibold">Email</h2><span className="min-w-0 break-all text-sm text-muted">{c.email ?? "chưa có địa chỉ"}</span></div>
               {canWrite && c.email && (
                 <Form method="post" className="grid gap-2" onSubmit={(e) => setTimeout(() => { (e.target as HTMLFormElement).reset(); setReply(""); })}>
                   <input type="hidden" name="intent" value="send-email" />
                   <input className="input" name="subject" placeholder="Tiêu đề" required value={subject} onChange={(e) => setSubject(e.target.value)} />
-                  <textarea className="input" name="text" rows={5} required placeholder="Nội dung (có thể dùng nút “Soạn tin trả lời” của AI)" value={reply} onChange={(e) => setReply(e.target.value)} />
-                  <button className="btn btn-primary justify-self-start">Gửi email</button>
+                  <textarea className="input" name="text" rows={5} required placeholder="Viết nội dung thư tại đây" value={reply} onChange={(e) => setReply(e.target.value)} />
+                  <button className="btn btn-primary min-h-11 justify-self-start">Gửi email</button>
                 </Form>
               )}
               {mails.length > 0 && (
                 <ol className="mt-3 sm:mt-4 grid gap-2">
                   {mails.map((m) => (
-                    <li key={m.id} className={`rounded-xl p-3 text-sm ${m.direction === "in" ? "bg-fill/60" : "ml-8 bg-accent/8 ring-1 ring-accent/15"}`}>
-                      <div className="flex gap-2 text-xs text-muted"><span>{m.direction === "in" ? "Khách gửi" : "Đã gửi"}</span>{m.status === "failed" && <span className="text-danger">· lỗi</span>}<span className="ml-auto">{fmtDate(m.created_at)}</span></div>
-                      <div className="font-medium">{m.subject}</div>
+                    <li key={m.id} className={`min-w-0 rounded-xl p-3 text-sm ${m.direction === "in" ? "bg-fill/60" : "ml-4 sm:ml-8 bg-accent/8 ring-1 ring-accent/15"}`}>
+                      <div className="flex flex-wrap gap-x-2 text-xs text-muted"><span>{m.direction === "in" ? "Khách gửi" : "Đã gửi"}</span>{m.status === "failed" && <span className="text-danger">· gửi không được</span>}<span className="ml-auto">{fmtDate(m.created_at)}</span></div>
+                      <div className="break-words font-medium">{m.subject}</div>
                       <p className="line-clamp-4 whitespace-pre-wrap text-muted">{m.text_body}</p>
                     </li>
                   ))}
@@ -167,23 +176,25 @@ export default function ContactPage() {
           <section>
             <h2 className="font-semibold text-lg mb-2">Hoạt động</h2>
             {canWrite && (
-              <Form method="post" className="card p-3 flex flex-wrap gap-2 mb-3" onSubmit={(e) => setTimeout(() => (e.target as HTMLFormElement).reset())}>
+              <Form method="post" className="card p-3 grid gap-2 mb-3" onSubmit={(e) => setTimeout(() => (e.target as HTMLFormElement).reset())}>
                 <input type="hidden" name="intent" value="activity" />
-                <Select label="Loại hoạt động" name="kind" defaultValue="note" wrapClassName="w-full sm:w-36" options={[{ value: "note", label: "Ghi chú" }, { value: "call", label: "Gọi điện" }, { value: "email", label: "Email" }, { value: "meeting", label: "Gặp mặt" }, { value: "task", label: "Việc cần làm" }]} />
-                <input className="input flex-1 min-w-60" name="content" placeholder="Nội dung…" required />
-                <DateTimeInput name="due_at" className="!w-auto" title="Hạn (cho task): dd/mm/yyyy hh:mm" />
-                <button className="btn">Thêm</button>
+                <Select label="Ghi lại việc gì" name="kind" defaultValue="note" wrapClassName="w-full sm:w-44" options={[{ value: "note", label: "Ghi chú" }, { value: "call", label: "Gọi điện" }, { value: "email", label: "Email" }, { value: "meeting", label: "Gặp mặt" }, { value: "task", label: "Việc cần làm" }]} />
+                <input className="input" name="content" placeholder="Vd: Đã gọi, khách hẹn thứ Sáu" required />
+                <label className="field">Hạn làm (không bắt buộc)<DateTimeInput name="due_at" title="Hạn làm" /></label>
+                <button className="btn min-h-11">Thêm</button>
               </Form>
             )}
             <ol className="grid gap-2">
               {acts.map((a) => (
-                <li key={a.id} className="card p-3 text-sm flex gap-3">
-                  <span className="badge text-muted h-fit">{a.kind}</span>
-                  <div className="flex-1 whitespace-pre-wrap">{a.content}{a.due_at && <div className="text-xs font-bold mt-1">Hạn: {fmtDate(a.due_at)}</div>}</div>
+                <li key={a.id} className="card min-w-0 p-3 text-sm">
+                  <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted">
+                    <span className="badge">{KIND_LABEL[a.kind] ?? a.kind}</span>
+                    <span className="ml-auto">{fmtDate(a.created_at)} · {a.user ?? "Trang web"}</span>
+                  </div>
+                  <div className="mt-1 whitespace-pre-wrap break-words">{a.content}{a.due_at && <div className="text-xs font-bold mt-1">Hạn: {fmtDate(a.due_at)}</div>}</div>
                   {a.kind === "task" && canWrite && (
-                    <Form method="post"><input type="hidden" name="aid" value={a.id} /><button className="btn btn-sm" name="intent" value="toggle-task">{a.done ? <><Icon name="check" size={15} /> Xong</> : "Đánh dấu xong"}</button></Form>
+                    <Form method="post" className="mt-2"><input type="hidden" name="aid" value={a.id} /><button className="btn min-h-11" name="intent" value="toggle-task">{a.done ? <><Icon name="check" size={15} /> Xong</> : "Đánh dấu xong"}</button></Form>
                   )}
-                  <div className="text-xs text-muted text-right shrink-0">{fmtDate(a.created_at)}<div>{a.user ?? "website"}</div></div>
                 </li>
               ))}
             </ol>
@@ -192,36 +203,42 @@ export default function ContactPage() {
 
         <aside className="grid gap-3.5 sm:gap-5 content-start">
           <div className="card p-3 sm:p-4">
-            <h3 className="font-semibold mb-2">Deal</h3>
+            <h3 className="font-semibold mb-2">Đơn hàng</h3>
             <ul className="grid gap-2 mb-3">
-              {deals.map((d) => <li key={d.id} className="flex gap-2 items-center text-sm"><span className="font-bold flex-1">{d.title}</span><span>{fmtVnd(d.value)}</span><Status s={d.stage} /></li>)}
-              {!deals.length && <li className="text-sm text-muted">Chưa có deal.</li>}
+              {deals.map((d) => (
+                <li key={d.id} className="min-w-0 text-sm">
+                  <div className="break-words font-bold">{d.title}</div>
+                  <div className="flex flex-wrap items-center gap-x-2"><span>{fmtVnd(d.value)}</span><Status s={d.stage} /></div>
+                </li>
+              ))}
+              {!deals.length && <li className="text-sm text-muted">Chưa có đơn hàng.</li>}
             </ul>
             {canWrite && (
               <Form method="post" className="grid gap-2">
                 <input type="hidden" name="intent" value="deal" />
-                <input className="input" name="title" placeholder="Tên deal (vd: Xe cà phê mang đi)" />
-                <div className="flex gap-2"><input className="input" name="value" placeholder="Giá trị VND" inputMode="numeric" /><button className="btn" aria-label="Thêm deal"><Icon name="plus" size={16} /></button></div>
+                <input className="input" name="title" placeholder="Vd: 20 ly cà phê mang đi" />
+                <input className="input" name="value" placeholder="Số tiền, vd: 500000" inputMode="numeric" />
+                <button className="btn min-h-11"><Icon name="plus" size={16} /> Thêm đơn hàng</button>
               </Form>
             )}
           </div>
           {canAi && (
             <div className="card p-3 sm:p-4 grid gap-2">
-              <h3 className="font-semibold flex items-center gap-1.5"><Icon name="ai" size={16} className="text-accent" /> AI cho khách này</h3>
-              {c.ai_summary && <pre className="whitespace-pre-wrap text-sm bg-bg rounded-xl p-3 font-sans">{c.ai_summary}</pre>}
+              <h3 className="font-semibold flex items-center gap-1.5"><Icon name="ai" size={16} className="text-accent" /> Trợ lý viết giúp</h3>
+              {c.ai_summary && <pre className="whitespace-pre-wrap break-words text-sm bg-bg rounded-xl p-3 font-sans">{c.ai_summary}</pre>}
               <div className="flex flex-wrap gap-2">
-                <button className="btn btn-sm" disabled={ai.isPending} onClick={async () => {
+                <button className="btn min-h-11" disabled={ai.isPending} onClick={async () => {
                   const r = await ai.mutateAsync({ task: "crm_summary", input: { text: history() } });
                   if (canWrite) save.submit({ intent: "ai-summary", summary: r.text }, { method: "post" });
                 }}>Tóm tắt khách</button>
-                <button className="btn btn-sm" disabled={ai.isPending} onClick={async () => setReply((await ai.mutateAsync({ task: "crm_reply", input: { lang: "vi", text: history() } })).text)}>Soạn tin trả lời</button>
+                <button className="btn min-h-11" disabled={ai.isPending} onClick={async () => setReply((await ai.mutateAsync({ task: "crm_reply", input: { lang: "vi", text: history() } })).text)}>Soạn tin trả lời</button>
               </div>
-              {ai.isPending && <p className="text-sm font-medium text-muted animate-pulse">AI đang nghĩ…</p>}
+              {ai.isPending && <p className="text-sm font-medium text-muted animate-pulse">Đang viết…</p>}
               {ai.error && <p className="text-sm font-bold text-danger">{ai.error.message}</p>}
               {reply && (
                 <>
                   <textarea className="input text-sm" value={reply} onChange={(e) => setReply(e.target.value)} />
-                  <button className="btn btn-sm justify-self-start" onClick={() => { navigator.clipboard.writeText(reply); dispatch(actions.toast("info", "Đã chép — dán vào Zalo/email")); }}>Sao chép</button>
+                  <button className="btn min-h-11 justify-self-start" onClick={() => { navigator.clipboard.writeText(reply); dispatch(actions.toast("info", "Đã chép — dán vào Zalo hoặc email")); }}>Chép lại</button>
                 </>
               )}
             </div>

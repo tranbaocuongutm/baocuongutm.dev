@@ -37,30 +37,41 @@ export async function action({ request, context }: Route.ActionArgs) {
 
 export const meta = () => [{ title: "Tài khoản — CMS" }];
 
+const ROLE_LABEL: Record<string, string> = { owner: "Chủ site", admin: "Quản trị", editor: "Biên tập", author: "Tác giả", sales: "Bán hàng", viewer: "Chỉ xem" };
+function device(ua: string | null) {
+  if (!ua) return "Thiết bị lạ";
+  const os = /iPhone|iPad/.test(ua) ? "iPhone/iPad" : /Android/.test(ua) ? "Android" : /Windows/.test(ua) ? "Windows" : /Mac OS/.test(ua) ? "Máy Mac" : "Thiết bị khác";
+  const br = /Telegram/i.test(ua) ? "Telegram" : /Edg\//.test(ua) ? "Edge" : /Chrome|CriOS/.test(ua) ? "Chrome" : /Firefox/.test(ua) ? "Firefox" : /Safari/.test(ua) ? "Safari" : "";
+  return br ? `${os} · ${br}` : os;
+}
+
 export default function Account() {
   const { u, sessions } = useLoaderData<typeof loader>();
   useActionToast();
   return (
     <>
-      <PageHead title="Tài khoản của tôi" />
-      <div className="grid gap-4 sm:gap-6 lg:grid-cols-2">
-        <Form method="post" className="card p-3 sm:p-4 grid gap-3">
+      <PageHead title="Tài khoản" />
+      <div className="grid gap-3 sm:gap-6 lg:grid-cols-2">
+        <Form method="post" className="card p-3.5 sm:p-4 grid gap-3">
           <input type="hidden" name="intent" value="profile" />
-          <div className="text-sm text-muted font-bold">{u.email} · {u.role}</div>
-          <label className="field">Tên hiển thị<input className="input" name="name" defaultValue={u.name} /></label>
-          <label className="field">Ngôn ngữ giao diện<Select label="Ngôn ngữ giao diện" name="locale" defaultValue={u.locale} options={[{ value: "vi", label: "Tiếng Việt" }, { value: "en", label: "English" }]} /></label>
-          <button className="btn btn-primary justify-self-start">Lưu</button>
+          <div className="min-w-0 truncate text-sm text-muted">{u.email} · {ROLE_LABEL[u.role] ?? u.role}</div>
+          <label className="field">Tên hiển thị<input className="input" name="name" defaultValue={u.name} placeholder="Ví dụ: Nguyễn Văn An" /></label>
+          <label className="field">Ngôn ngữ<Select label="Ngôn ngữ" name="locale" defaultValue={u.locale} options={[{ value: "vi", label: "Tiếng Việt" }, { value: "en", label: "English" }]} /></label>
+          <button className="btn btn-primary min-h-11 w-full sm:w-auto sm:justify-self-start">Lưu</button>
         </Form>
-        <Form method="post" className="card p-3 sm:p-4 grid gap-3">
+        <Form method="post" className="card p-3.5 sm:p-4 grid gap-3">
           <input type="hidden" name="intent" value="password" />
+          <h2 className="font-semibold">Đổi mật khẩu</h2>
           <label className="field">Mật khẩu hiện tại<input className="input" type="password" name="current" autoComplete="current-password" required /></label>
-          <label className="field">Mật khẩu mới<input className="input" type="password" name="next" autoComplete="new-password" required minLength={10} /></label>
-          <label className="field">Nhập lại<input className="input" type="password" name="confirm" autoComplete="new-password" required /></label>
-          <button className="btn btn-primary justify-self-start">Đổi mật khẩu</button>
+          <label className="field">Mật khẩu mới<input className="input" type="password" name="next" autoComplete="new-password" required minLength={10} placeholder="Ít nhất 10 ký tự, có chữ và số" /></label>
+          <label className="field">Nhập lại mật khẩu mới<input className="input" type="password" name="confirm" autoComplete="new-password" required /></label>
+          <button className="btn btn-primary min-h-11 w-full sm:w-auto sm:justify-self-start">Đổi mật khẩu</button>
         </Form>
       </div>
-      <h2 className="font-semibold text-lg mt-5 sm:mt-8 mb-2">Phiên đăng nhập đang hoạt động</h2>
-      <ul className="card divide-y divide-dashed text-sm">{sessions.map((s, i) => <li key={i} className="p-3">{fmtDate(s.created_at)} · {s.ip ?? "?"} · <span className="text-muted">{s.user_agent}</span></li>)}</ul>
+      <details className="mt-4 sm:mt-6 rounded-xl border border-line px-3">
+        <summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold">Thiết bị đang đăng nhập ({sessions.length})</summary>
+        <ul className="divide-y divide-dashed text-sm pb-1">{sessions.map((s, i) => <li key={i} className="py-2.5"><div>{device(s.user_agent)}</div><div className="text-xs text-muted">{fmtDate(s.created_at)}</div></li>)}</ul>
+      </details>
     </>
   );
 }

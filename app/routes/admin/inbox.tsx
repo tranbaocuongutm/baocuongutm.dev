@@ -121,24 +121,24 @@ export default function Inbox() {
     <>
       <PageHead title="Hộp thư">
         {unread > 0 && (
-          <Form method="post"><input type="hidden" name="intent" value="readAll" /><button className="btn btn-sm">Đánh dấu đã đọc tất cả</button></Form>
+          <Form method="post"><input type="hidden" name="intent" value="readAll" /><button className="btn min-h-11">Đọc hết thư mới</button></Form>
         )}
-        <span className="text-sm text-muted">Nhận & gửi qua <b className="font-medium text-ink">{from || "—"}</b></span>
+        <span className="min-w-0 max-w-full truncate text-sm text-muted">Địa chỉ thư: <b className="font-medium text-ink">{from || "—"}</b></span>
       </PageHead>
-      <div className="mb-3 sm:mb-4 flex flex-wrap items-center gap-3">
+      <div className="mb-3 flex flex-wrap items-center gap-3 sm:mb-4">
         <div className="seg">
           {([["in", `Thư đến${unread ? ` (${unread})` : ""}`], ["out", `Đã gửi${failed ? ` · ${failed} lỗi` : ""}`], ["spam", "Thư rác"]] as const).map(([k, l]) => (
-            <Link key={k} to={`?box=${k}`} className={`rounded-lg px-3 py-1 text-[13px] font-medium ${box === k ? "bg-paper shadow-sm" : "text-ink/80"}`}>{l}</Link>
+            <Link key={k} to={`?box=${k}`} className={`inline-flex min-h-11 items-center rounded-lg px-3 text-sm font-medium ${box === k ? "bg-paper shadow-sm" : "text-ink/80"}`}>{l}</Link>
           ))}
         </div>
-        <Form className="w-full sm:ml-auto sm:w-64"><input type="hidden" name="box" value={box} /><input className="input" type="search" enterKeyHint="search" name="q" defaultValue={q} placeholder="Tìm thư…" /></Form>
+        <Form className="w-full sm:ml-auto sm:w-64"><input type="hidden" name="box" value={box} /><input className="input" type="search" enterKeyHint="search" name="q" defaultValue={q} placeholder="Tìm theo tên hoặc tiêu đề" /></Form>
       </div>
       <div className="grid gap-3 sm:gap-4 lg:grid-cols-[380px_1fr]">
         <Form id="bulk" method="post" onSubmit={() => setPicked(new Set())} className={`card overflow-y-auto lg:max-h-[70dvh] ${sel ? "max-lg:hidden" : ""}`}>
           <input type="hidden" name="intent" value="bulk" />
           {msgs.map((m) => (
             <div key={m.id} className={`flex items-start gap-2 border-t border-line first:border-t-0 ${sel?.id === m.id ? "bg-accent/10" : "hover:bg-fill/50"}`}>
-              {canWrite && <input type="checkbox" name="ids" value={m.id} checked={picked.has(m.id)} onChange={() => toggle(m.id)} aria-label={`Chọn thư: ${m.subject}`} className="ml-3 mt-4 size-4 shrink-0 accent-accent" />}
+              {canWrite && <input type="checkbox" name="ids" value={m.id} checked={picked.has(m.id)} onChange={() => toggle(m.id)} aria-label={`Chọn thư: ${m.subject}`} className="ml-3 mt-3.5 size-5 shrink-0 accent-accent" />}
               <Link to={link({ id: m.id })} className={`block min-w-0 flex-1 py-3 pr-3 sm:pr-4 ${canWrite ? "pl-1" : "pl-3 sm:pl-4"}`}>
                 <div className="flex items-center gap-2">
                   {m.direction === "in" && !m.is_read && <span className="size-2 shrink-0 rounded-full bg-accent" />}
@@ -147,7 +147,7 @@ export default function Inbox() {
                   <span className="shrink-0 text-xs text-muted">{fmtDate(m.created_at)}</span>
                 </div>
                 <div className="truncate text-sm">{m.subject}</div>
-                <div className="truncate text-xs text-muted">{m.status === "failed" ? <span className="text-danger">Gửi lỗi: {m.error}</span> : m.text_body.slice(0, 120)}</div>
+                <div className="truncate text-xs text-muted">{m.status === "failed" ? <span className="text-danger">Gửi không được</span> : m.text_body.slice(0, 120)}</div>
               </Link>
             </div>
           ))}
@@ -156,10 +156,10 @@ export default function Inbox() {
         {canWrite && pickedCount > 0 && (
           <div className="fixed inset-x-0 bottom-0 z-30 flex flex-wrap items-center gap-2 border-t border-line bg-paper/95 px-3 py-2 backdrop-blur pb-[max(0.5rem,env(safe-area-inset-bottom))]">
             <span className="mr-auto pl-1 text-sm font-medium">Đã chọn {pickedCount}</span>
-            <button form="bulk" className="btn btn-sm" name="action" value="read">Đã đọc</button>
-            <button form="bulk" className="btn btn-sm" name="action" value="unread">Chưa đọc</button>
-            <button form="bulk" className="btn btn-sm" name="action" value="spam">Rác</button>
-            <button form="bulk" className="btn btn-sm btn-danger" name="action" value="delete" onClick={(e) => { if (!confirm(`Xoá ${pickedCount} thư đã chọn?`)) e.preventDefault(); }}>Xoá</button>
+            <button form="bulk" className="btn min-h-11" name="action" value="read">Đã đọc</button>
+            <button form="bulk" className="btn min-h-11" name="action" value="unread">Chưa đọc</button>
+            <button form="bulk" className="btn min-h-11" name="action" value="spam">Thư rác</button>
+            <button form="bulk" className="btn btn-danger min-h-11" name="action" value="delete" onClick={(e) => { if (!confirm(`Xoá ${pickedCount} thư đã chọn?`)) e.preventDefault(); }}>Xoá</button>
           </div>
         )}
         <div className={`card p-4 sm:p-6 lg:min-h-[50dvh] ${sel ? "" : "max-lg:hidden"}`}>
@@ -167,25 +167,25 @@ export default function Inbox() {
           {!sel ? <p className="py-12 sm:py-20 text-center text-muted">Chọn một thư để đọc.</p> : (
             <article className="grid gap-3 sm:gap-4">
               <header>
-                <h2 className="text-xl font-semibold tracking-tight">{sel.subject} {sel.status === "failed" && <Status s="failed" />}</h2>
-                <div className="mt-1 text-sm text-muted">
+                <h2 className="break-words text-xl font-semibold tracking-tight">{sel.subject} {sel.status === "failed" && <Status s="failed" />}</h2>
+                <div className="mt-1 break-words text-sm text-muted">
                   {sel.direction === "in" ? <>Từ <b className="font-medium text-ink">{sel.from_addr}</b> tới {sel.to_addr}</> : <>Gửi tới <b className="font-medium text-ink">{sel.to_addr}</b></>} · {fmtDate(sel.created_at)}
                   {sel.contact_id && <> · <Link className="text-accent hover:underline" to={`/admin/crm/${sel.contact_id}`}>Hồ sơ khách: {sel.contact}</Link></>}
                 </div>
               </header>
-              <pre className="whitespace-pre-wrap rounded-xl bg-fill/50 p-3 sm:p-4 font-sans text-[15px] leading-relaxed">{sel.text_body || "(trống)"}</pre>
+              <pre className="whitespace-pre-wrap rounded-xl bg-fill/50 p-3 sm:p-4 font-sans text-[15px] leading-relaxed">{sel.text_body || "(không có nội dung)"}</pre>
               {canWrite && (
                 <div className="flex flex-wrap gap-2">
-                  {sel.direction === "in" && <Form method="post"><input type="hidden" name="id" value={sel.id} /><button className="btn btn-sm" name="intent" value="unread">Đánh dấu chưa đọc</button></Form>}
-                  {sel.direction === "in" && <Form method="post"><input type="hidden" name="id" value={sel.id} /><button className="btn btn-sm" name="intent" value={sel.status === "spam" ? "not-spam" : "spam"}>{sel.status === "spam" ? "Không phải thư rác" : "Đánh dấu rác"}</button></Form>}
-                  <Form method="post" onSubmit={(e) => { if (!confirm("Xoá thư này?")) e.preventDefault(); }}><input type="hidden" name="id" value={sel.id} /><button className="btn btn-sm btn-danger" name="intent" value="delete">Xoá</button></Form>
+                  {sel.direction === "in" && <Form method="post"><input type="hidden" name="id" value={sel.id} /><button className="btn min-h-11" name="intent" value="unread">Đánh dấu chưa đọc</button></Form>}
+                  {sel.direction === "in" && <Form method="post"><input type="hidden" name="id" value={sel.id} /><button className="btn min-h-11" name="intent" value={sel.status === "spam" ? "not-spam" : "spam"}>{sel.status === "spam" ? "Không phải thư rác" : "Chuyển vào thư rác"}</button></Form>}
+                  <Form method="post" onSubmit={(e) => { if (!confirm("Xoá thư này?")) e.preventDefault(); }}><input type="hidden" name="id" value={sel.id} /><button className="btn btn-danger min-h-11" name="intent" value="delete">Xoá</button></Form>
                 </div>
               )}
               {canWrite && sel.direction === "in" && sel.status !== "spam" && (
                 <Form method="post" className="grid gap-2 border-t border-line pt-3 sm:pt-4" onSubmit={(e) => setTimeout(() => (e.target as HTMLFormElement).reset())}>
                   <input type="hidden" name="id" value={sel.id} />
-                  <label className="field">Trả lời {sel.from_addr}<textarea className="input" name="text" rows={6} required placeholder="Nội dung trả lời…" /></label>
-                  <button className="btn btn-primary justify-self-start" name="intent" value="reply"><Icon name="mail" size={16} /> Gửi trả lời</button>
+                  <label className="field">Trả lời {sel.from_addr}<textarea className="input" name="text" rows={6} required placeholder="Viết câu trả lời tại đây" /></label>
+                  <button className="btn btn-primary min-h-11 justify-self-start" name="intent" value="reply"><Icon name="mail" size={16} /> Gửi trả lời</button>
                 </Form>
               )}
             </article>

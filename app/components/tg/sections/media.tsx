@@ -69,25 +69,25 @@ export function MediaSection({ close }: { close: () => void }) {
   return (
     <>
       <style>{CSS}</style>
-      <Head title="Thư viện ảnh" back={close} right={<button className="px-ib" disabled={!!up} onClick={() => input.current?.click()} aria-label="Tải ảnh lên"><Plus size={22} /></button>} />
+      <Head title="Thư viện ảnh" back={close} right={<button className="px-ib" disabled={!!up} onClick={() => input.current?.click()} title="Tải ảnh lên" aria-label="Tải ảnh lên"><Plus size={22} /></button>} />
       <input ref={input} type="file" accept="image/*,application/pdf,video/mp4" multiple hidden onChange={(e) => { const fs = Array.from(e.target.files ?? []); e.target.value = ""; void upload(fs); }} />
-      <div className="search" style={{ marginBottom: 12 }}><Search size={16} /><input type="search" enterKeyHint="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Tìm theo tên hoặc mô tả…" aria-label="Tìm ảnh" /></div>
+      <div className="search" style={{ marginBottom: 12 }}><Search size={16} /><input type="search" enterKeyHint="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Tìm ảnh…" aria-label="Tìm ảnh" /></div>
       {up && (
         <div className="card" role="status">
           <div className="inrow between"><small>Đang tải {Math.min(up.done + 1, up.total)}/{up.total}: {up.name}</small><span className="spin" style={{ width: 18, height: 18 }} /></div>
           <div className="px-prog"><i style={{ width: `${(up.done / up.total) * 100}%` }} /></div>
-          <small className="hint">Ảnh chưa có mô tả sẽ được AI viết mô tả nên có thể mất vài giây mỗi ảnh.</small>
+          <small className="hint">Mỗi ảnh có thể mất vài giây.</small>
         </div>
       )}
       {l.loading && !items ? (
         <div className="px-grid" aria-busy="true">{Array.from({ length: 12 }, (_, i) => <div key={i} style={{ aspectRatio: "1" }}><Sk h="100%" r={10} /></div>)}</div>
       ) : l.error && !items ? <ErrorState text={l.error} retry={l.reload} /> : items && (
-        !items.length ? <Empty icon={ImageIcon} text={dq ? "Không có ảnh nào khớp." : "Chưa có ảnh nào."} action={dq ? undefined : "Tải ảnh lên"} onAction={() => input.current?.click()} /> : (
+        !items.length ? <Empty icon={ImageIcon} text={dq ? "Không tìm thấy ảnh nào." : "Chưa có ảnh nào."} action={dq ? undefined : "Tải ảnh lên"} onAction={() => input.current?.click()} /> : (
           <div className="px-grid" style={l.loading ? { opacity: 0.6 } : undefined}>
             {items.map((m) => (
               <button key={m.id} className="px-cell" onClick={() => { haptic("tap"); setSel(m); }} aria-label={m.alt || m.filename}>
                 {m.mime.startsWith("image/") ? <img src={m.url} alt={m.alt ?? ""} loading="lazy" /> : <span>{m.mime.split("/")[1] ?? "tệp"}</span>}
-                {!m.alt && m.mime.startsWith("image/") && <i>Chưa alt</i>}
+                {!m.alt && m.mime.startsWith("image/") && <i>Chưa mô tả</i>}
               </button>
             ))}
           </div>
@@ -112,22 +112,22 @@ function Detail({ item: init, onBack }: { item: Item; onBack: () => void }) {
     } catch (e) { say((e as Error).message, "error"); } finally { setBusy(""); }
   };
   const del = async () => {
-    if (!(await confirmTg("Xoá vĩnh viễn tệp này? Bài viết đang dùng ảnh sẽ bị mất ảnh."))) return;
+    if (!(await confirmTg("Xoá tệp này? Bài đang dùng ảnh sẽ mất ảnh."))) return;
     setBusy("del");
     try { await adm("uploadMedia", { method: "DELETE", query: { id: m.id } }); say("Đã xoá", "success"); onBack(); }
     catch (e) { say((e as Error).message, "error"); setBusy(""); }
   };
   const isImg = m.mime.startsWith("image/");
   const url = abs(m.url);
-  const doCopy = async (text: string, what: string) => { const ok = await copy(text); haptic(ok ? "ok" : "err"); say(ok ? `Đã sao chép ${what}` : "Không sao chép được, hãy giữ để chọn và chép tay", ok ? "info" : "error"); };
+  const doCopy = async (text: string, what: string) => { const ok = await copy(text); haptic(ok ? "ok" : "err"); say(ok ? `Đã sao chép ${what}` : "Không sao chép được", ok ? "info" : "error"); };
   return (
     <>
       <style>{CSS}</style>
       <Head title="Chi tiết ảnh" back={onBack} />
       {isImg ? <img className="px-big" src={m.url} alt={m.alt ?? ""} onLoad={(e) => setDim(`${e.currentTarget.naturalWidth} × ${e.currentTarget.naturalHeight} px`)} /> : <Empty icon={ImageIcon} text={m.mime} />}
       <div className="actions" style={{ marginTop: 12 }}>
-        <button className="ghost" onClick={() => void doCopy(url, "liên kết")}><Copy size={16} /> Chép URL</button>
-        {isImg && <button className="ghost" onClick={() => void doCopy(`![${m.alt ?? ""}](${m.url})`, "Markdown")}><Copy size={16} /> Chép Markdown</button>}
+        <button className="ghost" onClick={() => void doCopy(url, "liên kết")}><Copy size={16} /> Chép liên kết</button>
+        {isImg && <button className="ghost" onClick={() => void doCopy(`![${m.alt ?? ""}](${m.url})`, "đoạn chèn vào bài")}><Copy size={16} /> Chép để chèn vào bài</button>}
         <a className="ghost" href={url} target="_blank" rel="noreferrer" style={{ textDecoration: "none", color: "var(--link)" }}><ExternalLink size={16} /> Mở ảnh</a>
       </div>
       <h2>Thông tin</h2>
@@ -137,11 +137,11 @@ function Detail({ item: init, onBack }: { item: Item; onBack: () => void }) {
         <div className="px-kv"><span>Dung lượng</span><span>{bytes(m.size)}</span></div>
         <div className="px-kv"><span>Định dạng</span><span>{m.mime}</span></div>
         <div className="px-kv"><span>Tải lên</span><span>{fmtDateTime(m.created_at)}</span></div>
-        <div className="px-kv"><span>URL</span><span className="small">{url}</span></div>
+        <div className="px-kv"><span>Liên kết</span><span className="small">{url}</span></div>
       </div>
-      <h2>Mô tả ảnh (alt)</h2>
+      <h2>Mô tả ảnh</h2>
       <div className="card">
-        <textarea className="input" rows={3} maxLength={200} value={alt} placeholder="Mô tả ngắn nội dung ảnh, giúp SEO và người khiếm thị" onChange={(e) => setAlt(e.target.value)} style={{ width: "100%" }} />
+        <textarea className="input" rows={3} maxLength={200} value={alt} placeholder="Ví dụ: Ly cà phê sữa đá trên bàn gỗ" onChange={(e) => setAlt(e.target.value)} style={{ width: "100%" }} />
         <div className="actions" style={{ marginTop: 8 }}>
           <button className="btn" disabled={!!busy || alt === (m.alt ?? "")} onClick={() => void patch(false)}>{busy === "save" ? "Đang lưu…" : "Lưu mô tả"}</button>
           {isImg && <button className="ghost" disabled={!!busy} onClick={() => void patch(true)}><Sparkles size={16} /> {busy === "ai" ? "AI đang xem…" : "AI viết mô tả"}</button>}

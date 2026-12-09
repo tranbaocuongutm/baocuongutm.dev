@@ -59,17 +59,17 @@ export function Tasks() {
     <>
       <h1 className="title">Việc cần làm</h1>
       <div className="card">
-        <input value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => e.key === "Enter" && void add()} placeholder="vd: mai 9h gọi anh Vinh · mỗi ngày 8h đọc tin" aria-label="Việc mới" />
+        <input value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => e.key === "Enter" && void add()} placeholder="Ví dụ: mai 9h gọi anh Vinh" aria-label="Việc mới" />
         <div className="inrow between">
           <small className={w.at ? "ok" : "hint"}>
-            {w.at ? <><Bell size={13} /> Nhắc {fmtDateTime(w.at)}{w.repeat ? ` · ${REPEAT[w.repeat] ?? ""}` : ""}</> : w.checking ? "Đang hiểu…" : "Ghi giờ trong câu để bot nhắc đúng lúc"}
+            {w.at ? <><Bell size={13} /> Nhắc {fmtDateTime(w.at)}{w.repeat ? ` · ${REPEAT[w.repeat] ?? ""}` : ""}</> : w.checking ? "Đang hiểu…" : "Ghi cả giờ để được nhắc đúng lúc"}
           </small>
           <Primary native={native} small text="Thêm việc" icon={<Plus size={16} />} disabled={!text.trim()} loading={adding} onClick={() => void add()} />
         </div>
       </div>
       {list.loading && !items ? <SkRows n={5} /> : list.error && !items ? <ErrorState text={list.error} retry={list.reload} /> : items && (
         <>
-          {!openItems.length && <Empty icon={CheckCircle2} text="Không còn việc nào. Thêm việc mới ở ô phía trên nhé." />}
+          {!openItems.length && <Empty icon={CheckCircle2} text="Không còn việc nào." />}
           {openItems.length > 0 && (
             <div className="list">
               {openItems.map((t) => (
@@ -79,7 +79,7 @@ export function Tasks() {
                     <span>{t.title}</span>
                     {t.due_at && <small className={t.due_at < now ? "late" : "hint"}>{t.repeat ? <Repeat size={12} /> : <Clock size={12} />} {fmtDateTime(t.due_at)}{t.repeat ? ` · ${REPEAT[t.repeat] ?? ""}` : ""}</small>}
                   </button>
-                  <button className="del" aria-label={`Xoá việc: ${t.title}`} onClick={() => void remove(t)}><Trash2 size={17} /></button>
+                  <button className="del" title="Xoá việc" aria-label={`Xoá việc: ${t.title}`} onClick={() => void remove(t)}><Trash2 size={17} /></button>
                 </div>
               ))}
             </div>
@@ -87,7 +87,7 @@ export function Tasks() {
           {doneItems.length > 0 && <>
             <div className="inrow between"><h2>Đã xong (3 ngày qua)</h2><button className="ghost fit danger" onClick={() => void clearDone()}><Trash2 size={15} /> Xoá hết</button></div>
             <div className="list dim">
-              {doneItems.map((t) => <div key={t.id} className="row task"><button className="check on" aria-label={`Mở lại: ${t.title}`} onClick={() => void toggle(t)}><Check size={14} /></button><span className="grow strike">{t.title}</span><button className="del" aria-label={`Xoá việc: ${t.title}`} onClick={() => void remove(t)}><Trash2 size={17} /></button></div>)}
+              {doneItems.map((t) => <div key={t.id} className="row task"><button className="check on" aria-label={`Mở lại: ${t.title}`} onClick={() => void toggle(t)}><Check size={14} /></button><span className="grow strike">{t.title}</span><button className="del" title="Xoá việc" aria-label={`Xoá việc: ${t.title}`} onClick={() => void remove(t)}><Trash2 size={17} /></button></div>)}
             </div>
           </>}
         </>
@@ -116,7 +116,7 @@ export function TaskSheet({ task, close, done }: { task: Task; close: () => void
         <button key={q} disabled={busy} onClick={() => void act("taskWhen", { when: q }, "Đã đổi giờ nhắc")}>{q}</button>
       ))}</div>
       <div className="inrow">
-        <input value={when} onChange={(e) => setWhen(e.target.value)} placeholder="vd: thứ 6 14h" aria-label="Giờ nhắc mới" />
+        <input value={when} onChange={(e) => setWhen(e.target.value)} placeholder="Ví dụ: thứ 6 14h" aria-label="Giờ nhắc mới" />
         <button className="btn sm" disabled={busy || !when.trim()} onClick={() => void act("taskWhen", { when }, "Đã đổi giờ nhắc")}>Đặt</button>
       </div>
       {when.trim() && <small className={w.at ? "ok" : "hint"}>{w.checking ? "Đang hiểu…" : w.at ? `→ ${fmtDateTime(w.at)}${w.repeat ? ` · ${REPEAT[w.repeat] ?? ""}` : ""}` : "Chưa hiểu thời điểm này"}</small>}

@@ -1,6 +1,6 @@
 // Mini App: Bộ poster (danh sách, sửa thông tin bộ, sửa từng poster bản gọn cho điện thoại)
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { ArrowDown, ArrowUp, ChevronRight, Download, ExternalLink, Image as ImageIcon, Layers, Pencil, Plus, Search, Trash2, Upload } from "lucide-react";
+import { ArrowDown, ArrowUp, ChevronRight, Download, ExternalLink, Image as ImageIcon, Layers, MoreHorizontal, Pencil, Plus, Search, Trash2, Upload } from "lucide-react";
 import { Poster } from "~/components/site/Poster";
 import { LayersSchema, assetUrl, type Layer, type PosterData } from "~/lib/poster";
 import { Empty, ErrorState, Head, Primary, STATUS, Sheet, Sk, SkRows, confirmTg, haptic, tg, useApp, useLoad, useMainButton } from "../kit";
@@ -79,13 +79,13 @@ function MediaSheet({ close, onPick, current }: { close: () => void; onPick: (ke
     <Sheet close={close}>
       <b style={{ fontSize: 17 }}>Chọn ảnh</b>
       <div className="inrow nowrap">
-        <div className="search grow" style={{ flexDirection: "row", alignItems: "center", gap: 8 }}><Search size={16} className="hint" /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Tìm tên tệp…" aria-label="Tìm ảnh" /></div>
+        <div className="search grow" style={{ flexDirection: "row", alignItems: "center", gap: 8 }}><Search size={16} className="hint" /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Tìm ảnh…" aria-label="Tìm ảnh" /></div>
         <input ref={file} type="file" accept="image/*" hidden onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) void upload(f); }} />
         <button className="btn sm" disabled={up} onClick={() => file.current?.click()}>{up ? <span className="spin sm" /> : <Upload size={16} />}Tải lên</button>
       </div>
       {l.loading && !l.data ? <div className="px-mg">{Array.from({ length: 6 }, (_, i) => <Sk key={i} h={100} r={10} />)}</div>
         : l.error && !l.data ? <ErrorState text={l.error} retry={l.reload} />
-          : !items.length ? <Empty icon={ImageIcon} text="Không có ảnh phù hợp." />
+          : !items.length ? <Empty icon={ImageIcon} text="Không tìm thấy ảnh." />
             : <div className="px-mg">{items.map((m) => (
               <button key={m.id} className={m.key === current ? "on" : ""} onClick={() => onPick(m.key)} aria-label={m.alt || m.filename}><img src={m.url} alt="" loading="lazy" /></button>
             ))}</div>}
@@ -126,7 +126,7 @@ export function PostersSection({ close }: { close: () => void }) {
     try {
       const r = await adm("posters", { form: { title: name.trim() } });
       const id = idOf(r.redirect);
-      if (!id) throw new Error("Không lấy được mã bộ poster mới");
+      if (!id) throw new Error("Không tạo được bộ poster");
       haptic("ok"); setName(""); list.reload(); setOpenId(id);
     } catch (e) { say((e as Error).message, "error", () => void create()); } finally { setAdding(false); }
   };
@@ -138,10 +138,10 @@ export function PostersSection({ close }: { close: () => void }) {
       <style>{CSS}</style>
       <Head title="Bộ poster" back={close} />
       <div className="card">
-        <input value={name} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === "Enter" && name.trim() && void create()} placeholder="Tên bộ poster mới" aria-label="Tên bộ poster mới" maxLength={100} />
+        <input value={name} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === "Enter" && name.trim() && void create()} placeholder="Ví dụ: Khuyến mãi tháng 12" aria-label="Tên bộ poster mới" maxLength={100} />
         {name.trim()
           ? <Primary native={native} text="Tạo bộ poster" icon={<Plus size={16} />} loading={adding} onClick={() => void create()} />
-          : <button className="ghost" disabled={adding} onClick={() => void create()}><Plus size={16} /> Tạo bộ mới (đặt tên sau)</button>}
+          : <button className="ghost" disabled={adding} onClick={() => void create()}><Plus size={16} /> Tạo bộ mới, đặt tên sau</button>}
       </div>
       {list.loading && !rows ? <SkRows n={4} img /> : list.error && !rows ? <ErrorState text={list.error} retry={list.reload} />
         : rows && !rows.length ? <Empty icon={Layers} text="Chưa có bộ poster nào." />
@@ -152,8 +152,8 @@ export function PostersSection({ close }: { close: () => void }) {
                   <RowThumb id={r.id} />
                   <div className="grow">
                     <b className="clamp">{r.title}</b>
-                    <small className="hint">/{r.slug} · {r.n} poster</small>
-                    <small><i style={{ background: STATUS[r.status === "published" ? "published" : "draft"][1] }} />{r.status === "published" ? "Công khai" : "Nháp"}{r.is_featured ? " · Trang chủ" : ""}</small>
+                    <small className="hint">{r.n} poster</small>
+                    <small style={{ flexWrap: "wrap" }}><i style={{ background: STATUS[r.status === "published" ? "published" : "draft"][1] }} />{r.status === "published" ? "Đang hiện" : "Bản nháp"}{r.is_featured ? " · Ở trang chủ" : ""}</small>
                   </div>
                   <ChevronRight size={18} className="hint" />
                 </button>
@@ -169,6 +169,7 @@ function Collection({ id, back }: { id: string; back: () => void }) {
   const { adm, say, boot } = useApp();
   const [editId, setEditId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [menuP, setMenuP] = useState<number | null>(null);
   const fn = useCallback(() => adm<{ collection: Coll; posters: Raw[] }>("poster", { params: { id } }), [adm, id]);
   const l = useLoad(fn);
   const c = l.data?.data.collection;
@@ -180,7 +181,7 @@ function Collection({ id, back }: { id: string; back: () => void }) {
     catch (e) { say((e as Error).message, "error"); return false; } finally { setBusy(false); }
   };
   const del = async () => {
-    if (!(await confirmTg(`Xoá cả bộ poster “${c?.title.vi || c?.slug}” cùng ${posters?.length ?? 0} poster? Không thể hoàn tác.`))) return;
+    if (!(await confirmTg(`Xoá cả bộ “${c?.title.vi || c?.slug}” và ${posters?.length ?? 0} poster? Không thể hoàn tác.`))) return;
     if (await act({ intent: "delete" }, "Đã xoá bộ poster")) back();
   };
   const site = boot.site.replace(/\/$/, "");
@@ -197,7 +198,7 @@ function Collection({ id, back }: { id: string; back: () => void }) {
         : l.error && !l.data ? <ErrorState text={l.error} retry={l.reload} />
           : c && posters && (
             <>
-              <CollForm key={c.id + c.slug + c.status + c.title.vi} c={c} busy={busy} onSave={async (f) => { if (await act({ intent: "collection", ...f }, "Đã lưu thông tin bộ")) l.reload(); }} />
+              <CollForm key={c.id + c.slug + c.status + c.title.vi} c={c} busy={busy} onSave={async (f) => { if (await act({ intent: "collection", ...f }, "Đã lưu")) l.reload(); }} />
               <h2>Poster ({posters.length})</h2>
               {!posters.length && <Empty icon={Layers} text="Bộ này chưa có poster nào." />}
               {posters.map((p, i) => {
@@ -207,23 +208,33 @@ function Collection({ id, back }: { id: string; back: () => void }) {
                     <button onClick={() => setEditId(p.id)} aria-label={`Sửa poster ${i + 1}`}><Thumb data={data} w={96} /></button>
                     <div className="grow" style={{ gap: 8 }}>
                       <b>Poster {i + 1}</b>
-                      <small className="hint">{p.status === "draft" ? "Đang ẩn" : "Đang hiện"} · {data.layers.length} lớp</small>
-                      <div className="inrow nowrap" style={{ gap: 6 }}>
-                        <button className="px-ib" aria-label="Sửa" onClick={() => setEditId(p.id)}><Pencil size={18} /></button>
-                        <button className="px-ib" aria-label="Lên" disabled={busy || i === 0} onClick={async () => { if (await act({ intent: "move", id: p.id, dir: "-1" })) l.reload(); }}><ArrowUp size={18} /></button>
-                        <button className="px-ib" aria-label="Xuống" disabled={busy || i === posters.length - 1} onClick={async () => { if (await act({ intent: "move", id: p.id, dir: "1" })) l.reload(); }}><ArrowDown size={18} /></button>
-                        <button className="px-ib red" aria-label="Xoá poster" disabled={busy} onClick={async () => {
-                          if (!(await confirmTg(`Xoá poster ${i + 1}?`))) return;
-                          if (await act({ intent: "delete-poster", id: p.id }, "Đã xoá poster")) l.reload();
-                        }}><Trash2 size={18} /></button>
+                      <small className="hint">{p.status === "draft" ? "Đang ẩn" : "Đang hiện"}</small>
+                      <div className="inrow" style={{ gap: 6 }}>
+                        <button className="ghost fit" style={{ minHeight: 44 }} onClick={() => setEditId(p.id)}><Pencil size={16} /> Sửa</button>
+                        <button className="ghost fit" style={{ minHeight: 44 }} disabled={busy} title="Thêm thao tác" aria-label={`Thêm thao tác cho poster ${i + 1}`} onClick={() => setMenuP(i)}><MoreHorizontal size={18} /></button>
                       </div>
                     </div>
                   </div>
                 );
               })}
+              {menuP !== null && posters[menuP] && (
+                <Sheet close={() => setMenuP(null)}>
+                  <h3>Poster {menuP + 1}</h3>
+                  <div className="list">
+                    {menuP > 0 && <button className="row" onClick={async () => { const p = posters[menuP]; setMenuP(null); if (await act({ intent: "move", id: p.id, dir: "-1" })) l.reload(); }}><ArrowUp size={18} /><b className="grow">Đưa lên</b></button>}
+                    {menuP < posters.length - 1 && <button className="row" onClick={async () => { const p = posters[menuP]; setMenuP(null); if (await act({ intent: "move", id: p.id, dir: "1" })) l.reload(); }}><ArrowDown size={18} /><b className="grow">Đưa xuống</b></button>}
+                    <button className="row" style={{ color: "var(--red)" }} onClick={async () => {
+                      const p = posters[menuP], n = menuP + 1;
+                      setMenuP(null);
+                      if (!(await confirmTg(`Xoá poster ${n}?`))) return;
+                      if (await act({ intent: "delete-poster", id: p.id }, "Đã xoá poster")) l.reload();
+                    }}><Trash2 size={18} /><b className="grow">Xoá poster</b></button>
+                  </div>
+                </Sheet>
+              )}
               <button className="btn" disabled={busy} onClick={async () => { if (await act({ intent: "add" }, "Đã thêm poster")) l.reload(); }}><Plus size={16} /> Thêm poster</button>
               <div className="actions" style={{ marginTop: 12 }}>
-                {c.status === "published" && <button className="ghost" onClick={openPublic}><ExternalLink size={16} /> Xem trang công khai</button>}
+                {c.status === "published" && <button className="ghost" onClick={openPublic}><ExternalLink size={16} /> Xem trên website</button>}
                 <button className="ghost danger" disabled={busy} onClick={() => void del()}><Trash2 size={16} /> Xoá bộ</button>
               </div>
             </>
@@ -238,28 +249,31 @@ function CollForm({ c, busy, onSave }: { c: Coll; busy: boolean; onSave: (f: Rec
   const [feat, setFeat] = useState(!!c.is_featured);
   const set = (k: keyof typeof v) => (e: { target: { value: string } }) => setV({ ...v, [k]: e.target.value });
   const save = () => onSave({ ...v, status, ...(feat ? { is_featured: "on" } : {}) });
-  const native = useMainButton({ text: "Lưu thông tin bộ", loading: busy, onClick: save });
+  const native = useMainButton({ text: "Lưu", loading: busy, onClick: save });
   return (
     <div className="card">
-      <Field label="Tên (tiếng Việt)"><input value={v["title.vi"]} onChange={set("title.vi")} /></Field>
-      <Field label="Tên (English)"><input value={v["title.en"]} onChange={set("title.en")} /></Field>
-      <Field label="Đường dẫn (slug)"><input value={v.slug} onChange={set("slug")} autoCapitalize="none" /></Field>
-      <Field label="Link chính (vd. chơi thử)"><input value={v.link_url} onChange={set("link_url")} inputMode="url" placeholder="https://…" /></Field>
-      <div className="px-2">
-        <Field label="Nhãn link (vi)"><input value={v["link_label.vi"]} onChange={set("link_label.vi")} /></Field>
-        <Field label="Nhãn link (en)"><input value={v["link_label.en"]} onChange={set("link_label.en")} /></Field>
-      </div>
+      <Field label="Tên (tiếng Việt)"><input value={v["title.vi"]} onChange={set("title.vi")} placeholder="Ví dụ: Khuyến mãi tháng 12" /></Field>
+      <Field label="Tên tiếng Anh (không bắt buộc)"><input value={v["title.en"]} onChange={set("title.en")} placeholder="Ví dụ: December deals" /></Field>
       <div className="seg" style={{ marginBottom: 0 }}>
-        {([["published", "Công khai"], ["draft", "Nháp"]] as const).map(([k, t]) => <button key={k} className={status === k ? "on" : ""} onClick={() => setStatus(k)}>{t}</button>)}
+        {([["published", "Đang hiện"], ["draft", "Bản nháp"]] as const).map(([k, t]) => <button key={k} className={status === k ? "on" : ""} onClick={() => setStatus(k)}>{t}</button>)}
       </div>
-      <Switch on={feat} label="Hiện ở trang chủ" sub="Chỉ một bộ được hiện; bật sẽ thay bộ hiện tại" onChange={setFeat} />
-      <Primary native={native} text="Lưu thông tin bộ" loading={busy} onClick={save} />
+      <Switch on={feat} label="Hiện ở trang chủ" sub="Chỉ một bộ được hiện ở trang chủ" onChange={setFeat} />
+      <details className="px-det">
+        <summary>Nâng cao: đường dẫn và nút bấm</summary>
+        <Field label="Đường dẫn"><input value={v.slug} onChange={set("slug")} autoCapitalize="none" placeholder="Ví dụ: khuyen-mai-t12" /></Field>
+        <Field label="Liên kết của nút (không bắt buộc)"><input value={v.link_url} onChange={set("link_url")} inputMode="url" placeholder="Ví dụ: https://quancafe.vn/dat-ban" /></Field>
+        <div className="px-2">
+          <Field label="Chữ trên nút (tiếng Việt)"><input value={v["link_label.vi"]} onChange={set("link_label.vi")} placeholder="Ví dụ: Đặt bàn" /></Field>
+          <Field label="Chữ trên nút (tiếng Anh)"><input value={v["link_label.en"]} onChange={set("link_label.en")} placeholder="Ví dụ: Book now" /></Field>
+        </div>
+      </details>
+      <Primary native={native} text="Lưu" loading={busy} onClick={save} />
     </div>
   );
 }
 
 // ───────── Sửa một poster ─────────
-const LAYER_NAME: Record<Layer["type"], string> = { bubble: "Bong bóng chữ", image: "Ảnh / nhân vật", sticker: "Nhãn dán", cta: "Nút kêu gọi", num: "Số trang", burst: "Tia nền", ground: "Mặt đất" };
+const LAYER_NAME: Record<Layer["type"], string> = { bubble: "Bong bóng chữ", image: "Ảnh / nhân vật", sticker: "Nhãn dán", cta: "Nút bấm", num: "Số trang", burst: "Tia nền", ground: "Mặt đất" };
 const NEW_LAYER: Record<Layer["type"], Layer> = {
   bubble: { type: "bubble", size: "mid", tail: "bl", text: { vi: "Chữ mới", en: "New text" }, style: { left: "6cqw", top: "8cqw" } },
   image: { type: "image", src: "", style: { left: "20cqw", bottom: "0cqw", width: "60cqw" } },
@@ -267,13 +281,13 @@ const NEW_LAYER: Record<Layer["type"], Layer> = {
   cta: { type: "cta", text: { vi: "Chơi thử", en: "Play now" }, style: { left: "20cqw", bottom: "6cqw" } },
   num: { type: "num" }, burst: { type: "burst" }, ground: { type: "ground" },
 };
-const STYLE_KEYS: [string, string][] = [["left", "Trái"], ["right", "Phải"], ["top", "Trên"], ["bottom", "Dưới"], ["width", "Rộng"], ["rotate", "Xoay (vd. -4deg)"]];
+const STYLE_KEYS: [string, string][] = [["left", "Trái"], ["right", "Phải"], ["top", "Trên"], ["bottom", "Dưới"], ["width", "Rộng"], ["rotate", "Xoay (ví dụ: -4deg)"]];
 
 function L10({ label, v, onChange, multi }: { label: string; v: Record<string, string>; onChange: (v: Record<string, string>) => void; multi?: boolean }) {
   return (
     <>
       {(["vi", "en"] as const).map((g) => (
-        <Field key={g} label={`${label} (${g})`}>
+        <Field key={g} label={g === "vi" ? `${label} (tiếng Việt)` : `${label} (tiếng Anh, không bắt buộc)`}>
           {multi ? <textarea rows={2} value={v[g] ?? ""} onChange={(e) => onChange({ ...v, [g]: e.target.value })} /> : <input value={v[g] ?? ""} onChange={(e) => onChange({ ...v, [g]: e.target.value })} />}
         </Field>
       ))}
@@ -292,6 +306,7 @@ function PosterEdit({ cid, p, index, back }: { cid: string; p: Raw; index: numbe
   const [saving, setSaving] = useState(false);
   const [pick, setPick] = useState<null | "bg" | number>(null);
   const [adding, setAdding] = useState(false);
+  const [lm, setLm] = useState<number | null>(null);
   const [json, setJson] = useState<string | null>(null);
   const [jsonErr, setJsonErr] = useState("");
   const sig = JSON.stringify(layers) + "|" + bg + "|" + media + "|" + href + "|" + status;
@@ -314,10 +329,10 @@ function PosterEdit({ cid, p, index, back }: { cid: string; p: Raw; index: numbe
     const now = sig;
     try {
       await adm("poster", { params: { id: cid }, form: { intent: "poster", id: p.id, bg_color: bg.trim(), bg_media: media.trim(), href: href.trim(), layers: JSON.stringify(layers), status } });
-      haptic("ok"); say("Đã lưu poster"); setSaved(now);
+      haptic("ok"); say("Đã lưu"); setSaved(now);
     } catch (e) { say((e as Error).message, "error", () => void save()); } finally { setSaving(false); }
   };
-  const native = useMainButton({ text: "Lưu poster", enabled: dirty, loading: saving, onClick: () => void save(), visible: pick === null && !adding && json === null });
+  const native = useMainButton({ text: "Lưu", enabled: dirty, loading: saving, onClick: () => void save(), visible: pick === null && !adding && json === null });
   const goBack = async () => { if (!dirty || (await confirmTg("Bỏ các thay đổi chưa lưu?"))) back(); };
   const data = posterData({ id: p.id, bg_color: bg, bg_media: media, layers });
   const bgUrl = media ? assetUrl(media) : "";
@@ -327,9 +342,9 @@ function PosterEdit({ cid, p, index, back }: { cid: string; p: Raw; index: numbe
   const applyJson = () => {
     try {
       const r = LayersSchema.safeParse(JSON.parse(json ?? ""));
-      if (!r.success) { setJsonErr(`Sai cấu trúc: ${r.error.issues[0]?.path.join(".")} — ${r.error.issues[0]?.message}`); return; }
+      if (!r.success) { setJsonErr(`Chưa đúng ở: ${r.error.issues[0]?.path.join(".")}`); return; }
       setLayers(r.data); setJson(null);
-    } catch { setJsonErr("JSON không hợp lệ"); }
+    } catch { setJsonErr("Nội dung chưa hợp lệ"); }
   };
 
   return (
@@ -340,7 +355,7 @@ function PosterEdit({ cid, p, index, back }: { cid: string; p: Raw; index: numbe
         <div className="px-lang">{(["vi", "en"] as const).map((g) => <button key={g} className={lang === g ? "on" : ""} onClick={() => setLang(g)}>{g === "vi" ? "Tiếng Việt" : "English"}</button>)}</div>
       </div>
 
-      <h2>Nền và liên kết</h2>
+      <h2>Nền và nút bấm</h2>
       <div className="card">
         <Field label="Màu nền">
           <div className="inrow nowrap">
@@ -348,31 +363,29 @@ function PosterEdit({ cid, p, index, back }: { cid: string; p: Raw; index: numbe
             <input value={bg} onChange={(e) => setBg(e.target.value)} placeholder="#f6c445" autoCapitalize="none" />
           </div>
         </Field>
-        <Field label="Ảnh nền (khoá ảnh trong thư viện)"><input value={media} onChange={(e) => setMedia(e.target.value)} placeholder="Chưa có ảnh nền" autoCapitalize="none" /></Field>
+        <Field label="Ảnh nền"><input value={media} onChange={(e) => setMedia(e.target.value)} placeholder="Chưa chọn ảnh" autoCapitalize="none" /></Field>
         <div className="actions">
           <button className="ghost" onClick={() => setPick("bg")}><ImageIcon size={16} /> {media ? "Đổi ảnh nền" : "Chọn ảnh nền"}</button>
           {media && <button className="ghost danger" onClick={() => setMedia("")}><Trash2 size={16} /> Bỏ ảnh nền</button>}
         </div>
-        <Field label="Link khi bấm vào poster"><input value={href} onChange={(e) => setHref(e.target.value)} inputMode="url" placeholder="https://…" /></Field>
+        <Field label="Liên kết khi bấm vào poster (không bắt buộc)"><input value={href} onChange={(e) => setHref(e.target.value)} inputMode="url" placeholder="Ví dụ: https://quancafe.vn/dat-ban" /></Field>
         <div className="seg" style={{ marginBottom: 0 }}>
           {([["published", "Hiện"], ["draft", "Ẩn"]] as const).map(([k, t]) => <button key={k} className={status === k ? "on" : ""} onClick={() => setStatus(k)}>{t}</button>)}
         </div>
       </div>
 
-      <h2>Các lớp ({layers.length})</h2>
-      {!layers.length && <Empty icon={Layers} text="Poster chưa có lớp nào. Thêm lớp bên dưới." />}
+      <h2>Các phần trên poster ({layers.length})</h2>
+      {!layers.length && <Empty icon={Layers} text="Poster còn trống. Hãy thêm một phần." />}
       {layers.map((l, i) => (
         <div key={i} className="px-layer">
           <div className="px-lh">
-            <b>{i + 1}. {LAYER_NAME[l.type]}</b>
-            <button className="px-ib" aria-label="Lên" disabled={i === 0} onClick={() => move(i, -1)}><ArrowUp size={18} /></button>
-            <button className="px-ib" aria-label="Xuống" disabled={i === layers.length - 1} onClick={() => move(i, 1)}><ArrowDown size={18} /></button>
-            <button className="px-ib red" aria-label="Xoá lớp" onClick={async () => { if (await confirmTg(`Xoá lớp “${LAYER_NAME[l.type]}”?`)) setLayers((a) => a.filter((_, k) => k !== i)); }}><Trash2 size={18} /></button>
+            <b style={{ minWidth: 0 }}>{i + 1}. {LAYER_NAME[l.type]}</b>
+            <button className="px-ib" title="Thêm thao tác" aria-label={`Thêm thao tác cho phần ${i + 1}`} onClick={() => setLm(i)}><MoreHorizontal size={18} /></button>
           </div>
           {l.type === "bubble" && (
             <>
               <L10 label="Chữ" v={l.text} multi onChange={(t) => patch(i, { text: t })} />
-              <small className="hint">*chữ nhấn* màu đỏ, ~chữ nhỏ~, xuống dòng giữ nguyên.</small>
+              <small className="hint">Đặt *chữ* trong dấu sao để tô đỏ.</small>
               <div className="px-tp">{(["big", "mid", "sm"] as const).map((s) => <button key={s} className={l.size === s ? "on" : ""} onClick={() => patch(i, { size: s })}>{s === "big" ? "To" : s === "mid" ? "Vừa" : "Nhỏ"}</button>)}</div>
               <div className="px-tp">{([["bl", "Đuôi trái dưới"], ["br", "Đuôi phải dưới"], ["bc", "Đuôi giữa"], ["tl", "Trái trên"], ["tr", "Phải trên"], ["none", "Không đuôi"]] as const).map(([k, t]) => <button key={k} className={l.tail === k ? "on" : ""} onClick={() => patch(i, { tail: k })}>{t}</button>)}</div>
               <Switch on={!!l.think} label="Kiểu nghĩ thầm" sub="Viền nét đứt" onChange={(v) => patch(i, { think: v || undefined })} />
@@ -381,7 +394,7 @@ function PosterEdit({ cid, p, index, back }: { cid: string; p: Raw; index: numbe
           {(l.type === "sticker" || l.type === "cta") && <L10 label="Chữ" v={l.text} onChange={(t) => patch(i, { text: t })} />}
           {l.type === "image" && (
             <>
-              <Field label="Ảnh (khoá thư viện hoặc đường dẫn)"><input value={l.src} onChange={(e) => patch(i, { src: e.target.value })} autoCapitalize="none" /></Field>
+              <Field label="Ảnh"><input value={l.src} placeholder="Chưa chọn ảnh" onChange={(e) => patch(i, { src: e.target.value })} autoCapitalize="none" /></Field>
               <button className="ghost" onClick={() => setPick(i)}><ImageIcon size={16} /> Chọn ảnh</button>
               <L10 label="Mô tả ảnh" v={l.alt ?? {}} onChange={(t) => patch(i, { alt: t })} />
               <Switch on={!!l.wobble} label="Lắc nhẹ" onChange={(v) => patch(i, { wobble: v || undefined })} />
@@ -389,28 +402,31 @@ function PosterEdit({ cid, p, index, back }: { cid: string; p: Raw; index: numbe
           )}
           {l.type === "num" && <Switch on={!!l.light} label="Số trang kiểu sáng" onChange={(v) => patch(i, { light: v || undefined })} />}
           {l.type === "ground" && (
-            <Field label="Màu mặt đất (để trống = mặc định)">
+            <Field label="Màu mặt đất (không bắt buộc)">
               <input value={l.color ?? ""} onChange={(e) => patch(i, { color: e.target.value || undefined })} placeholder="#8bc34a" autoCapitalize="none" />
             </Field>
           )}
-          {l.type === "burst" && <small className="hint">Lớp tia nền không có thiết lập.</small>}
+          {l.type === "burst" && <small className="hint">Phần này không có gì để chỉnh.</small>}
           {"style" in l && (
             <details className="px-det">
-              <summary>Vị trí và kích thước</summary>
+              <summary>Nâng cao: vị trí và kích thước</summary>
               <div className="px-2" style={{ marginTop: 6 }}>
                 {STYLE_KEYS.map(([k, t]) => (
-                  <Field key={k} label={t}><input value={(l.style as Record<string, string> | undefined)?.[k] ?? ""} onChange={(e) => setStyle(i, k, e.target.value)} placeholder="vd. 6cqw" autoCapitalize="none" /></Field>
+                  <Field key={k} label={t}><input value={(l.style as Record<string, string> | undefined)?.[k] ?? ""} onChange={(e) => setStyle(i, k, e.target.value)} placeholder="Ví dụ: 6cqw" autoCapitalize="none" /></Field>
                 ))}
               </div>
-              <small className="hint">1cqw = 1% chiều rộng poster.</small>
+              <small className="hint">6cqw nghĩa là 6% bề rộng poster.</small>
             </details>
           )}
         </div>
       ))}
       <div className="actions">
-        <button className="ghost" onClick={() => setAdding(true)}><Plus size={16} /> Thêm lớp</button>
-        <button className="ghost" onClick={openJson}>Sửa JSON nâng cao</button>
+        <button className="ghost" onClick={() => setAdding(true)}><Plus size={16} /> Thêm phần</button>
       </div>
+      <details className="px-det">
+        <summary>Nâng cao: sửa chi tiết</summary>
+        <button className="ghost" style={{ width: "100%" }} onClick={openJson}>Mở chi tiết các phần</button>
+      </details>
 
       <h2>Xem và tải ảnh</h2>
       <div className="actions">
@@ -419,9 +435,9 @@ function PosterEdit({ cid, p, index, back }: { cid: string; p: Raw; index: numbe
             <a className="ghost" href={bgUrl} target="_blank" rel="noopener"><ExternalLink size={16} /> Mở ảnh nền</a>
             <a className="ghost" href={bgUrl} download target="_blank" rel="noopener"><Download size={16} /> Tải ảnh nền</a>
           </>
-        ) : <small className="hint pad0">Poster đang dùng màu nền nên chưa có ảnh nền để tải.</small>}
+        ) : <small className="hint pad0">Poster dùng màu nền nên chưa có ảnh để tải.</small>}
       </div>
-      <div style={{ marginTop: 14 }}><Primary native={native} text="Lưu poster" disabled={!dirty} loading={saving} onClick={() => void save()} /></div>
+      <div style={{ marginTop: 14 }}><Primary native={native} text="Lưu" disabled={!dirty} loading={saving} onClick={() => void save()} /></div>
 
       {pick !== null && (
         <MediaSheet close={() => setPick(null)} current={pick === "bg" ? media : (layers[pick] as { src?: string } | undefined)?.src}
@@ -429,7 +445,7 @@ function PosterEdit({ cid, p, index, back }: { cid: string; p: Raw; index: numbe
       )}
       {adding && (
         <Sheet close={() => setAdding(false)}>
-          <b style={{ fontSize: 17 }}>Thêm lớp</b>
+          <b style={{ fontSize: 17 }}>Thêm phần</b>
           <div className="list">
             {(Object.keys(NEW_LAYER) as Layer["type"][]).map((t) => (
               <button key={t} className="row" onClick={() => { setLayers((a) => [...a, structuredClone(NEW_LAYER[t])]); setAdding(false); haptic("tap"); }}><div className="grow"><b>{LAYER_NAME[t]}</b></div><Plus size={18} className="accent" /></button>
@@ -437,10 +453,20 @@ function PosterEdit({ cid, p, index, back }: { cid: string; p: Raw; index: numbe
           </div>
         </Sheet>
       )}
+      {lm !== null && layers[lm] && (
+        <Sheet close={() => setLm(null)}>
+          <h3>{lm + 1}. {LAYER_NAME[layers[lm].type]}</h3>
+          <div className="list">
+            {lm > 0 && <button className="row" onClick={() => { move(lm, -1); setLm(null); }}><ArrowUp size={18} /><b className="grow">Đưa lên</b></button>}
+            {lm < layers.length - 1 && <button className="row" onClick={() => { move(lm, 1); setLm(null); }}><ArrowDown size={18} /><b className="grow">Đưa xuống</b></button>}
+            <button className="row" style={{ color: "var(--red)" }} onClick={async () => { const k = lm; const nm = LAYER_NAME[layers[k].type]; setLm(null); if (await confirmTg(`Xoá phần “${nm}”?`)) setLayers((a) => a.filter((_, j) => j !== k)); }}><Trash2 size={18} /><b className="grow">Xoá phần này</b></button>
+          </div>
+        </Sheet>
+      )}
       {json !== null && (
         <Sheet close={() => setJson(null)}>
-          <b style={{ fontSize: 17 }}>JSON các lớp</b>
-          <textarea className="px-json" value={json} onChange={(e) => { setJson(e.target.value); setJsonErr(""); }} spellCheck={false} autoCapitalize="none" aria-label="JSON các lớp" />
+          <b style={{ fontSize: 17 }}>Chi tiết các phần</b>
+          <textarea className="px-json" value={json} onChange={(e) => { setJson(e.target.value); setJsonErr(""); }} spellCheck={false} autoCapitalize="none" aria-label="Chi tiết các phần" />
           {jsonErr && <p className="late small" style={{ margin: 0 }}>{jsonErr}</p>}
           <button className="btn" onClick={applyJson}>Áp dụng</button>
         </Sheet>

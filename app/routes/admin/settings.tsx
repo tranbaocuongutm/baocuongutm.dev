@@ -122,6 +122,33 @@ export async function action({ request, context }: Route.ActionArgs) {
 
 export const meta = () => [{ title: "Cài đặt — CMS" }];
 
+const SCOPE_LABEL: Record<string, string> = {
+  "content:read": "Xem bài viết", "content:write": "Sửa bài viết", "crm:read": "Xem khách hàng", "crm:write": "Sửa khách hàng", "media:write": "Tải ảnh lên", "ai:use": "Dùng trợ lý AI",
+};
+const VERIFY_FIELDS = [["google", "Google"], ["bing", "Bing"], ["yandex", "Yandex"], ["naver", "Naver"], ["baidu", "Baidu"], ["coccoc", "Cốc Cốc"], ["pinterest", "Pinterest"], ["facebook", "Facebook"]] as const;
+const SOCIAL_HINT = "facebook https://facebook.com/ten-ban\nyoutube https://youtube.com/@ten-ban";
+
+function Group({ title, hint, children }: { title: string; hint?: string; children: React.ReactNode }) {
+  return (
+    <section className="card p-3.5 sm:p-5 mb-4 sm:mb-6 grid gap-3">
+      <div>
+        <h2 className="font-semibold text-lg">{title}</h2>
+        {hint && <p className="text-sm text-muted">{hint}</p>}
+      </div>
+      {children}
+    </section>
+  );
+}
+
+function More({ title, children, open }: { title: string; children: React.ReactNode; open?: boolean }) {
+  return (
+    <details className="rounded-xl border border-line px-3" open={open}>
+      <summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold">{title}</summary>
+      <div className="grid gap-3 pb-3">{children}</div>
+    </details>
+  );
+}
+
 export default function Settings() {
   const { site, tokens, cats, seo, tg } = useLoaderData<typeof loader>();
   useActionToast();
@@ -129,102 +156,104 @@ export default function Settings() {
   return (
     <>
       <PageHead title="Cài đặt" />
-      <Form method="post" className="card p-3 sm:p-4 grid gap-3 sm:grid-cols-2 mb-5 sm:mb-8">
+      <Form method="post" className="card p-3.5 sm:p-5 grid gap-3 sm:grid-cols-2 mb-4 sm:mb-6">
         <input type="hidden" name="intent" value="site" />
-        <h2 className="font-semibold text-lg sm:col-span-2">Hồ sơ trang</h2>
-        <label className="field">Tên<input className="input" name="name" defaultValue={site.name} /></label>
-        <label className="field">Handle<input className="input" name="handle" defaultValue={site.handle} /></label>
-        <label className="field">Giới thiệu (vi) — **in đậm**<textarea className="input" name="bio.vi" defaultValue={site.bio?.vi ?? ""} /></label>
-        <label className="field">Bio (en)<textarea className="input" name="bio.en" defaultValue={site.bio?.en ?? ""} /></label>
-        <label className="field">Nhãn (vi), phẩy ngăn cách<input className="input" name="chips.vi" defaultValue={(site.chips?.vi ?? []).join(", ")} /></label>
-        <label className="field">Chips (en)<input className="input" name="chips.en" defaultValue={(site.chips?.en ?? []).join(", ")} /></label>
-        <label className="field sm:col-span-2">Mạng xã hội — mỗi dòng: <code>loại url</code> (github, facebook, zalo, tiktok, youtube, x)
-          <textarea className="input font-mono text-sm" name="socials" defaultValue={(site.socials ?? []).map((s) => `${s.kind} ${s.url}`).join("\n")} />
-        </label>
-        <button className="btn btn-primary justify-self-start">Lưu hồ sơ</button>
+        <h2 className="font-semibold text-lg sm:col-span-2">Thông tin trang</h2>
+        <label className="field">Tên trang<input className="input" name="name" defaultValue={site.name} placeholder="Ví dụ: Bảo Cương" /></label>
+        <label className="field">Tên ngắn<input className="input" name="handle" defaultValue={site.handle} placeholder="Ví dụ: baocuong" autoCapitalize="none" /></label>
+        <label className="field sm:col-span-2">Giới thiệu<textarea className="input" rows={3} name="bio.vi" defaultValue={site.bio?.vi ?? ""} placeholder="Một hai câu về bạn" /><span className="text-xs text-muted">Bọc chữ trong ** ** để in đậm.</span></label>
+        <label className="field sm:col-span-2">Nhãn ngắn dưới tên<input className="input" name="chips.vi" defaultValue={(site.chips?.vi ?? []).join(", ")} placeholder="Lập trình, Thiết kế, Du lịch" /><span className="text-xs text-muted">Cách nhau bằng dấu phẩy.</span></label>
+        <label className="field sm:col-span-2">Mạng xã hội<textarea className="input text-sm" rows={3} name="socials" defaultValue={(site.socials ?? []).map((s) => `${s.kind} ${s.url}`).join("\n")} placeholder={SOCIAL_HINT} /><span className="text-xs text-muted">Mỗi dòng một mạng: tên rồi địa chỉ.</span></label>
+        <div className="sm:col-span-2"><More title="Bản tiếng Anh (không bắt buộc)">
+          <label className="field">Giới thiệu bằng tiếng Anh<textarea className="input" rows={3} name="bio.en" defaultValue={site.bio?.en ?? ""} placeholder="A short intro" /></label>
+          <label className="field">Nhãn ngắn bằng tiếng Anh<input className="input" name="chips.en" defaultValue={(site.chips?.en ?? []).join(", ")} placeholder="Coding, Design, Travel" /></label>
+        </More></div>
+        <button className="btn btn-primary min-h-11 w-full sm:w-auto sm:justify-self-start">Lưu thông tin</button>
       </Form>
 
-      <section className="card p-3 sm:p-4 mb-5 sm:mb-8">
+      <Group title="Thông báo Telegram" hint="Nhận tin mới về điện thoại qua Telegram.">
         <div className="flex flex-wrap items-center gap-2">
-          <h2 className="font-semibold text-lg">Thông báo Telegram</h2>
-          <span className={`badge ${tg.linked ? "text-success" : "text-muted"}`}>{tg.linked ? `Đã kết nối ${tg.chatName ?? ""}` : tg.hasToken ? "Chưa kết nối chat" : "Chưa có token"}</span>
+          <span className={`badge ${tg.linked ? "text-success" : "text-muted"}`}>{tg.linked ? `Đã kết nối ${tg.chatName ?? ""}` : tg.hasToken ? "Chưa kết nối" : "Chưa có bot"}</span>
           {tg.bot && <a className="badge hover:!text-accent" href={`https://t.me/${tg.bot}`} target="_blank" rel="noreferrer">@{tg.bot}</a>}
         </div>
-        <p className="text-sm text-muted mt-1 mb-3">Lời nhắn form liên hệ, thư mới và cảnh báo đăng nhập gửi thẳng về Telegram.
-          {!tg.hasToken && <> Tạo bot với @BotFather rồi lưu token: <code>npx wrangler secret put TELEGRAM_BOT_TOKEN</code>.</>}</p>
+        {!tg.hasToken && <p className="text-sm text-muted">Cần nhờ người quản lý máy chủ gắn bot Telegram trước.</p>}
         <div className="flex flex-wrap gap-2">
-          <Form method="post"><button className="btn" name="intent" value="tg-setup" disabled={!tg.hasToken}>{tg.bot ? "Cài lại bot & tạo mã kết nối" : "Cài bot"}</button></Form>
-          {tg.link && <a className="btn btn-primary" href={tg.link} target="_blank" rel="noreferrer">Mở Telegram để kết nối</a>}
-          {tg.linked && <Form method="post"><button className="btn" name="intent" value="tg-test">Gửi thử</button></Form>}
-          {tg.linked && <Form method="post"><button className="btn btn-plain" name="intent" value="tg-unlink">Ngắt kết nối</button></Form>}
+          <Form method="post"><button className="btn min-h-11" name="intent" value="tg-setup" disabled={!tg.hasToken}>{tg.bot ? "Cài lại bot" : "Cài bot"}</button></Form>
+          {tg.link && <a className="btn btn-primary min-h-11" href={tg.link} target="_blank" rel="noreferrer">Mở Telegram để kết nối</a>}
+          {tg.linked && <Form method="post"><button className="btn min-h-11" name="intent" value="tg-test">Gửi thử</button></Form>}
+          {tg.linked && <Form method="post"><button className="btn btn-plain min-h-11" name="intent" value="tg-unlink">Ngắt kết nối</button></Form>}
         </div>
         {tg.linked && (
-          <Form method="post" className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-line pt-3 text-sm">
+          <Form method="post" className="grid gap-1 border-t border-line pt-3 text-sm">
             <input type="hidden" name="intent" value="tg-events" />
-            {([["contact", "Lời nhắn form"], ["email", "Thư mới"], ["login", "Đăng nhập quản trị"]] as const).map(([k, l]) => (
-              <label key={k} className="flex items-center gap-2"><input type="checkbox" name={`ev.${k}`} defaultChecked={tg.events[k]} className="size-4 accent-[var(--accent)]" />{l}</label>
+            <div className="font-semibold">Báo cho tôi khi có</div>
+            {([["contact", "Lời nhắn từ khách"], ["email", "Thư mới"], ["login", "Đăng nhập quản trị"]] as const).map(([k, l]) => (
+              <label key={k} className="flex min-h-11 items-center gap-3"><input type="checkbox" name={`ev.${k}`} defaultChecked={tg.events[k]} className="size-5 accent-[var(--accent)]" />{l}</label>
             ))}
-            <button className="btn btn-sm">Lưu</button>
+            <div><button className="btn btn-sm min-h-11">Lưu</button></div>
           </Form>
         )}
-        <Form method="post" className="mt-3 grid gap-2 border-t border-line pt-3 text-sm">
-          <input type="hidden" name="intent" value="tg-reply" />
-          <label className="flex items-center gap-2"><input type="checkbox" name="strangerReply" defaultChecked={tg.strangerReply} className="size-4 accent-[var(--accent)]" />Tự trả lời người lạ (tối đa 1 lần / 6 giờ mỗi người)</label>
-          <label className="field">Tin trả lời người lạ
-            <textarea className="input" name="reply" rows={4} defaultValue={tg.reply} placeholder={tg.defaultReply} />
-          </label>
-          <p className="text-xs text-muted">Để trống = dùng câu mặc định. {"{site}"} sẽ thay bằng địa chỉ web. Bot cũng tự rời mọi nhóm/kênh nó bị thêm vào.</p>
-          <div><button className="btn btn-sm">Lưu tin trả lời</button></div>
-        </Form>
-      </section>
+        <div className="border-t border-line pt-3"><More title="Tự trả lời người lạ (không bắt buộc)">
+          <Form method="post" className="grid gap-2 text-sm">
+            <input type="hidden" name="intent" value="tg-reply" />
+            <label className="flex min-h-11 items-center gap-3"><input type="checkbox" name="strangerReply" defaultChecked={tg.strangerReply} className="size-5 accent-[var(--accent)]" />Bật tự trả lời</label>
+            <label className="field">Nội dung trả lời
+              <textarea className="input" name="reply" rows={4} defaultValue={tg.reply} placeholder={tg.defaultReply} />
+            </label>
+            <p className="text-xs text-muted">Để trống sẽ dùng câu có sẵn.</p>
+            <div><button className="btn btn-sm min-h-11">Lưu tin trả lời</button></div>
+          </Form>
+        </More></div>
+      </Group>
 
-      <section className="card p-3 sm:p-4 mb-5 sm:mb-8">
-        <h2 className="font-semibold text-lg">SEO & công cụ tìm kiếm</h2>
-        <p className="text-sm text-muted mb-3">Sitemap, robots.txt, llms.txt, RSS toàn văn và dữ liệu có cấu trúc đã bật sẵn. Bài đăng/sửa được tự báo qua IndexNow (Bing, Cốc Cốc, Yandex, Naver, Seznam). Google: thêm trang trong Search Console rồi dán mã xác minh dưới đây.</p>
-        <div className="flex flex-wrap gap-2 mb-3 text-sm">
-          {["/sitemap.xml", "/robots.txt", "/llms.txt", "/llms-full.txt", "/rss.xml", "/indexnow.txt"].map((p) => <a key={p} href={p} target="_blank" className="badge !text-[12px] hover:!text-accent">{p}</a>)}
-        </div>
-        <Form method="post" className="grid gap-2 sm:grid-cols-2">
-          <input type="hidden" name="intent" value="seo" />
-          {([["google", "Google Search Console"], ["bing", "Bing Webmaster"], ["yandex", "Yandex Webmaster"], ["naver", "Naver Search Advisor"], ["baidu", "Baidu"], ["coccoc", "Cốc Cốc"], ["pinterest", "Pinterest"], ["facebook", "Facebook (domain)"]] as const).map(([k, l]) => (
-            <label key={k} className="field">{l}<input className="input font-mono text-sm" name={`v.${k}`} defaultValue={(seo.verify as Record<string, string>)[k] ?? ""} placeholder="dán mã hoặc cả thẻ <meta …>" /></label>
-          ))}
-          <div className="flex flex-wrap items-center gap-2 sm:col-span-2">
-            <button className="btn btn-primary">Lưu mã xác minh</button>
-          </div>
-        </Form>
-        <Form method="post" className="mt-3 flex flex-wrap items-center gap-2 border-t border-line pt-3">
-          <input type="hidden" name="intent" value="seo-ping" />
-          <button className="btn">Gửi toàn bộ URL cho công cụ tìm kiếm</button>
-          <span className="text-xs text-muted">{seo.lastPing ? `Lần gần nhất: ${fmtDate(seo.lastPing.at)} · ${seo.lastPing.count} URL · mã ${seo.lastPing.status}` : "Chưa gửi lần nào"}</span>
-        </Form>
-      </section>
+      <Group title="Hiển thị trên Google" hint="Site đã tự báo Google và các công cụ tìm kiếm khi có bài mới.">
+        <More title="Xác minh chủ sở hữu (không bắt buộc)">
+          <Form method="post" className="grid gap-3 sm:grid-cols-2">
+            <input type="hidden" name="intent" value="seo" />
+            {VERIFY_FIELDS.map(([k, l]) => (
+              <label key={k} className="field">{l}<input className="input text-sm" name={`v.${k}`} defaultValue={(seo.verify as Record<string, string>)[k] ?? ""} placeholder={`Dán mã xác minh ${l} đưa cho bạn`} autoCapitalize="none" autoCorrect="off" /></label>
+            ))}
+            <div className="sm:col-span-2"><button className="btn btn-primary min-h-11 w-full sm:w-auto">Lưu mã</button></div>
+          </Form>
+        </More>
+        <More title="Nâng cao">
+          <Form method="post" className="grid gap-2">
+            <input type="hidden" name="intent" value="seo-ping" />
+            <div><button className="btn min-h-11">Báo công cụ tìm kiếm ngay</button></div>
+            <span className="text-xs text-muted">{seo.lastPing ? `Lần gần nhất: ${fmtDate(seo.lastPing.at)}` : "Chưa báo lần nào"}</span>
+          </Form>
+        </More>
+      </Group>
 
-      <section className="card p-3 sm:p-4 mb-5 sm:mb-8">
-        <h2 className="font-semibold text-lg">API token cho AI agent & tích hợp</h2>
-        <p className="text-sm text-muted mb-3">Dùng header <code>Authorization: Bearer bc_…</code> với <code>/api/v1</code>. Chỉ lưu bản băm; token chỉ hiện một lần.</p>
-        {a?.token && <div className="card !border-accent p-3 mb-3 font-mono text-sm break-all select-all">{a.token}</div>}
-        <Form method="post" className="flex flex-wrap gap-3 items-end mb-3 sm:mb-4">
-          <input type="hidden" name="intent" value="token" />
-          <label className="field">Tên<input className="input" name="name" placeholder="vd: Claude agent" /></label>
-          <label className="field">Hết hạn sau (ngày, trống = không)<input className="input !w-28" name="days" inputMode="numeric" /></label>
-          <fieldset className="flex flex-wrap gap-3 text-sm font-bold">{SCOPES.map((s) => <label key={s} className="flex gap-1 items-center"><input type="checkbox" name="scopes" value={s} defaultChecked={s === "content:read"} />{s}</label>)}</fieldset>
-          <button className="btn btn-primary">Tạo token</button>
+      <Group title="Chuyên mục blog">
+        <ul className="flex flex-wrap gap-2">{cats.map((c) => <li key={c.id} className="badge">{c.name.vi}</li>)}</ul>
+        <Form method="post" className="grid gap-2 sm:grid-cols-[1fr_1fr_auto]"><input type="hidden" name="intent" value="category" />
+          <input className="input" name="vi" aria-label="Tên chuyên mục" placeholder="Tên chuyên mục, ví dụ: Du lịch" />
+          <input className="input" name="en" aria-label="Tên tiếng Anh (không bắt buộc)" placeholder="Tiếng Anh (không bắt buộc)" />
+          <button className="btn min-h-11">Thêm</button>
         </Form>
-        <table className="table text-sm">
-          <thead><tr><th>Tên</th><th>Tiền tố</th><th>Phạm vi</th><th>Chủ</th><th>Dùng lần cuối</th><th>Hết hạn</th><th></th></tr></thead>
-          <tbody>{tokens.map((t) => (
-            <tr key={t.id}><td className="font-bold">{t.name}</td><td data-label="Tiền tố" className="font-mono">{t.prefix}…</td><td data-label="Phạm vi">{JSON.parse(t.scopes).join(", ")}</td><td data-label="Chủ">{t.owner}</td><td data-label="Dùng lần cuối">{fmtDate(t.last_used_at)}</td><td data-label="Hết hạn">{fmtDate(t.expires_at)}</td>
-              <td><Form method="post"><input type="hidden" name="id" value={t.id} /><button className="btn btn-sm btn-danger" name="intent" value="revoke">Thu hồi</button></Form></td></tr>
-          ))}</tbody>
-        </table>
-      </section>
+      </Group>
 
-      <section className="card p-3 sm:p-4">
-        <h2 className="font-semibold text-lg mb-2">Chuyên mục blog</h2>
-        <ul className="flex flex-wrap gap-2 mb-3">{cats.map((c) => <li key={c.id} className="badge">{c.name.vi} / {c.name.en}</li>)}</ul>
-        <Form method="post" className="flex gap-2"><input type="hidden" name="intent" value="category" /><input className="input" name="vi" placeholder="Tên (vi)" /><input className="input" name="en" placeholder="Name (en)" /><button className="btn">Thêm</button></Form>
-      </section>
+      <Group title="Nâng cao">
+        <More title="Kết nối ứng dụng khác" open={!!a?.token}>
+          <p className="text-sm text-muted">Cấp khoá để công cụ hoặc trợ lý AI làm việc thay bạn.</p>
+          {a?.token && <div className="card !border-accent p-3 font-mono text-sm break-all select-all">{a.token}</div>}
+          <Form method="post" className="grid gap-3">
+            <input type="hidden" name="intent" value="token" />
+            <label className="field">Tên khoá<input className="input" name="name" placeholder="Ví dụ: Trợ lý của tôi" /></label>
+            <label className="field">Hết hạn sau bao nhiêu ngày (không bắt buộc)<input className="input sm:!w-28" name="days" inputMode="numeric" placeholder="30" /></label>
+            <fieldset className="grid gap-0 text-sm sm:grid-cols-2">{SCOPES.map((s) => <label key={s} className="flex min-h-11 items-center gap-3"><input type="checkbox" className="size-5" name="scopes" value={s} defaultChecked={s === "content:read"} />{SCOPE_LABEL[s] ?? s}</label>)}</fieldset>
+            <div><button className="btn btn-primary min-h-11 w-full sm:w-auto">Tạo khoá</button></div>
+          </Form>
+          <table className="table text-sm">
+            <thead><tr><th>Tên</th><th>Quyền</th><th>Chủ</th><th>Dùng lần cuối</th><th>Hết hạn</th><th></th></tr></thead>
+            <tbody>{tokens.map((t) => (
+              <tr key={t.id}><td className="font-bold">{t.name}</td><td data-label="Quyền">{(JSON.parse(t.scopes) as string[]).map((s) => SCOPE_LABEL[s] ?? s).join(", ")}</td><td data-label="Chủ">{t.owner}</td><td data-label="Dùng lần cuối">{fmtDate(t.last_used_at)}</td><td data-label="Hết hạn">{fmtDate(t.expires_at)}</td>
+                <td><Form method="post" onSubmit={(e) => { if (!confirm("Thu hồi khoá này?")) e.preventDefault(); }}><input type="hidden" name="id" value={t.id} /><button className="btn btn-sm btn-danger min-h-11" name="intent" value="revoke">Thu hồi</button></Form></td></tr>
+            ))}</tbody>
+          </table>
+        </More>
+      </Group>
     </>
   );
 }

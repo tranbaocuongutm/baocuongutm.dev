@@ -66,7 +66,7 @@ export function SecretBox({ title, secret, note, close }: { title: string; secre
       <h3>{title}</h3>
       <div className="px-secret">{secret}</div>
       <p className="hint small" style={{ margin: 0 }}>{note}</p>
-      <button className="btn px-btn" onClick={async () => { const ok = await copyText(secret); setDone(ok); say(ok ? "Đã sao chép" : "Không sao chép được, hãy giữ và chọn văn bản", ok ? "success" : "error"); }}>
+      <button className="btn px-btn" onClick={async () => { const ok = await copyText(secret); setDone(ok); say(ok ? "Đã sao chép" : "Không sao chép được", ok ? "success" : "error"); }}>
         {done ? <Check size={16} /> : <Copy size={16} />} {done ? "Đã sao chép" : "Sao chép"}
       </button>
       <button className="ghost px-btn" onClick={close}>Tôi đã lưu lại, đóng</button>
@@ -129,8 +129,8 @@ function L10nIn({ value, onChange, long, mono }: { value: unknown; onChange: (v:
         <div key={l} className="inrow nowrap" style={{ alignItems: "flex-start" }}>
           <span className="px-tag" style={{ marginTop: 12 }}>{l}</span>
           {long
-            ? <textarea rows={mono ? 7 : 3} value={v[l] ?? ""} onChange={(e) => onChange({ ...v, [l]: e.target.value })} placeholder={l === "en" ? "English (trống = dùng tiếng Việt)" : ""} style={mono ? { fontFamily: "ui-monospace,Menlo,monospace", fontSize: 13 } : undefined} />
-            : <input value={v[l] ?? ""} onChange={(e) => onChange({ ...v, [l]: e.target.value })} placeholder={l === "en" ? "English (trống = dùng tiếng Việt)" : ""} />}
+            ? <textarea rows={mono ? 7 : 3} value={v[l] ?? ""} onChange={(e) => onChange({ ...v, [l]: e.target.value })} placeholder={l === "en" ? "Tiếng Anh (không bắt buộc)" : ""} style={mono ? { fontFamily: "ui-monospace,Menlo,monospace", fontSize: 13 } : undefined} />
+            : <input value={v[l] ?? ""} onChange={(e) => onChange({ ...v, [l]: e.target.value })} placeholder={l === "en" ? "Tiếng Anh (không bắt buộc)" : ""} />}
         </div>
       ))}
     </div>
@@ -154,7 +154,7 @@ function ListIn({ f, value, onChange, opts }: { f: Field; value: unknown; onChan
             <button type="button" className="grow" style={{ minHeight: 44, flexDirection: "row", alignItems: "center", gap: 6 }} onClick={() => setOpen(open === i ? null : i)}>
               {open === i ? <ChevronDown size={16} /> : <ChevronRight size={16} />}<span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{label(it, i)}</span>
             </button>
-            <button type="button" className="del" aria-label="Xoá mục" onClick={() => { onChange(items.filter((_, j) => j !== i)); setOpen(null); }}><Trash2 size={17} /></button>
+            <button type="button" className="del" title="Xoá mục" aria-label="Xoá mục" onClick={() => { onChange(items.filter((_, j) => j !== i)); setOpen(null); }}><Trash2 size={17} /></button>
           </div>
           {open === i && <div className="px-sub">{f.item?.map((sf) => <FieldRow key={sf.key} f={sf} value={it[sf.key]} opts={opts} onChange={(v) => onChange(items.map((x, j) => (j === i ? { ...x, [sf.key]: v } : x)))} />)}</div>}
         </div>
@@ -169,7 +169,7 @@ function ListIn({ f, value, onChange, opts }: { f: Field; value: unknown; onChan
 export function FieldInput({ f, value, onChange, opts = {} }: { f: Field; value: unknown; onChange: (v: unknown) => void; opts?: FieldOpts }) {
   switch (f.type) {
     case "text": case "url":
-      return <input value={String(value ?? "")} inputMode={f.type === "url" ? "url" : undefined} onChange={(e) => onChange(e.target.value)} placeholder={f.type === "url" ? "https://… hoặc /duong-dan" : ""} />;
+      return <input value={String(value ?? "")} inputMode={f.type === "url" ? "url" : undefined} onChange={(e) => onChange(e.target.value)} placeholder={f.type === "url" ? "Ví dụ: /lien-he" : ""} />;
     case "l10n": return <L10nIn value={value} onChange={onChange} />;
     case "l10n_long": return <L10nIn value={value} onChange={onChange} long />;
     case "markdown": return <L10nIn value={value} onChange={onChange} long mono />;
@@ -186,7 +186,7 @@ export function FieldInput({ f, value, onChange, opts = {} }: { f: Field; value:
       return (
         <div className="inrow nowrap">
           {value ? <img className="px-thumb" src={mediaUrl(String(value)) ?? ""} alt="" /> : null}
-          <input value={String(value ?? "")} onChange={(e) => onChange(e.target.value)} placeholder="Khoá ảnh (xem ở Thư viện ảnh)" />
+          <input value={String(value ?? "")} onChange={(e) => onChange(e.target.value)} placeholder="Dán mã ảnh từ Thư viện ảnh" />
         </div>
       );
     case "list": return <ListIn f={f} value={value} onChange={onChange} opts={opts} />;

@@ -21,7 +21,7 @@ export function Toasts() {
     return () => clearTimeout(id);
   }, [list, dispatch]);
   return (
-    <div className="fixed right-4 bottom-4 z-50 grid gap-2" aria-live="polite">
+    <div className="fixed inset-x-3 bottom-[max(1rem,env(safe-area-inset-bottom))] z-50 grid gap-2 sm:inset-x-auto sm:right-4 sm:bottom-4" aria-live="polite">
       {list.map((t) => (
         <button key={t.id} onClick={() => dispatch(actions.dismissToast(t.id))}
           className={`flex items-center gap-2 rounded-2xl px-3 sm:px-4 py-3 text-left text-sm font-medium shadow-xl backdrop-blur-xl animate-rise ${t.kind === "error" ? "bg-danger text-white" : t.kind === "ok" ? "bg-ink text-bg" : "bg-paper text-ink ring-1 ring-line"}`}>
@@ -47,7 +47,7 @@ export function useActionToast() {
 
 export const STATUS_COLORS: Record<string, string> = Object.fromEntries(Object.keys(STATUS).map((k) => [k, TONE_CLASS[statusTone(k)]]));
 /** Huy hiệu trạng thái: nhãn tiếng Việt, màu theo nhóm (xem app/lib/status.ts) */
-export const Status = ({ s, label }: { s: string; label?: string }) => <span className={`badge ${TONE_CLASS[statusTone(s)]}`} title={s}>{label ?? statusLabel(s)}</span>;
+export const Status = ({ s, label }: { s: string; label?: string }) => <span className={`badge ${TONE_CLASS[statusTone(s)]}`}>{label ?? statusLabel(s)}</span>;
 
 /** dd/mm/yyyy hh:mm, giờ Việt Nam — xem app/lib/time.ts */
 export { fmtDateTime as fmtDate } from "~/lib/time";

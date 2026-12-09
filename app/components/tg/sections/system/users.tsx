@@ -9,11 +9,11 @@ type U = { id: string; email: string; name: string; role: string; locale: string
 type Data = { users: U[]; me: { id: string; role: string; name: string } };
 
 const ROLE: Record<string, [string, string]> = {
-  owner: ["Chủ sở hữu", "Toàn quyền, cấp được quyền owner"],
+  owner: ["Chủ sở hữu", "Toàn quyền"],
   admin: ["Quản trị", "Toàn quyền"],
-  editor: ["Biên tập", "Nội dung, poster, media, xem CRM"],
+  editor: ["Biên tập", "Sửa bài, trang, ảnh; xem khách hàng"],
   author: ["Tác giả", "Viết bài của mình, gửi duyệt"],
-  sales: ["Kinh doanh", "Quản lý CRM"],
+  sales: ["Kinh doanh", "Quản lý khách hàng"],
   viewer: ["Chỉ xem", "Chỉ xem, không sửa"],
 };
 const roleOpts = (me: string, cur?: string): Opt[] =>
@@ -34,11 +34,11 @@ export function UsersSection({ close }: { close: () => void }) {
   return (
     <>
       <Css />
-      <Head title="Người dùng" back={close} right={me && <button className="icon" aria-label="Thêm người dùng" onClick={() => setSel("new")}><UserPlus size={18} /></button>} />
+      <Head title="Người dùng" back={close} right={me && <button className="icon" title="Thêm người dùng" aria-label="Thêm người dùng" onClick={() => setSel("new")}><UserPlus size={18} /></button>} />
       {l.loading && !l.data ? <SkRows n={5} /> : l.error && !l.data ? <ErrorState text={l.error} retry={l.reload} /> : l.data && me && (
         <>
           {l.data.users.length > 5 && <label className="search" style={{ marginBottom: 12 }}><Search size={16} className="hint" /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Tìm tên hoặc email" aria-label="Tìm người dùng" /></label>}
-          {!users.length ? <Empty icon={Users} text={q ? "Không tìm thấy ai khớp." : "Chưa có người dùng."} action="Thêm người dùng" onAction={() => setSel("new")} /> : (
+          {!users.length ? <Empty icon={Users} text={q ? "Không tìm thấy ai." : "Chưa có người dùng."} action="Thêm người dùng" onAction={() => setSel("new")} /> : (
             <div className="list">
               {users.map((u) => (
                 <button key={u.id} className="row" style={{ minHeight: 64 }} onClick={() => { haptic("tap"); setSel(u); }}>
@@ -56,12 +56,11 @@ export function UsersSection({ close }: { close: () => void }) {
               ))}
             </div>
           )}
-          <p className="hint small pad0">Quyền theo vai trò: owner/admin toàn quyền · editor nội dung · author viết bài của mình · sales CRM · viewer chỉ xem.</p>
         </>
       )}
       {sel === "new" && me && <CreateSheet me={me.role} close={() => setSel(null)} done={(pw, email) => { setSel(null); setSecret({ title: `Mật khẩu tạm của ${email}`, pw }); l.reload(); }} />}
       {sel && sel !== "new" && me && <EditSheet u={sel} me={me} close={() => setSel(null)} changed={(pw) => { setSel(null); if (pw) setSecret({ title: `Mật khẩu mới của ${sel.email}`, pw }); l.reload(); }} />}
-      {secret && <SecretBox title={secret.title} secret={secret.pw} note="Mật khẩu chỉ hiện một lần này. Hãy sao chép và gửi cho người dùng, họ nên đổi ngay sau khi đăng nhập." close={() => setSecret(null)} />}
+      {secret && <SecretBox title={secret.title} secret={secret.pw} note="Chỉ hiện một lần. Hãy chép và gửi cho họ." close={() => setSecret(null)} />}
     </>
   );
 }
@@ -71,7 +70,7 @@ function PwField({ value, set }: { value: string; set: (v: string) => void }) {
     <Lbl label="Mật khẩu tạm" help="Tối thiểu 10 ký tự, có cả chữ và số.">
       <div className="inrow nowrap">
         <input value={value} onChange={(e) => set(e.target.value)} autoComplete="off" autoCapitalize="off" spellCheck={false} style={{ fontFamily: "ui-monospace,Menlo,monospace" }} />
-        <button type="button" className="icon" aria-label="Tạo mật khẩu ngẫu nhiên" style={{ width: 44, height: 44 }} onClick={() => { haptic("tap"); set(genPassword()); }}><RefreshCw size={17} /></button>
+        <button type="button" className="icon" title="Tạo mật khẩu mới" aria-label="Tạo mật khẩu mới" style={{ width: 44, height: 44 }} onClick={() => { haptic("tap"); set(genPassword()); }}><RefreshCw size={17} /></button>
       </div>
     </Lbl>
   );
@@ -91,8 +90,8 @@ function CreateSheet({ me, close, done }: { me: string; close: () => void; done:
   return (
     <Sheet close={close}>
       <h3>Thêm người dùng</h3>
-      <Lbl label="Tên"><input value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} placeholder="Họ tên hiển thị" /></Lbl>
-      <Lbl label="Email"><input type="email" inputMode="email" autoCapitalize="off" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} placeholder="ten@example.com" /></Lbl>
+      <Lbl label="Tên"><input value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} placeholder="Ví dụ: Nguyễn Văn Lan" /></Lbl>
+      <Lbl label="Email"><input type="email" inputMode="email" autoCapitalize="off" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} placeholder="Ví dụ: lan@gmail.com" /></Lbl>
       <Lbl label="Vai trò"><Pick title="Chọn vai trò" value={f.role} options={roleOpts(me)} onChange={(v) => setF({ ...f, role: v })} /></Lbl>
       <PwField value={f.pw} set={(pw) => setF({ ...f, pw })} />
       <Primary native={native} text="Tạo tài khoản" icon={<UserPlus size={16} />} disabled={!ok} loading={busy} onClick={() => void save()} />
@@ -117,11 +116,11 @@ function EditSheet({ u, me, close, changed }: { u: U; me: { id: string; role: st
   const native = useMainButton({ text: "Lưu thay đổi", enabled: dirty && !!name.trim() && !locked, loading: busy, onClick: () => void save(), visible: !locked });
   const toggle = async () => {
     const off = u.status === "active";
-    if (off && !(await confirmTg(`Khoá tài khoản ${u.email}? Người này sẽ bị đăng xuất khỏi mọi thiết bị.`))) return;
+    if (off && !(await confirmTg(`Khoá tài khoản ${u.email}? Người này sẽ bị đăng xuất.`))) return;
     if (await run(() => post("toggle"), off ? "Đã khoá tài khoản" : "Đã mở khoá")) changed();
   };
   const reset = async () => {
-    if (!(await confirmTg(`Đặt lại mật khẩu cho ${u.email}? Người này sẽ bị đăng xuất khỏi mọi thiết bị.`))) return;
+    if (!(await confirmTg(`Đặt lại mật khẩu cho ${u.email}? Người này sẽ bị đăng xuất.`))) return;
     const pw = genPassword();
     if (await run(() => post("reset", { password: pw }), "Đã đặt lại mật khẩu")) changed(pw);
   };
@@ -129,7 +128,7 @@ function EditSheet({ u, me, close, changed }: { u: U; me: { id: string; role: st
     <Sheet close={close}>
       <h3>{u.name}</h3>
       <p className="hint small" style={{ margin: 0 }}>{u.email} · {u.status === "active" ? "Đang hoạt động" : "Đã khoá"}<br />Tạo {fmtDateTime(u.created_at)} · Đăng nhập cuối {fmtDateTime(u.last_login_at, "chưa có")}</p>
-      {locked && <div className="note">Chỉ owner mới sửa được tài khoản owner.</div>}
+      {locked && <div className="note">Chỉ chủ sở hữu mới sửa được tài khoản này.</div>}
       <Lbl label="Tên hiển thị"><input value={name} disabled={locked} onChange={(e) => setName(e.target.value)} /></Lbl>
       <Lbl label="Vai trò" help={self ? "Bạn không thể tự đổi vai trò của mình." : ROLE[role]?.[1]}>
         <Pick title="Chọn vai trò" value={role} options={roleOpts(me.role, u.role)} onChange={setRole} disabled={locked || self} />
@@ -141,7 +140,6 @@ function EditSheet({ u, me, close, changed }: { u: U; me: { id: string; role: st
           <button className="ghost px-btn" disabled={busy} onClick={() => void reset()}><KeyRound size={16} /> Đặt lại mật khẩu</button>
         </div>
       )}
-      {!self && !locked && <p className="hint small" style={{ margin: 0 }}>Trang web không có thao tác xoá tài khoản; hãy khoá tài khoản để ngăn đăng nhập.</p>}
     </Sheet>
   );
 }

@@ -148,15 +148,15 @@ export default function Posts() {
 
   return (
     <>
-      <PageHead title={type === "page" ? "Trang tĩnh" : "Bài viết"}>
-        <Link to={newHref} className="btn btn-primary"><Icon name="plus" size={16} /> Tạo mới</Link>
+      <PageHead title={type === "page" ? "Trang" : "Bài viết"}>
+        <Link to={newHref} className="btn btn-primary min-h-11"><Icon name="plus" size={16} /> Viết mới</Link>
       </PageHead>
 
       <div className="-mx-1 mb-3 overflow-x-auto px-1 pb-1">
         <div className="seg flex-nowrap min-w-max" role="tablist">
           {tabs.map(([k, l]) => (
             <Link key={k} to={tabHref(k)} role="tab" aria-selected={status === k} preventScrollReset
-              className={`whitespace-nowrap rounded-lg px-3 py-1.5 text-[13px] font-medium ${status === k ? "bg-paper text-ink shadow-sm" : "text-ink/80"}`}>
+              className={`inline-flex min-h-11 items-center whitespace-nowrap rounded-lg px-3 text-[13px] font-medium ${status === k ? "bg-paper text-ink shadow-sm" : "text-ink/80"}`}>
               {l} <span className="text-muted tabular-nums">{counts[k] ?? 0}</span>
             </Link>
           ))}
@@ -167,7 +167,7 @@ export default function Posts() {
         <div className="mb-3 flex flex-wrap gap-1.5 text-[13px]" aria-label="Lọc theo chiến dịch">
           {([["", "Mọi chiến dịch"], ["owner", "Chủ quán"], ["gamer", "Cộng đồng game"], ["none", "Chưa gắn"]] as const).map(([k, l]) => (
             <Link key={k} to={campHref(k)} preventScrollReset
-              className={`rounded-full border px-3 py-1 font-medium ${camp === k ? "border-accent bg-accent/10 text-accent" : "border-line text-ink/80"}`}>{l}</Link>
+              className={`inline-flex min-h-11 items-center rounded-full border px-3.5 font-medium ${camp === k ? "border-accent bg-accent/10 text-accent" : "border-line text-ink/80"}`}>{l}</Link>
           ))}
         </div>
       )}
@@ -176,32 +176,32 @@ export default function Posts() {
         <input type="hidden" name="type" value={type} />
         {camp && <input type="hidden" name="camp" value={camp} />}
         {status && <input type="hidden" name="status" value={status} />}
-        <input className="input flex-1 sm:max-w-xs sm:flex-none" type="search" enterKeyHint="search" name="q" placeholder="Tìm theo tiêu đề…" defaultValue={q} />
-        <button className="btn">Tìm</button>
+        <input className="input flex-1 sm:max-w-xs sm:flex-none" type="search" enterKeyHint="search" name="q" placeholder="Tìm bài, ví dụ: bảng giá" defaultValue={q} />
+        <button className="btn min-h-11">Tìm</button>
       </Form>
 
       {!posts.length ? (
         <div className="card grid place-items-center gap-3 p-8 sm:p-12 text-center">
           <Icon name="posts" size={32} className="text-muted" />
-          <p className="font-medium">{q || status ? "Không có bài nào khớp bộ lọc." : "Chưa có bài viết nào."}</p>
-          <p className="text-sm text-muted">{q || status ? "Thử đổi tab trạng thái hoặc từ khoá khác." : "Hãy bắt đầu bằng bài đầu tiên của bạn."}</p>
-          <Link to={newHref} className="btn btn-primary"><Icon name="plus" size={16} /> Tạo bài mới</Link>
+          <p className="font-medium">{q || status ? "Không tìm thấy bài nào." : "Chưa có bài nào."}</p>
+          <p className="text-sm text-muted">{q || status ? "Thử chọn mục khác hoặc gõ chữ khác." : "Hãy viết bài đầu tiên."}</p>
+          <Link to={newHref} className="btn btn-primary min-h-11"><Icon name="plus" size={16} /> Viết bài mới</Link>
         </div>
       ) : (
         <>
           {selectable && (
-            <label className="mb-2 flex items-center gap-2 px-1 text-sm">
-              <input type="checkbox" className="size-4" checked={allOn} onChange={() => setSel(allOn ? [] : posts.slice(0, MAX_BULK).map((p) => p.id))} />
-              {posts.length > MAX_BULK ? `Chọn ${MAX_BULK} bài đầu` : `Chọn tất cả (${posts.length})`}
+            <label className="mb-2 flex min-h-11 items-center gap-3 px-1 text-sm">
+              <input type="checkbox" className="size-5" checked={allOn} onChange={() => setSel(allOn ? [] : posts.slice(0, MAX_BULK).map((p) => p.id))} />
+              {posts.length > MAX_BULK ? `Chọn ${MAX_BULK} bài đầu tiên` : `Chọn tất cả (${posts.length})`}
             </label>
           )}
           {/* Điện thoại: dạng thẻ */}
           <div className="grid gap-2 md:hidden">
             {posts.map((p) => (
               <div key={p.id} className={`card flex items-start gap-3 p-3 ${chosen.includes(p.id) ? "ring-2 ring-accent/50" : ""}`}>
-                {selectable && <div className="pt-1">{check(p.id)}</div>}
+                {selectable && <label className="-m-2 grid size-11 shrink-0 place-items-center">{check(p.id)}</label>}
                 <div className="min-w-0 flex-1 grid gap-1.5">
-                  <Link className="font-bold leading-snug hover:underline break-words" to={`/admin/posts/${p.id}`}>{p.title || "(chưa có tiêu đề)"}</Link>
+                  <Link className="block font-bold leading-snug hover:underline [overflow-wrap:anywhere]" to={`/admin/posts/${p.id}`}>{p.title || "(chưa đặt tiêu đề)"}</Link>
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
                     <Status s={p.status} />
                     <CampBadge c={p.campaign} />
@@ -215,12 +215,12 @@ export default function Posts() {
           {/* Màn hình rộng: bảng */}
           <div className="card hidden overflow-x-auto md:block">
             <table className="table">
-              <thead><tr>{selectable && <th className="w-8" />}<th>Tiêu đề</th><th>Ngôn ngữ</th><th>Trạng thái</th><th>Tác giả</th><th>Hẹn / đăng lúc</th><th>Sửa lúc</th></tr></thead>
+              <thead><tr>{selectable && <th className="w-8" />}<th>Tiêu đề</th><th>Ngôn ngữ</th><th>Trạng thái</th><th>Tác giả</th><th>Đăng lúc</th><th>Sửa lúc</th></tr></thead>
               <tbody>
                 {posts.map((p) => (
                   <tr key={p.id} className={chosen.includes(p.id) ? "bg-accent/5" : ""}>
                     {selectable && <td>{check(p.id)}</td>}
-                    <td><Link className="font-bold hover:underline" to={`/admin/posts/${p.id}`}>{p.title || "(chưa có tiêu đề)"}</Link> <CampBadge c={p.campaign} /></td>
+                    <td><Link className="font-bold hover:underline" to={`/admin/posts/${p.id}`}>{p.title || "(chưa đặt tiêu đề)"}</Link> <CampBadge c={p.campaign} /></td>
                     <td className="uppercase text-sm font-bold">{p.langs}</td>
                     <td><Status s={p.status} /></td>
                     <td className="text-sm">{p.author ?? "—"}</td>
@@ -240,15 +240,15 @@ export default function Posts() {
 
       {chosen.length > 0 && (
         <>
-          <div className="h-16" />
+          <div className="h-32 sm:h-16" />
           <div className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-paper/95 px-3 py-2 backdrop-blur pb-[max(0.5rem,env(safe-area-inset-bottom))]">
             <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-2">
-              <span className="mr-auto text-sm font-medium">Đã chọn {chosen.length}</span>
-              {canWrite && status === "archived" && <button className="btn btn-sm" disabled={busy} onClick={() => bulk("restore")}><Icon name="undo" size={14} /> Khôi phục</button>}
-              {canWrite && status !== "archived" && status !== "draft" && <button className="btn btn-sm" disabled={busy} onClick={() => bulk("draft")}>Chuyển nháp</button>}
-              {canWrite && status !== "archived" && <button className="btn btn-sm" disabled={busy} onClick={() => bulk("archived")}>Lưu trữ</button>}
-              {canDelete && <button className="btn btn-sm btn-danger" disabled={busy} onClick={() => bulk("delete", `Xoá vĩnh viễn ${chosen.length} bài đã chọn?`)}><Icon name="trash" size={14} /> Xoá</button>}
-              <button className="btn btn-sm" onClick={() => setSel([])} aria-label="Bỏ chọn"><Icon name="close" size={14} /></button>
+              <span className="w-full text-sm font-medium sm:mr-auto sm:w-auto">Đã chọn {chosen.length} bài</span>
+              {canWrite && status === "archived" && <button className="btn min-h-11" disabled={busy} onClick={() => bulk("restore")}><Icon name="undo" size={14} /> Khôi phục</button>}
+              {canWrite && status !== "archived" && status !== "draft" && <button className="btn min-h-11" disabled={busy} onClick={() => bulk("draft")}>Về bản nháp</button>}
+              {canWrite && status !== "archived" && <button className="btn min-h-11" disabled={busy} onClick={() => bulk("archived")}>Cất đi</button>}
+              {canDelete && <button className="btn btn-danger min-h-11" disabled={busy} onClick={() => bulk("delete", `Xoá hẳn ${chosen.length} bài đã chọn?`)}><Icon name="trash" size={14} /> Xoá</button>}
+              <button className="btn min-h-11 min-w-11" onClick={() => setSel([])} aria-label="Bỏ chọn" title="Bỏ chọn"><Icon name="close" size={14} /></button>
             </div>
           </div>
         </>

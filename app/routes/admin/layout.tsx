@@ -33,11 +33,13 @@ const NAV: { sec?: string; to: string; k: AKey | string; icon: string; perm: Per
   { to: "/admin/newsletter", k: "Email marketing", icon: "send", perm: "crm.read", ext: "email" },
   { to: "/admin/tasks", k: "Việc cần làm", icon: "checkCircle", perm: "dashboard" },
   { sec: "Hệ thống", to: "/admin/themes", k: "themes", icon: "theme", perm: "themes.write" },
-  { to: "/admin/extensions", k: "Extensions", icon: "ext", perm: "modules.write" },
+  { to: "/admin/extensions", k: "Mô-đun", icon: "ext", perm: "modules.write" },
   { to: "/admin/users", k: "users", icon: "users", perm: "users.manage" },
   { to: "/admin/settings", k: "settings", icon: "settings", perm: "settings.write" },
   { to: "/admin/audit", k: "audit", icon: "audit", perm: "audit.read" },
 ];
+
+const ROLE_LABEL: Record<string, string> = { owner: "Chủ site", admin: "Quản trị", editor: "Biên tập", author: "Tác giả", sales: "Bán hàng", viewer: "Chỉ xem" };
 
 export default function AdminLayout() {
   const { user, modules } = useLoaderData<typeof loader>();
@@ -68,15 +70,15 @@ export default function AdminLayout() {
           ))}
         </nav>
         <div className="nav-list mt-auto grid gap-0.5 pt-3 border-t border-line text-sm">
-          <NavLink to="/admin/account"><Icon name="user" size={17} /><span className="truncate">{user.name}<span className="block text-xs opacity-70">{user.role}</span></span></NavLink>
+          <NavLink to="/admin/account"><Icon name="user" size={17} /><span className="min-w-0 truncate">{user.name}<span className="block text-xs opacity-70">{ROLE_LABEL[user.role] ?? user.role}</span></span></NavLink>
           <a href="/" target="_blank" rel="noopener"><Icon name="external" size={17} />{at(lang, "viewSite")}</a>
-          <Form method="post" action="/admin/logout"><button className="w-full flex items-center gap-2.5 px-[.65rem] py-[.42rem] rounded-lg hover:bg-fill font-medium"><Icon name="logout" size={17} />{at(lang, "logout")}</button></Form>
+          <Form method="post" action="/admin/logout"><button className="w-full min-h-11 flex items-center gap-2.5 px-[.65rem] py-[.42rem] rounded-lg hover:bg-fill font-medium"><Icon name="logout" size={17} />{at(lang, "logout")}</button></Form>
         </div>
       </aside>
       {open && <div className="fixed inset-0 z-30 bg-black/30 lg:hidden" onClick={() => dispatch(actions.toggleSidebar(false))} />}
       <div className="min-w-0">
-        <div className="glass lg:hidden sticky top-0 z-20 flex h-12 items-center gap-2 px-2 border-b border-line">
-          <button className="icon-btn" onClick={() => dispatch(actions.toggleSidebar())} aria-label="Menu"><Icon name="menu" /></button>
+        <div className="glass lg:hidden sticky top-0 z-20 flex h-14 items-center gap-2 px-2 border-b border-line">
+          <button className="icon-btn min-h-11 min-w-11" onClick={() => dispatch(actions.toggleSidebar())} aria-label="Mở menu" title="Mở menu"><Icon name="menu" /></button>
           <span className="font-semibold">baocuongutm</span>
         </div>
         <main className="px-3 py-3 sm:px-6 sm:py-5 lg:px-10 lg:py-8 max-w-[1280px] pb-[max(1.25rem,env(safe-area-inset-bottom))]"><Outlet /></main>

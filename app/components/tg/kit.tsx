@@ -49,7 +49,7 @@ export type Say = (text: string, kind?: Kind, retry?: () => void) => void;
 export type Api = <T>(op: string, data?: Record<string, unknown>) => Promise<T>;
 
 export const STATUS: Record<string, [string, string]> = {
-  draft: ["Nháp", "var(--hint)"], review: ["Chờ duyệt", "#e6a700"], scheduled: ["Hẹn giờ", "#2f80ed"], published: ["Đã đăng", "#18a957"], archived: ["Lưu trữ", "var(--hint)"],
+  draft: ["Bản nháp", "var(--hint)"], review: ["Chờ duyệt", "#e6a700"], scheduled: ["Hẹn giờ", "#2f80ed"], published: ["Đã đăng", "#18a957"], archived: ["Lưu trữ", "var(--hint)"],
 };
 export const REPEAT: Record<string, string> = { daily: "hằng ngày", weekly: "hằng tuần", monthly: "hằng tháng" };
 export const QUICK_WHEN = ["20h hôm nay", "mai 8h", "mai 20h", "thứ 7 9h"];
@@ -108,7 +108,7 @@ export async function admCall<T>(route: string, o: AdmOpts = {}, onAuth: () => v
     const r = await fetch("/api/tg-admin", { method: "POST", headers: { "x-tg-init": INIT }, body: fd, signal: ac.signal });
     const j = (await r.json().catch(() => null)) as { ok?: boolean; status?: number; data?: unknown; redirect?: string; text?: string; error?: string } | null;
     if (j?.error === "auth" || j?.error === "forbidden") onAuth();
-    if (j?.error === "nolink") { onNoLink(); throw new ApiError("Tài khoản Telegram chưa liên kết tài khoản web. Gõ /matkhau trong bot để tạo.", 409); }
+    if (j?.error === "nolink") { onNoLink(); throw new ApiError("Telegram của bạn chưa gắn với tài khoản web. Gõ /matkhau trong bot để tạo.", 409); }
     if (!j) throw new ApiError(httpMessage(r.status, null), r.status);
     if (!j.ok) {
       const d = j.data as { error?: unknown; message?: unknown } | null;
@@ -397,7 +397,7 @@ export function Md({ text }: { text: string }) {
 
 
 export const CSS = `
-.phead{display:flex;align-items:center;gap:8px;margin:4px 0 12px}.ptitle{font-size:22px;font-weight:700;margin:0;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pback{font-size:28px;line-height:1;color:var(--link);padding:0 6px 2px 0}.pright{display:flex;gap:6px}
+.phead{display:flex;align-items:center;gap:8px;margin:4px 0 12px}.ptitle{font-size:22px;font-weight:700;margin:0;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pback{font-size:28px;line-height:1;color:var(--link);padding:0 10px 2px 0;min-width:44px;min-height:44px}.pright{display:flex;gap:6px;flex:none}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}.tile{background:var(--sec);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:6px;min-height:84px}.tile b{font-size:15px}.tile small{color:var(--hint);font-size:12px;line-height:1.3}.tile svg{color:var(--acc)}
 .tga{--bg:var(--tg-theme-bg-color,#fff);--bg2:var(--tg-theme-secondary-bg-color,#f2f2f7);--sec:var(--tg-theme-section-bg-color,var(--bg));--tx:var(--tg-theme-text-color,#111);--hint:var(--tg-theme-hint-color,#8a8a8e);--acc:var(--tg-theme-button-color,#ff6a3d);--acctx:var(--tg-theme-button-text-color,#fff);--link:var(--tg-theme-link-color,#ff6a3d);--sep:var(--tg-theme-section-separator-color,rgba(127,127,127,.18));--red:var(--tg-theme-destructive-text-color,#e5484d);
   position:fixed;inset:0;background:var(--bg2);color:var(--tx);font:15px/1.4 -apple-system,system-ui,"Segoe UI",Roboto,sans-serif;-webkit-tap-highlight-color:transparent;overflow:hidden;display:flex;flex-direction:column}
@@ -429,13 +429,13 @@ export const CSS = `
 .chips button.on{background:var(--acc);color:var(--acctx);border-color:transparent}
 .seg{display:flex;background:var(--sec);border-radius:12px;padding:3px;margin-bottom:12px}.seg button{flex:1;display:flex;gap:6px;justify-content:center;align-items:center;padding:8px;border-radius:9px;font-weight:600;color:var(--hint)}.seg button.on{background:var(--bg);color:var(--tx);box-shadow:0 1px 3px rgba(0,0,0,.08)}
 .card{background:var(--sec);border-radius:16px;padding:12px;margin-bottom:12px;display:flex;flex-direction:column;gap:10px}
-.btn{display:flex;gap:8px;align-items:center;justify-content:center;background:var(--acc);color:var(--acctx)!important;border-radius:12px;padding:12px 16px;font-weight:600;width:100%;text-align:center!important}
+.btn{min-height:44px;display:flex;gap:8px;align-items:center;justify-content:center;background:var(--acc);color:var(--acctx)!important;border-radius:12px;padding:12px 16px;font-weight:600;width:100%;text-align:center!important}
 .btn.sm{width:auto;padding:9px 14px;flex:none}.btn:disabled{opacity:.45}
 .inrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.inrow input{flex:1;min-width:0}.between{justify-content:space-between;flex-wrap:nowrap}.nowrap{flex-wrap:nowrap;min-width:0}
 .pill{display:inline-flex;gap:5px;align-items:center;font-size:13px;background:var(--bg2);padding:6px 11px;border-radius:999px;color:var(--link);text-decoration:none}
 .avatar{width:30px;height:30px;border-radius:50%;background:var(--bg2);color:var(--acc);display:grid;place-items:center;font-weight:700;flex:none}
 .unread{color:var(--link)}.udot{width:8px;height:8px;border-radius:50%;background:var(--link);flex:none}.strike{text-decoration:line-through;color:var(--hint)}
-.del{flex:none;width:36px;height:36px;display:grid;place-items:center;border-radius:10px;color:var(--red)}.del:active{background:var(--bg2)}
+.del{flex:none;width:44px;height:44px;display:grid;place-items:center;border-radius:10px;color:var(--red)}.del:active{background:var(--bg2)}
 .task .check{width:24px;height:24px;border-radius:50%;border:2px solid var(--hint);flex:none;display:grid;place-items:center}.task .check.on{background:var(--acc);border-color:var(--acc);color:var(--acctx)}
 .task .txt{display:flex;flex-direction:column;gap:2px;align-items:flex-start}
 .sw{width:46px;height:28px;border-radius:999px;background:var(--sep);position:relative;flex:none;transition:.2s}.sw:after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:.2s}
@@ -447,7 +447,7 @@ export const CSS = `
 .tabs{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--bg);border-top:1px solid var(--sep);padding:6px 4px calc(6px + var(--tg-safe-area-inset-bottom,0px) + env(safe-area-inset-bottom,0px));z-index:10}
 .tabs button{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;color:var(--hint);padding:4px 0;position:relative;text-align:center}
 .tabs button.on{color:var(--acc)}.tabs .dot{position:absolute;top:2px;right:calc(50% - 16px);width:8px;height:8px;border-radius:50%;background:var(--red)}
-.icon{width:38px;height:38px;border-radius:50%;background:var(--sec);display:grid;place-items:center}.icon:disabled{opacity:.6}
+.icon{width:44px;height:44px;flex:none;border-radius:50%;background:var(--sec);display:grid;place-items:center}.icon:disabled{opacity:.6}
 .sheet-bg{position:fixed;inset:0;background:rgba(0,0,0,.4);display:flex;align-items:flex-end;z-index:20;animation:fade .15s;touch-action:none;overscroll-behavior:contain}
 .sheet{background:var(--bg);width:100%;max-height:88vh;max-height:88dvh;overflow:hidden;border-radius:20px 20px 0 0;display:flex;flex-direction:column;animation:up .22s ease-out;touch-action:pan-y}
 .sheet>.grab{flex:none;margin:8px auto 4px}
@@ -457,12 +457,12 @@ export const CSS = `
 .grab{width:38px;height:5px;border-radius:3px;background:var(--sep);margin:2px auto 6px;flex:none}
 .when{display:flex;flex-direction:column;gap:8px;background:var(--bg2);border-radius:14px;padding:12px}.when .chips{padding-bottom:2px}.when .chips button{background:var(--bg)}
 .when label,.sheet label{display:flex;gap:6px;align-items:center}
-.actions{display:flex;gap:8px;flex-wrap:wrap}.ghost{flex:1;min-width:120px;display:flex;gap:6px;justify-content:center;align-items:center;padding:11px;border-radius:12px;background:var(--bg2);font-weight:600;color:var(--link)!important;text-align:center!important}.ghost.danger{color:var(--red)!important}.ghost.fit{flex:none;min-width:0;padding:9px 16px}.ghost.stop{padding:6px 12px;color:var(--red)!important}
+.actions{display:flex;gap:8px;flex-wrap:wrap}.ghost{flex:1;min-width:120px;min-height:44px;display:flex;gap:6px;justify-content:center;align-items:center;padding:11px;border-radius:12px;background:var(--bg2);font-weight:600;color:var(--link)!important;text-align:center!important}.ghost.danger{color:var(--red)!important}.ghost.fit{flex:none;min-width:0;padding:9px 16px}.ghost.stop{padding:6px 12px;color:var(--red)!important}
 .tag{width:8px;height:8px;border-radius:50%;display:inline-block}
 .toasts{position:fixed;left:12px;right:12px;bottom:calc(72px + var(--tg-safe-area-inset-bottom,0px) + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:8px;z-index:30;pointer-events:none}
 .toast{pointer-events:auto;display:flex;align-items:center;gap:10px;background:rgba(32,32,34,.95);color:#fff;padding:11px 12px;border-radius:14px;font-size:14px;animation:up .2s;box-shadow:0 4px 16px rgba(0,0,0,.2)}
 .toast .ti{flex:none}.toast.success .ti{color:#4cd37b}.toast.error{background:var(--red)}.toast.info .ti{color:#6cb6ff}
-.toast .tr{flex:none;font-weight:700;padding:5px 10px;border-radius:8px;background:rgba(255,255,255,.2);color:#fff}.toast .tx{flex:none;opacity:.7;display:grid;place-items:center;width:22px;height:22px;color:#fff}
+.toast .tr{flex:none;font-weight:700;padding:5px 10px;border-radius:8px;background:rgba(255,255,255,.2);color:#fff}.toast .tx{flex:none;opacity:.7;display:grid;place-items:center;width:36px;height:36px;color:#fff}
 .center{flex:1;display:grid;place-items:center;padding:30px;text-align:center}.center.col{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:6px}.center h1{font-size:20px;margin:8px 0 0}
 .lock{width:64px;height:64px;border-radius:50%;background:var(--sec);display:grid;place-items:center;color:var(--hint)}
 .state{display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;padding:26px 16px;color:var(--hint)}.state p{margin:0;max-width:280px}

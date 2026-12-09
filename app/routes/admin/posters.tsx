@@ -28,14 +28,15 @@ export default function PosterCollections() {
   return (
     <>
       <PageHead title="Bộ poster">
-        <Form method="post" className="flex gap-2"><input className="input" name="title" placeholder="Tên bộ mới" /><button className="btn btn-primary"><Icon name="plus" size={16} /> Tạo</button></Form>
+        <Form method="post" className="flex w-full gap-2 sm:w-auto"><input className="input min-w-0 flex-1" name="title" aria-label="Tên bộ poster" placeholder="Ví dụ: Khuyến mãi tháng 12" /><button className="btn btn-primary min-h-11 shrink-0"><Icon name="plus" size={16} /> Tạo bộ</button></Form>
       </PageHead>
+      {!rows.length && <div className="card p-8 text-center text-muted">Chưa có bộ poster nào. Gõ tên rồi bấm “Tạo bộ”.</div>}
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {rows.map((r) => (
-          <Link key={r.id} to={`/admin/posters/${r.id}`} className="card p-3.5 sm:p-5 hover:shadow-[4px_4px_0_var(--ink)] transition">
-            <div className="flex gap-2 items-center mb-1"><Status s={r.status} />{r.is_featured ? <span className="badge text-accent">trang chủ</span> : null}</div>
-            <div className="text-xl font-semibold">{r.title}</div>
-            <div className="text-sm text-muted">/{r.slug} · {r.n} poster</div>
+          <Link key={r.id} to={`/admin/posters/${r.id}`} className="card block min-w-0 p-3.5 sm:p-5 hover:shadow-[4px_4px_0_var(--ink)] transition">
+            <div className="text-xl font-semibold [overflow-wrap:anywhere]">{r.title}</div>
+            <div className="mt-1 text-sm text-muted">{r.n} poster</div>
+            <div className="mt-2 flex flex-wrap items-center gap-2"><Status s={r.status} />{r.is_featured ? <span className="badge text-accent">Hiện ở trang chủ</span> : null}</div>
           </Link>
         ))}
       </div>

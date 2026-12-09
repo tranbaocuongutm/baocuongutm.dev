@@ -1,4 +1,4 @@
-// Email marketing: người đăng ký (double opt-in) + chiến dịch gửi thư
+// Email marketing: người đăng ký + thư gửi hàng loạt
 import { Form, Link, data, useFetcher, useLoaderData, useNavigate, useSearchParams } from "react-router";
 import { useEffect, useRef, useState } from "react";
 import type { Route } from "./+types/newsletter";
@@ -161,7 +161,7 @@ export async function action({ request, context }: Route.ActionArgs) {
   if (!c.name) return bad("Nhập tên chiến dịch");
   let at: number | null = null;
   if (intent === "schedule" || intent === "now") {
-    if (!marketingReady(e)) return bad("Chưa kết nối dịch vụ gửi bản tin (RESEND_API_KEY)", 400);
+    if (!marketingReady(e)) return bad("Chưa bật dịch vụ gửi thư hàng loạt — nhắn quản trị kỹ thuật để bật.", 400);
     if (!c.subject || !c.body_md.trim()) return bad("Cần có tiêu đề thư và nội dung trước khi gửi");
     const t = now();
     if (intent === "now") at = t;
@@ -220,16 +220,16 @@ export default function Newsletter() {
   const s = L.stats;
   const cards: [string, string | number, string?][] = [
     ["Đang nhận", s.active], ["Chờ xác nhận", s.pending], ["Đã huỷ", s.unsub],
-    ["Chủ quán", s.owner], ["Cộng đồng game", s.gamer], ["Tỉ lệ huỷ", `${s.rate}%`, "đã huỷ / (đang nhận + đã huỷ)"],
+    ["Chủ quán", s.owner], ["Cộng đồng game", s.gamer], ["Tỉ lệ huỷ", `${s.rate}%`, "Số người đã huỷ trên tổng số người từng nhận"],
   ];
   return (
     <>
       <PageHead title="Email marketing">
-        {L.tab === "subs" && <a className="btn btn-sm" href="?export=csv" download>Xuất CSV (đang nhận)</a>}
+        {L.tab === "subs" && <a className="btn min-h-11" href="?export=csv" download>Tải danh sách về máy</a>}
       </PageHead>
       {!L.ready && (
         <div role="alert" className="mb-3 sm:mb-4 rounded-2xl border border-warning/50 bg-warning/15 p-3 sm:p-4 text-sm font-medium text-ink">
-          Chưa kết nối dịch vụ gửi bản tin. Cloudflare Email chỉ cho phép thư giao dịch (xác nhận/huỷ), nên thư chiến dịch cần dịch vụ riêng (Resend). Thêm secret RESEND_API_KEY rồi tải lại.
+          Chưa bật dịch vụ gửi thư hàng loạt — nhắn quản trị kỹ thuật để bật.
         </div>
       )}
       <div className="mb-3 sm:mb-4 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
@@ -241,8 +241,8 @@ export default function Newsletter() {
         ))}
       </div>
       <div className="mb-3 sm:mb-4 seg inline-flex">
-        {([["subs", "Người đăng ký"], ["campaigns", "Chiến dịch"]] as const).map(([k, l]) => (
-          <Link key={k} to={`?tab=${k}`} className={`rounded-lg px-3 py-1 text-[13px] font-medium ${L.tab === k ? "bg-paper shadow-sm" : "text-ink/80"}`}>{l}</Link>
+        {([["subs", "Người đăng ký"], ["campaigns", "Thư đã soạn"]] as const).map(([k, l]) => (
+          <Link key={k} to={`?tab=${k}`} className={`inline-flex min-h-11 items-center rounded-lg px-3 text-sm font-medium ${L.tab === k ? "bg-paper shadow-sm" : "text-ink/80"}`}>{l}</Link>
         ))}
       </div>
       {L.tab === "subs" ? <Subs /> : <Campaigns />}
@@ -260,25 +260,25 @@ function Subs() {
     <>
       <Form className="mb-3 sm:mb-4 grid gap-2 sm:grid-cols-[1fr_auto_auto_auto]">
         <input type="hidden" name="tab" value="subs" />
-        <input className="input" type="search" enterKeyHint="search" name="q" defaultValue={L.q} placeholder="Tìm theo email hoặc tên…" />
-        <Select name="st" label="Trạng thái" defaultValue={L.st} wrapClassName="w-full sm:w-44"
-          options={[{ value: "", label: "Mọi trạng thái" }, ...Object.entries(SUB_STATUS).map(([value, v]) => ({ value, label: v.label }))]} />
-        <Select name="seg" label="Chủ đề" defaultValue={L.seg} wrapClassName="w-full sm:w-44"
-          options={[{ value: "", label: "Mọi chủ đề" }, ...Object.entries(SEGMENTS).map(([value, v]) => ({ value, label: v.vi }))]} />
-        <button className="btn">Lọc</button>
+        <input className="input" type="search" enterKeyHint="search" name="q" defaultValue={L.q} placeholder="Tìm theo email hoặc tên" />
+        <Select name="st" label="Tình trạng" defaultValue={L.st} wrapClassName="w-full sm:w-44"
+          options={[{ value: "", label: "Mọi tình trạng" }, ...Object.entries(SUB_STATUS).map(([value, v]) => ({ value, label: v.label }))]} />
+        <Select name="seg" label="Nhóm người nhận" defaultValue={L.seg} wrapClassName="w-full sm:w-44"
+          options={[{ value: "", label: "Mọi nhóm" }, ...Object.entries(SEGMENTS).map(([value, v]) => ({ value, label: v.vi }))]} />
+        <button className="btn min-h-11">Lọc</button>
       </Form>
       <p className="mb-3 text-xs text-muted">
-        Người đăng ký chỉ vào danh sách qua form trên website và xác nhận bằng email (double opt-in). Trang này cố ý không có chức năng thêm tay người “đang nhận” để tránh gửi thư khi chưa có sự đồng ý.
+        Người đăng ký tự điền form trên web và xác nhận qua email.
       </p>
       <div className="grid gap-2">
         {L.subs.map((r) => <SubCard key={r.id} r={r} canWrite={L.canWrite} onLog={() => showLog(r.id)} />)}
         {!L.subs.length && <div className="card p-7 text-center text-muted">Không có người đăng ký phù hợp.</div>}
         {L.subs.length >= 200 && <p className="text-center text-xs text-muted">Hiển thị 200 người mới nhất — dùng ô tìm kiếm để thu hẹp.</p>}
       </div>
-      <Sheet open={open !== null} onClose={() => setOpen(null)} title="Nhật ký đồng ý">
+      <Sheet open={open !== null} onClose={() => setOpen(null)} title="Lịch sử của người này">
         <div className="grid gap-2 p-4 text-sm">
           {ev.state === "loading" && <p className="text-muted">Đang tải…</p>}
-          {ev.state !== "loading" && !events.length && <p className="text-muted">Chưa có sự kiện.</p>}
+          {ev.state !== "loading" && !events.length && <p className="text-muted">Chưa có gì.</p>}
           {events.map((e) => (
             <div key={e.id} className="rounded-xl border border-line p-3">
               <div className="flex justify-between gap-2"><b className="font-medium">{EVENT_LABEL[e.type] ?? e.type}</b><span className="text-xs text-muted">{fmtDate(e.at)}</span></div>
@@ -297,28 +297,24 @@ function SubCard({ r, canWrite, onLog }: { r: ReturnType<typeof useLoaderData<ty
   const st = SUB_STATUS[r.status];
   const act = (intent: string, msg: string) => { if (confirm(msg)) f.submit({ intent, id: r.id }, { method: "post" }); };
   return (
-    <div className="card p-3 sm:p-4 grid gap-2 sm:grid-cols-[1fr_auto] sm:items-center">
+    <div className="card min-w-0 p-3 sm:p-4 grid gap-2 sm:grid-cols-[1fr_auto] sm:items-center">
       <div className="min-w-0">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="truncate font-medium">{r.email}</span>
-          <Status s={st.tone} label={st.label} />
-        </div>
+        <div className="min-w-0 break-all font-medium">{r.email}</div>
         <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
+          <Status s={st.tone} label={st.label} />
           {r.name && <span>{r.name}</span>}
           {segmentsOf(r).map((g) => <span key={g} className="badge">{SEGMENTS[g].vi}</span>)}
-          <span>Nguồn: {r.source || "—"}</span>
           <span>Đăng ký {fmtDate(r.created_at)}</span>
-          {r.confirmed_at && <span>Xác nhận {fmtDate(r.confirmed_at)}</span>}
         </div>
       </div>
       <div className="flex flex-wrap gap-2">
-        <button type="button" className="btn btn-sm" onClick={onLog}>Nhật ký</button>
+        <button type="button" className="btn min-h-11" onClick={onLog}>Xem lịch sử</button>
         {canWrite && (r.status === "active" || r.status === "pending") && (
-          <button type="button" className="btn btn-sm" disabled={f.state !== "idle"} onClick={() => act("unsub", `Huỷ đăng ký ${r.email}? Người này sẽ không nhận thư nữa.`)}>Huỷ đăng ký</button>
+          <button type="button" className="btn min-h-11" disabled={f.state !== "idle"} onClick={() => act("unsub", `Huỷ đăng ký ${r.email}? Người này sẽ không nhận thư nữa.`)}>Huỷ đăng ký</button>
         )}
         {canWrite && (
-          <button type="button" className="btn btn-sm btn-danger" disabled={f.state !== "idle"}
-            onClick={() => act("erase", `XOÁ VĨNH VIỄN dữ liệu của ${r.email} (hồ sơ, nhật ký đồng ý, lịch sử gửi)? Không thể hoàn tác.`)}>Xoá dữ liệu</button>
+          <button type="button" className="btn btn-danger min-h-11" disabled={f.state !== "idle"}
+            onClick={() => act("erase", `XOÁ VĨNH VIỄN mọi thông tin của ${r.email}? Không thể hoàn tác.`)}>Xoá hẳn</button>
         )}
       </div>
     </div>
@@ -330,24 +326,23 @@ function Campaigns() {
   if (L.editId && (L.editId === "new" || L.editing)) return <Editor key={L.editId} />;
   return (
     <>
-      {L.canWrite && <div className="mb-3"><Link className="btn btn-primary" to="?tab=campaigns&edit=new">+ Chiến dịch mới</Link></div>}
-      {L.editId && !L.editing && <p className="mb-3 text-sm text-danger">Không tìm thấy chiến dịch.</p>}
+      {L.canWrite && <div className="mb-3"><Link className="btn btn-primary min-h-11" to="?tab=campaigns&edit=new">Soạn thư mới</Link></div>}
+      {L.editId && !L.editing && <p className="mb-3 text-sm text-danger">Không tìm thấy thư này.</p>}
       <div className="grid gap-2">
         {L.camps.map((c) => {
           const st = CAMP_STATUS[c.status] ?? { label: c.status, tone: "draft" };
           return (
             <Link key={c.id} to={`?tab=campaigns&edit=${c.id}`} className="card p-3 sm:p-4 grid gap-1 hover:bg-fill/50">
+              <div className="min-w-0 break-words font-medium">{c.name}</div>
               <div className="flex flex-wrap items-center gap-2">
-                <span className="font-medium">{c.name}</span>
                 <Status s={st.tone} label={st.label} />
                 <span className="badge">{segLabel(c.segment)}</span>
               </div>
               <div className="truncate text-sm text-muted">{c.subject}</div>
               <div className="flex flex-wrap gap-x-3 text-xs text-muted">
                 <span>Đã gửi {c.sent ?? 0}</span>
-                {!!c.bad && <span className="text-danger">Lỗi {c.bad}</span>}
+                {!!c.bad && <span className="text-danger">Không gửi được {c.bad}</span>}
                 <span>{c.sent_at ? `Xong ${fmtDate(c.sent_at)}` : c.scheduled_at ? `Hẹn ${fmtDate(c.scheduled_at)}` : `Tạo ${fmtDate(c.created_at)}`}</span>
-                {c.status === "failed" && c.error && <span className="text-danger">{c.error}</span>}
               </div>
             </Link>
           );
@@ -407,60 +402,66 @@ function Editor() {
   return (
     <div className="grid gap-3 sm:gap-4 lg:grid-cols-2">
       <div className="card p-3 sm:p-5 grid gap-3 content-start">
-        <div className="flex items-center gap-2">
-          <Link to="?tab=campaigns" className="text-sm font-medium text-accent">‹ Chiến dịch</Link>
+        <div className="flex flex-wrap items-center gap-2">
+          <Link to="?tab=campaigns" className="inline-flex min-h-11 items-center text-sm font-medium text-accent">‹ Thư đã soạn</Link>
           {cs && <Status s={cs.tone} label={cs.label} />}
         </div>
-        {c?.status === "failed" && (c as CampRow).error && <p className="rounded-xl bg-danger/10 p-3 text-sm text-danger">Lần gửi trước lỗi: {(c as CampRow).error}</p>}
-        {locked && <p className="rounded-xl bg-fill/60 p-3 text-sm">Chiến dịch {c!.status === "scheduled" ? `đã hẹn giờ ${fmtDate(c!.scheduled_at)}` : c!.status === "sending" ? "đang gửi" : "đã xử lý xong"} nên không sửa được{c!.status === "scheduled" ? " — huỷ hẹn để sửa lại." : "."}</p>}
+        {c?.status === "failed" && <p className="rounded-xl bg-danger/10 p-3 text-sm text-danger">Lần gửi trước không thành công.</p>}
+        {locked && <p className="rounded-xl bg-fill/60 p-3 text-sm">Thư {c!.status === "scheduled" ? `đã hẹn giờ ${fmtDate(c!.scheduled_at)}` : c!.status === "sending" ? "đang gửi" : "đã gửi xong"} nên không sửa được{c!.status === "scheduled" ? " — huỷ hẹn để sửa lại." : "."}</p>}
         <form ref={form} className="grid gap-3" onSubmit={(e) => { e.preventDefault(); if (!ro) submit(f, "save"); }}>
           <fieldset disabled={ro} className="grid gap-3 min-w-0">
-            <label className="field">Tên chiến dịch (nội bộ)<input className="input" name="name" defaultValue={c?.name ?? ""} maxLength={120} required /></label>
+            <label className="field">Tên thư (chỉ mình bạn thấy)<input className="input" name="name" defaultValue={c?.name ?? ""} maxLength={120} required placeholder="Thư tháng 12" /></label>
             <div className="field">Gửi cho
-              <Select name="segment" label="Chủ đề nhắm tới" value={segment} onChange={setSegment} disabled={ro}
+              <Select name="segment" label="Nhóm người nhận" value={segment} onChange={setSegment} disabled={ro}
                 options={[{ value: "owner", label: "Chủ quán" }, { value: "gamer", label: "Cộng đồng game" }, { value: "all", label: "Tất cả" }]} />
-              <span className="text-xs text-muted">Sẽ gửi tới <b className="text-ink">{total}</b> người đang nhận.</span>
+              <span className="text-xs text-muted">Sẽ gửi tới <b className="text-ink">{total}</b> người.</span>
             </div>
-            <div className="field">Tạo từ bài viết (tuỳ chọn)
-              <Select name="post_id" label="Bài đã đăng" value={postId} onChange={fromPost} disabled={ro} placeholder="— Không dùng bài —"
-                options={[{ value: "", label: "— Không dùng bài —" }, ...L.posts.map((p) => ({ value: p.id, label: p.title }))]} />
-            </div>
-            <label className="field">Tiêu đề thư<input className="input" name="subject" value={subject} onChange={(e) => setSubject(e.target.value)} maxLength={200} required /></label>
-            <label className="flex items-start gap-2 text-sm">
-              <input type="checkbox" className="mt-1 size-4 accent-accent" checked={promo} disabled={ro}
-                onChange={(e) => setSubject((v) => e.target.checked ? "[QC] " + v.replace(/^\[QC\]\s*/, "") : v.replace(/^\[QC\]\s*/, ""))} />
-              <span>Thư quảng cáo — thêm nhãn [QC] vào đầu tiêu đề</span>
+            <label className="field">Tiêu đề thư<input className="input" name="subject" value={subject} onChange={(e) => setSubject(e.target.value)} maxLength={200} required placeholder="Ưu đãi tháng 12 cho quán của bạn" /></label>
+            <label className="field">Nội dung thư
+              <textarea className="input min-h-60 text-base" name="body_md" value={body} onChange={(e) => setBody(e.target.value)} rows={12} placeholder="Chào {name}, ..." />
+              <span className="text-xs text-muted">Gõ {"{name}"} để chèn tên người nhận.</span>
             </label>
-            <label className="field">Preheader (dòng xem trước trong hộp thư)<input className="input" name="preheader" value={pre} onChange={(e) => setPre(e.target.value)} maxLength={200} /></label>
-            <label className="field">Nội dung (Markdown)
-              <textarea className="input min-h-72 font-mono text-[13px]" name="body_md" value={body} onChange={(e) => setBody(e.target.value)} rows={14} />
-              <span className="text-xs text-muted">Dùng {"{name}"} để chèn tên người nhận (vd. “Chào {"{name}"},”). Chân thư có link huỷ đăng ký được thêm tự động.</span>
-            </label>
+            <details className="rounded-xl border border-line px-3">
+              <summary className="flex min-h-11 cursor-pointer items-center text-sm font-medium text-accent">Tuỳ chọn thêm</summary>
+              <div className="grid gap-3 pb-3">
+                <div className="field">Lấy nội dung từ bài viết (không bắt buộc)
+                  <Select name="post_id" label="Bài đã đăng" value={postId} onChange={fromPost} disabled={ro} placeholder="Không dùng bài"
+                    options={[{ value: "", label: "Không dùng bài" }, ...L.posts.map((p) => ({ value: p.id, label: p.title }))]} />
+                </div>
+                <label className="field">Dòng xem trước (không bắt buộc)<input className="input" name="preheader" value={pre} onChange={(e) => setPre(e.target.value)} maxLength={200} placeholder="Hiện bên cạnh tiêu đề trong hộp thư" /></label>
+                <label className="flex min-h-11 items-center gap-2 text-sm">
+                  <input type="checkbox" className="size-5 accent-accent" checked={promo} disabled={ro}
+                    onChange={(e) => setSubject((v) => e.target.checked ? "[QC] " + v.replace(/^\[QC\]\s*/, "") : v.replace(/^\[QC\]\s*/, ""))} />
+                  <span>Đây là thư quảng cáo (thêm chữ [QC] vào tiêu đề)</span>
+                </label>
+              </div>
+            </details>
           </fieldset>
         </form>
         {L.canWrite && !locked && (
           <div className="grid gap-3">
             <div className="flex flex-wrap gap-2">
-              <button type="button" className="btn btn-primary" disabled={busy} onClick={() => form.current?.reportValidity() && submit(f, "save")}>Lưu nháp</button>
-              <button type="button" className="btn" disabled={busy} onClick={() => submit(pv, "preview")}>Xem trước</button>
-              <button type="button" className="btn" disabled={busy} onClick={() => submit(f, "test")}>Gửi thử tới {L.myEmail}</button>
+              <button type="button" className="btn btn-primary min-h-11" disabled={busy} onClick={() => form.current?.reportValidity() && submit(f, "save")}>Lưu nháp</button>
+              <button type="button" className="btn min-h-11" disabled={busy} onClick={() => submit(pv, "preview")}>Xem trước</button>
+              <button type="button" className="btn min-h-11 max-w-full" disabled={busy} onClick={() => submit(f, "test")}><span className="truncate">Gửi thử cho tôi</span></button>
             </div>
+            <p className="-mt-1 break-all text-xs text-muted">Thư thử gửi tới {L.myEmail}</p>
             <div className="grid gap-2 rounded-2xl border border-line p-3">
               <label className="field">Hẹn giờ gửi
-                <input className="input" value={when} onChange={(e) => setWhen(e.target.value)} placeholder="vd. mai 8h, 15/12 9:00, +2h" disabled={!L.ready} />
+                <input className="input" value={when} onChange={(e) => setWhen(e.target.value)} placeholder="Vd: mai 8h, 15/12 9:00" disabled={!L.ready} />
               </label>
               <div className="flex flex-wrap gap-2">
-                <button type="button" className="btn" disabled={busy || !L.ready || !when.trim()}
+                <button type="button" className="btn min-h-11" disabled={busy || !L.ready || !when.trim()}
                   onClick={() => form.current?.reportValidity() && submit(f, "schedule", { when })}>Hẹn giờ</button>
-                <button type="button" className="btn btn-primary" disabled={busy || !L.ready || total === 0}
-                  onClick={() => { if (form.current?.reportValidity() && confirm(`Gửi ngay cho ${total} người đang nhận?`)) submit(f, "now"); }}>Gửi ngay</button>
+                <button type="button" className="btn btn-primary min-h-11" disabled={busy || !L.ready || total === 0}
+                  onClick={() => { if (form.current?.reportValidity() && confirm(`Gửi ngay cho ${total} người?`)) submit(f, "now"); }}>Gửi ngay</button>
               </div>
-              {!L.ready && <p className="text-xs text-warning">Chưa có RESEND_API_KEY nên chưa thể hẹn/gửi; vẫn soạn và gửi thử được.</p>}
+              {!L.ready && <p className="text-xs text-warning">Chưa gửi hàng loạt được. Vẫn soạn và gửi thử được.</p>}
             </div>
           </div>
         )}
         {L.canWrite && c?.status === "scheduled" && (
-          <button type="button" className="btn btn-danger justify-self-start" disabled={cancel.state !== "idle"}
+          <button type="button" className="btn btn-danger min-h-11 justify-self-start" disabled={cancel.state !== "idle"}
             onClick={() => { if (confirm("Huỷ hẹn giờ gửi? Chiến dịch sẽ về nháp.")) cancel.submit({ intent: "cancel", id: c.id }, { method: "post" }); }}>Huỷ hẹn</button>
         )}
       </div>
@@ -468,10 +469,10 @@ function Editor() {
         <h2 className="font-semibold">Xem trước</h2>
         {pvData?.preview ? (
           <>
-            <p className="text-xs text-muted">Người nhận mẫu: “Bạn”. Tiêu đề: {pvData.subject}</p>
+            <p className="text-xs text-muted">Tiêu đề: {pvData.subject}</p>
             <iframe title="Xem trước thư" sandbox="" srcDoc={pvData.preview} className="h-[70dvh] w-full rounded-xl border border-line bg-white" />
           </>
-        ) : <p className="py-10 text-center text-sm text-muted">Bấm “Xem trước” để xem thư đúng như người nhận thấy.</p>}
+        ) : <p className="py-10 text-center text-sm text-muted">Bấm “Xem trước” để xem thư như người nhận thấy.</p>}
       </div>
     </div>
   );

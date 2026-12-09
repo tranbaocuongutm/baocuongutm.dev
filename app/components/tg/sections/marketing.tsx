@@ -17,7 +17,7 @@ const SUB_STATUS: Record<SubStatus, [string, string]> = {
   pending: ["Chờ xác nhận", "#e6a700"], active: ["Đang nhận", "#18a957"], unsubscribed: ["Đã huỷ", "var(--hint)"], bounced: ["Thư hỏng", "#e5484d"], complained: ["Báo rác", "#e5484d"],
 };
 const CAMP_STATUS: Record<string, [string, string]> = {
-  draft: ["Nháp", "var(--hint)"], scheduled: ["Đã hẹn giờ", "#2f80ed"], sending: ["Đang gửi", "#e6a700"], sent: ["Đã gửi xong", "#18a957"], cancelled: ["Đã huỷ", "var(--hint)"], failed: ["Gửi lỗi", "#e5484d"],
+  draft: ["Bản nháp", "var(--hint)"], scheduled: ["Đã hẹn giờ", "#2f80ed"], sending: ["Đang gửi", "#e6a700"], sent: ["Đã gửi xong", "#18a957"], cancelled: ["Đã huỷ", "var(--hint)"], failed: ["Gửi lỗi", "#e5484d"],
 };
 const EVENT_LABEL: Record<string, string> = {
   subscribe: "Đăng ký", confirm: "Xác nhận email", unsubscribe: "Huỷ đăng ký", resubscribe: "Đăng ký lại", preferences: "Đổi chủ đề", bounce: "Thư hỏng", erase: "Xoá dữ liệu",
@@ -70,7 +70,7 @@ export function NewsletterSection({ close }: { close: () => void }) {
       </div>
       {tab === "subs" ? (
         <>
-          <div className="search" style={{ marginBottom: 10 }}><Search size={16} className="hint" /><input value={qIn} onChange={(e) => setQIn(e.target.value)} placeholder="Tìm theo email hoặc tên…" enterKeyHint="search" aria-label="Tìm người đăng ký" /></div>
+          <div className="search" style={{ marginBottom: 10 }}><Search size={16} className="hint" /><input value={qIn} onChange={(e) => setQIn(e.target.value)} placeholder="Tìm email hoặc tên…" enterKeyHint="search" aria-label="Tìm người đăng ký" /></div>
           <div className="chips tight">
             {([["", "Mọi trạng thái"], ...Object.entries(SUB_STATUS).map(([k, v]) => [k, v[0]])] as [string, string][]).map(([k, t]) => <button key={k} className={st === k ? "on" : ""} onClick={() => setSt(k)}>{t}</button>)}
           </div>
@@ -78,12 +78,11 @@ export function NewsletterSection({ close }: { close: () => void }) {
             {([["", "Mọi chủ đề"], ["owner", "Chủ quán"], ["gamer", "Cộng đồng game"]] as const).map(([k, t]) => <button key={k} className={seg === k ? "on" : ""} onClick={() => setSeg(k)}>{t}</button>)}
           </div>
           {l.loading && !d ? <SkRows n={5} /> : l.error && !d ? <ErrorState text={l.error} retry={l.reload} />
-            : d && (!d.subs.length ? <Empty icon={Users} text="Không có người đăng ký phù hợp." />
+            : d && (!d.subs.length ? <Empty icon={Users} text="Không tìm thấy ai." />
               : <>
                 <div className="list">{d.subs.map((r) => <SubRow key={r.id} r={r} canWrite={d.canWrite} done={l.reload} />)}</div>
-                {d.subs.length >= 200 && <p className="hint small pad0">Hiển thị 200 người mới nhất — dùng ô tìm để thu hẹp.</p>}
+                {d.subs.length >= 200 && <p className="hint small pad0">Đang hiện 200 người mới nhất. Hãy dùng ô tìm.</p>}
               </>)}
-          <p className="hint small pad0">Người đăng ký chỉ vào danh sách qua form trên website và xác nhận bằng email, nên không có chức năng thêm tay.</p>
         </>
       ) : (
         <>
@@ -97,7 +96,7 @@ export function NewsletterSection({ close }: { close: () => void }) {
                     <div className="grow">
                       <b className="clamp">{c.name}</b>
                       <small className="hint" style={{ display: "block", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{c.subject}</small>
-                      <small><i style={{ background: col }} />{lab} · {SEG_LABEL[c.segment] ?? c.segment} · Đã gửi {c.sent ?? 0}{c.bad ? ` · lỗi ${c.bad}` : ""}</small>
+                      <small style={{ flexWrap: "wrap" }}><i style={{ background: col }} />{lab} · {SEG_LABEL[c.segment] ?? c.segment} · Đã gửi {c.sent ?? 0}{c.bad ? ` · lỗi ${c.bad}` : ""}</small>
                       <small className="hint">{c.sent_at ? `Xong ${fmtDateTime(c.sent_at)}` : c.scheduled_at ? `Hẹn ${fmtDateTime(c.scheduled_at)}` : c.created_at ? `Tạo ${fmtDateTime(c.created_at)}` : ""}</small>
                       {c.status === "failed" && c.error && <small className="late">{c.error}</small>}
                     </div>
@@ -115,7 +114,7 @@ function ReadyWarn() {
   return (
     <div className="nl-warn" role="alert">
       <AlertTriangle size={18} />
-      <span>Chưa kết nối dịch vụ gửi bản tin. Thư chiến dịch cần dịch vụ riêng (Resend): thêm secret RESEND_API_KEY rồi mở lại. Vẫn soạn, xem trước và gửi thử được.</span>
+      <span>Chưa kết nối dịch vụ gửi thư. Nhờ người quản trị kỹ thuật cài giúp. Bạn vẫn soạn và xem trước được.</span>
     </div>
   );
 }
@@ -128,8 +127,8 @@ function SubRow({ r, canWrite, done }: { r: Sub; canWrite: boolean; done: () => 
     <>
       <button className="row" onClick={() => { haptic("tap"); setOpen(true); }}>
         <div className="grow">
-          <b style={{ overflow: "hidden", textOverflow: "ellipsis" }}>{r.email}</b>
-          <small><i style={{ background: col }} />{lab}{r.name ? ` · ${r.name}` : ""}</small>
+          <b style={{ overflow: "hidden", textOverflow: "ellipsis", wordBreak: "break-all" }}>{r.email}</b>
+          <small style={{ flexWrap: "wrap" }}><i style={{ background: col }} />{lab}{r.name ? ` · ${r.name}` : ""}</small>
           <small className="hint">{segsOf(r.segments).map((g) => SEG_LABEL[g]).join(", ") || "Chưa chọn chủ đề"} · {fmtDateTime(r.created_at)}</small>
         </div>
         <ChevronRight size={18} className="hint" />
@@ -160,12 +159,12 @@ function SubSheet({ r, canWrite, close, done }: { r: Sub; canWrite: boolean; clo
       {canWrite && (
         <div className="nl-btns">
           {(r.status === "active" || r.status === "pending") && <button className="nl-ib" disabled={busy} onClick={() => void act("unsub", `Huỷ đăng ký ${r.email}? Người này sẽ không nhận thư nữa.`)}><MailX size={16} /> Huỷ đăng ký</button>}
-          <button className="nl-ib red" disabled={busy} onClick={() => void act("erase", `XOÁ VĨNH VIỄN dữ liệu của ${r.email} (hồ sơ, nhật ký đồng ý, lịch sử gửi)? Không thể hoàn tác.`)}><Trash2 size={16} /> Xoá dữ liệu</button>
+          <button className="nl-ib red" disabled={busy} onClick={() => void act("erase", `Xoá toàn bộ dữ liệu của ${r.email}? Không thể hoàn tác.`)}><Trash2 size={16} /> Xoá dữ liệu</button>
         </div>
       )}
-      <h2 style={{ margin: "8px 0 0" }}><History size={13} style={{ verticalAlign: -2 }} /> Nhật ký đồng ý</h2>
+      <h2 style={{ margin: "8px 0 0" }}><History size={13} style={{ verticalAlign: -2 }} /> Lịch sử đăng ký</h2>
       {ev.loading && !ev.data ? <SkRows n={2} /> : ev.error && !ev.data ? <ErrorState text={ev.error} retry={ev.reload} />
-        : !events.length ? <p className="hint small">Chưa có sự kiện.</p>
+        : !events.length ? <p className="hint small">Chưa có gì.</p>
           : <div className="list">{events.map((e) => (
             <div key={e.id} className="row block">
               <div className="inrow between"><b>{EVENT_LABEL[e.type] ?? e.type}</b><small className="hint nw">{fmtDateTime(e.at)}</small></div>
@@ -226,7 +225,7 @@ function EditorBody({ d, id, reload, onOpen }: { d: NL; id: string; reload: () =
     } catch (e) { say((e as Error).message, "error"); } finally { setBusy(null); }
   };
   const need = () => {
-    if (!name.trim()) { say("Nhập tên chiến dịch", "error"); return false; }
+    if (!name.trim()) { say("Hãy đặt tên chiến dịch", "error"); return false; }
     return true;
   };
   const save = () => { if (need()) void send("save"); };
@@ -235,7 +234,7 @@ function EditorBody({ d, id, reload, onOpen }: { d: NL; id: string; reload: () =
     if (await confirmTg(`Gửi ngay cho ${total} người đang nhận? Không thể thu hồi.`)) void send("now");
   };
   const unschedule = async () => {
-    if (!c || !(await confirmTg("Huỷ hẹn giờ gửi? Chiến dịch sẽ về nháp."))) return;
+    if (!c || !(await confirmTg("Huỷ hẹn giờ gửi? Chiến dịch sẽ về bản nháp."))) return;
     setBusy("cancel");
     try { const r = await adm<{ message?: string }>("newsletter", { form: { intent: "cancel", id: c.id } }); say(r.data.message ?? "Đã huỷ hẹn"); reload(); }
     catch (e) { say((e as Error).message, "error"); } finally { setBusy(null); }
@@ -247,7 +246,7 @@ function EditorBody({ d, id, reload, onOpen }: { d: NL; id: string; reload: () =
     if (!name.trim()) setName(p.title.slice(0, 120));
   };
   const post = d.posts.find((p) => p.id === postId);
-  const native = useMainButton({ text: "Lưu nháp", loading: busy === "save", onClick: save, visible: !ro && !sheetOpen });
+  const native = useMainButton({ text: "Lưu", loading: busy === "save", onClick: save, visible: !ro && !sheetOpen });
   const [stLab, stCol] = c ? CAMP_STATUS[c.status] ?? CAMP_STATUS.draft : CAMP_STATUS.draft;
 
   return (
@@ -255,10 +254,10 @@ function EditorBody({ d, id, reload, onOpen }: { d: NL; id: string; reload: () =
       {!d.ready && <ReadyWarn />}
       {c && <p className="small" style={{ margin: "0 2px 10px" }}><i className="tag" style={{ background: stCol }} /> {stLab}{c.status === "scheduled" && c.scheduled_at ? ` · hẹn ${fmtDateTime(c.scheduled_at)}` : ""}{c.status === "sent" || c.status === "sending" ? ` · đã gửi ${c.sent ?? 0}${c.bad ? `, lỗi ${c.bad}` : ""}` : ""}</p>}
       {c?.status === "failed" && c.error && <div className="nl-warn"><AlertTriangle size={18} /><span>Lần gửi trước lỗi: {c.error}</span></div>}
-      {locked && <div className="nl-lock" style={{ marginBottom: 12 }}>Chiến dịch {c!.status === "scheduled" ? "đã hẹn giờ" : c!.status === "sending" ? "đang gửi" : "đã xử lý xong"} nên không sửa được{c!.status === "scheduled" ? " — huỷ hẹn để sửa lại." : "."}</div>}
+      {locked && <div className="nl-lock" style={{ marginBottom: 12 }}>Chiến dịch {c!.status === "scheduled" ? "đã hẹn giờ" : c!.status === "sending" ? "đang gửi" : "đã xử lý xong"} nên không sửa được{c!.status === "scheduled" ? ". Hãy huỷ hẹn giờ để sửa." : "."}</div>}
 
       <div className="card">
-        <label className="nl-f">Tên chiến dịch (nội bộ)<input value={name} onChange={(e) => setName(e.target.value)} maxLength={120} disabled={ro} /></label>
+        <label className="nl-f">Tên chiến dịch (chỉ mình bạn thấy)<input value={name} onChange={(e) => setName(e.target.value)} maxLength={120} disabled={ro} placeholder="Ví dụ: Khuyến mãi tháng 12" /></label>
         <div className="nl-f">Gửi cho
           <div className="seg" style={{ marginBottom: 0 }}>
             {(["owner", "gamer", "all"] as const).map((k) => <button key={k} disabled={ro} className={segment === k ? "on" : ""} onClick={() => setSegment(k)} style={{ fontSize: 13, padding: "10px 4px" }}>{SEG_LABEL[k]}</button>)}
@@ -267,42 +266,45 @@ function EditorBody({ d, id, reload, onOpen }: { d: NL; id: string; reload: () =
         </div>
         {!ro && (
           <button className="nl-ib" style={{ justifyContent: "flex-start" }} onClick={() => setPostSheet(true)}>
-            <FileText size={16} /> <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{post ? `Từ bài: ${post.title}` : "Tạo từ bài viết (tuỳ chọn)"}</span>
+            <FileText size={16} /> <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{post ? `Từ bài: ${post.title}` : "Lấy nội dung từ một bài viết (không bắt buộc)"}</span>
           </button>
         )}
-        <label className="nl-f">Tiêu đề thư<input value={subject} onChange={(e) => setSubject(e.target.value)} maxLength={200} disabled={ro} /></label>
+        <label className="nl-f">Tiêu đề thư<input value={subject} onChange={(e) => setSubject(e.target.value)} maxLength={200} disabled={ro} placeholder="Ví dụ: Ưu đãi cuối năm cho bạn" /></label>
         <button type="button" className="row" role="switch" aria-checked={promo} disabled={ro} style={{ borderRadius: 12, background: "var(--bg2)" }}
           onClick={() => setSubject((v) => (promo ? v.replace(/^\[QC\]\s*/, "") : "[QC] " + v))}>
-          <div className="grow"><b>Thư quảng cáo</b><small className="hint">Thêm nhãn [QC] vào đầu tiêu đề</small></div>
+          <div className="grow"><b>Thư quảng cáo</b><small className="hint">Thêm chữ [QC] vào tiêu đề</small></div>
           <span className={`sw ${promo ? "on" : ""}`} />
         </button>
-        <label className="nl-f">Preheader (dòng xem trước trong hộp thư)<input value={pre} onChange={(e) => setPre(e.target.value)} maxLength={200} disabled={ro} /></label>
-        <label className="nl-f">Nội dung (Markdown)
-          <textarea className="nl-body" value={body} onChange={(e) => setBody(e.target.value)} rows={12} disabled={ro} spellCheck={false} />
-          <span>Dùng {"{name}"} để chèn tên người nhận. Chân thư có link huỷ đăng ký được thêm tự động.</span>
+        <label className="nl-f">Nội dung thư
+          <textarea className="nl-body" value={body} onChange={(e) => setBody(e.target.value)} rows={12} disabled={ro} spellCheck={false} placeholder="Chào {name}, ..." />
+          <span>Gõ {"{name}"} để chèn tên người nhận.</span>
         </label>
+        <details>
+          <summary style={{ minHeight: 44, display: "flex", alignItems: "center", fontWeight: 600 }}>Nâng cao: dòng xem trước</summary>
+          <label className="nl-f">Dòng xem trước trong hộp thư (không bắt buộc)<input value={pre} onChange={(e) => setPre(e.target.value)} maxLength={200} disabled={ro} placeholder="Ví dụ: Giảm 20% đến hết tháng" /></label>
+        </details>
       </div>
 
       {d.canWrite && !locked && (
         <>
           <div className="nl-btns" style={{ marginBottom: 12 }}>
-            <Primary native={native} text="Lưu nháp" loading={busy === "save"} onClick={save} />
+            <Primary native={native} text="Lưu" loading={busy === "save"} onClick={save} />
             <button className="nl-ib" disabled={!!busy} onClick={() => void send("preview")}>{busy === "preview" ? <span className="spin sm" /> : <Eye size={16} />} Xem trước</button>
-            <button className="nl-ib" disabled={!!busy} onClick={() => void send("test")}>{busy === "test" ? <span className="spin sm" /> : <Send size={16} />} Gửi thử tới tôi</button>
+            <button className="nl-ib" disabled={!!busy} onClick={() => void send("test")}>{busy === "test" ? <span className="spin sm" /> : <Send size={16} />} Gửi thử cho tôi</button>
           </div>
-          <small className="hint" style={{ display: "block", margin: "-4px 2px 12px" }}>Gửi thử tới {d.myEmail}</small>
+          <small className="hint" style={{ display: "block", margin: "-4px 2px 12px", wordBreak: "break-all" }}>Gửi thử tới {d.myEmail}</small>
           <h2>Gửi chiến dịch</h2>
           <div className="when">
-            <input value={when} onChange={(e) => setWhen(e.target.value)} placeholder="vd. mai 8h, 15/12 9:00, +2h" disabled={!d.ready} aria-label="Hẹn giờ gửi" />
+            <input value={when} onChange={(e) => setWhen(e.target.value)} placeholder="Ví dụ: mai 8h, 15/12 9:00" disabled={!d.ready} aria-label="Hẹn giờ gửi" />
             <div className="chips tight">{QUICK_WHEN.map((q) => <button key={q} disabled={!d.ready} onClick={() => setWhen(q)}>{q}</button>)}</div>
             <small className={w.at && !w.repeat ? "ok" : w.repeat ? "late" : "hint"}>
-              {w.at ? (w.repeat ? "Chiến dịch chỉ gửi một lần, không lặp." : `Sẽ gửi ${fmtDateTime(w.at)}`) : w.checking ? "Đang hiểu…" : "Viết giờ gửi bằng chữ tự nhiên"}
+              {w.at ? (w.repeat ? "Chiến dịch chỉ gửi một lần, không lặp." : `Sẽ gửi ${fmtDateTime(w.at)}`) : w.checking ? "Đang hiểu…" : "Gõ giờ gửi, ví dụ: mai 8h"}
             </small>
             <div className="nl-btns">
               <button className="nl-ib" disabled={!!busy || !d.ready || !w.at || !!w.repeat} onClick={() => { if (need()) void send("schedule", { when }); }}><CalendarClock size={16} /> Hẹn giờ</button>
               <button className="nl-ib" disabled={!!busy || !d.ready || total === 0} onClick={() => void now()} style={{ background: "var(--acc)", color: "var(--acctx)" }}><Send size={16} /> Gửi ngay ({total})</button>
             </div>
-            {!d.ready && <small className="warn">Chưa có RESEND_API_KEY nên chưa thể hẹn giờ hoặc gửi.</small>}
+            {!d.ready && <small className="warn">Chưa kết nối dịch vụ gửi thư nên chưa gửi được.</small>}
           </div>
         </>
       )}
@@ -330,7 +332,7 @@ function PostSheet({ posts, current, close, pick, clear }: { posts: PostOpt[]; c
       <b style={{ fontSize: 17 }}>Chọn bài đã đăng</b>
       <div className="search"><Search size={16} className="hint" /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Tìm bài…" aria-label="Tìm bài" /></div>
       {current && <button className="ghost danger" onClick={clear}><Trash2 size={16} /> Không dùng bài</button>}
-      {!f.length ? <Empty icon={FileText} text={posts.length ? "Không có bài phù hợp." : "Chưa có bài đã đăng."} />
+      {!f.length ? <Empty icon={FileText} text={posts.length ? "Không tìm thấy bài." : "Chưa có bài đã đăng."} />
         : <div className="list">{f.map((p) => (
           <button key={p.id} className="row" onClick={() => pick(p)}><div className="grow"><b className="clamp">{p.title}</b></div><span className={`radio ${p.id === current ? "on" : ""}`} /></button>
         ))}</div>}

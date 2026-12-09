@@ -5,11 +5,11 @@ import { Briefcase, Check, ChevronRight, Mail, Pencil, Phone, Plus, Search, Send
 import { fmtDateTime } from "~/lib/time";
 import { type Adm, Empty, ErrorState, Head, Primary, Sheet, SkRows, confirmTg, haptic, useApp, useLoad, useMainButton } from "../kit";
 
-export const STAGES: Record<string, string> = { lead: "Tiềm năng", contacted: "Đã liên hệ", qualified: "Đủ điều kiện", customer: "Khách hàng", churned: "Đã rời" };
+export const STAGES: Record<string, string> = { lead: "Tiềm năng", contacted: "Đã liên hệ", qualified: "Quan tâm thật", customer: "Khách hàng", churned: "Đã rời" };
 const DEAL_STAGES: Record<string, string> = { new: "Mới", proposal: "Báo giá", negotiation: "Thương lượng", won: "Thắng", lost: "Thua" };
 const KINDS: Record<string, string> = { note: "Ghi chú", call: "Gọi điện", email: "Email", meeting: "Gặp mặt", task: "Việc cần làm" };
 const SOURCES = ["manual", "website", "email", "zalo", "facebook", "tiktok", "referral", "walk-in"];
-const SOURCE_LABEL: Record<string, string> = { manual: "Nhập tay", website: "Website", email: "Email", zalo: "Zalo", facebook: "Facebook", tiktok: "TikTok", referral: "Giới thiệu", "walk-in": "Khách vãng lai" };
+const SOURCE_LABEL: Record<string, string> = { manual: "Nhập tay", website: "Website", email: "Email", zalo: "Zalo", facebook: "Facebook", tiktok: "TikTok", referral: "Được giới thiệu", "walk-in": "Khách ghé quán" };
 
 export type CrmRow = { id: string; name: string; email: string | null; phone: string | null; company: string | null; stage: string; source: string; updated_at: number; owner: string | null; open_value: number };
 type CrmList = { contacts: CrmRow[]; canWrite: boolean };
@@ -93,13 +93,13 @@ export function CrmSection({ close }: { close: () => void }) {
   return (
     <>
       <style>{PX_CSS}</style>
-      <Head title="Khách hàng" back={close} right={l.data?.canWrite ? <button className="px-ib" onClick={() => setAdding(true)} aria-label="Thêm khách"><Plus size={22} /></button> : undefined} />
-      <div className="search" style={{ marginBottom: 10 }}><Search size={16} /><input type="search" enterKeyHint="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Tên, email, SĐT, công ty…" aria-label="Tìm khách" /></div>
+      <Head title="Khách hàng" back={close} right={l.data?.canWrite ? <button className="px-ib" onClick={() => setAdding(true)} title="Thêm khách" aria-label="Thêm khách"><Plus size={22} /></button> : undefined} />
+      <div className="search" style={{ marginBottom: 10 }}><Search size={16} /><input type="search" enterKeyHint="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Tìm tên, email, số điện thoại…" aria-label="Tìm khách" /></div>
       <div className="chips tight" style={{ paddingBottom: 12 }}>
         {[["", "Tất cả"], ...Object.entries(STAGES)].map(([k, v]) => <button key={k} className={stage === k ? "on" : ""} onClick={() => { haptic("tap"); setStage(k); }}>{v}</button>)}
       </div>
       {l.loading && !items ? <SkRows n={6} /> : l.error && !items ? <ErrorState text={l.error} retry={l.reload} /> : items && (
-        !items.length ? <Empty icon={Users} text={dq || stage ? "Không có khách nào khớp bộ lọc." : "Chưa có khách nào. Form liên hệ trên trang chủ sẽ tự tạo khách ở đây."} action={l.data?.canWrite && !dq && !stage ? "Thêm khách" : undefined} onAction={() => setAdding(true)} /> : (
+        !items.length ? <Empty icon={Users} text={dq || stage ? "Không tìm thấy khách nào." : "Chưa có khách nào. Khách nhắn qua website sẽ hiện ở đây."} action={l.data?.canWrite && !dq && !stage ? "Thêm khách" : undefined} onAction={() => setAdding(true)} /> : (
           <div className={`list ${l.loading ? "dim" : ""}`}>
             {items.map((c) => <ContactRow key={c.id} c={c} onClick={() => setView(c.id)} />)}
           </div>
@@ -115,11 +115,11 @@ export function ContactRow({ c, onClick }: { c: CrmRow; onClick: () => void }) {
     <button className="px-row" onClick={() => { haptic("tap"); onClick(); }}>
       <span className="avatar">{(c.name.trim()[0] ?? "?").toUpperCase()}</span>
       <span className="grow">
-        <b>{c.name}</b>
-        <small className="hint">{[c.company, c.phone, c.email].filter(Boolean).join(" · ") || "Chưa có thông tin liên lạc"}</small>
-        <small className="hint">{fmtDateTime(c.updated_at)}{c.open_value ? ` · Deal ${vnd(c.open_value)}` : ""}</small>
+        <b className="clamp" style={{ wordBreak: "break-word" }}>{c.name}</b>
+        <small className="hint" style={{ display: "block", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{[c.company, c.phone, c.email].filter(Boolean).join(" · ") || "Chưa có thông tin liên lạc"}</small>
+        <small className="hint" style={{ flexWrap: "wrap" }}>{fmtDateTime(c.updated_at)}{c.open_value ? ` · Cơ hội ${vnd(c.open_value)}` : ""}</small>
+        <span className="px-st" style={{ alignSelf: "flex-start", marginTop: 2 }}>{STAGES[c.stage] ?? c.stage}</span>
       </span>
-      <span className="px-st">{STAGES[c.stage] ?? c.stage}</span>
       <ChevronRight size={16} className="hint" />
     </button>
   );
@@ -145,10 +145,10 @@ function AddSheet({ adm, close, done }: { adm: Adm; close: () => void; done: (id
   return (
     <Sheet close={close}>
       <h3>Khách mới</h3>
-      <Field label="Tên *"><input value={f.name} onChange={set("name")} autoComplete="off" /></Field>
-      <Field label="Điện thoại"><input value={f.phone} onChange={set("phone")} type="tel" inputMode="tel" /></Field>
-      <Field label="Email"><input value={f.email} onChange={set("email")} type="email" inputMode="email" autoCapitalize="none" /></Field>
-      <Field label="Công ty / quán"><input value={f.company} onChange={set("company")} /></Field>
+      <Field label="Tên"><input value={f.name} onChange={set("name")} autoComplete="off" placeholder="Ví dụ: Nguyễn Văn Lan" /></Field>
+      <Field label="Số điện thoại (không bắt buộc)"><input value={f.phone} onChange={set("phone")} type="tel" inputMode="tel" placeholder="Ví dụ: 0901234567" /></Field>
+      <Field label="Email (không bắt buộc)"><input value={f.email} onChange={set("email")} type="email" inputMode="email" autoCapitalize="none" placeholder="Ví dụ: lan@gmail.com" /></Field>
+      <Field label="Công ty / quán (không bắt buộc)"><input value={f.company} onChange={set("company")} placeholder="Ví dụ: Quán Cà Phê Nhà" /></Field>
       <div className="px-f"><span>Nguồn</span><div className="list"><button className="px-opt" onClick={() => setPick(true)}><b>{SOURCE_LABEL[f.source] ?? f.source}</b><ChevronRight size={16} className="hint" /></button></div></div>
       <Primary native={native} text="Tạo khách" icon={<Plus size={16} />} disabled={!f.name.trim()} loading={busy} onClick={() => void save()} />
       {pick && <PickSheet title="Nguồn khách" value={f.source} options={SOURCES.map((s) => ({ value: s, label: SOURCE_LABEL[s] ?? s }))} onPick={(v) => { setF((p) => ({ ...p, source: v })); setPick(false); }} close={() => setPick(false)} />}
@@ -182,7 +182,7 @@ export function ContactDetail({ id, onBack }: { id: string; onBack: () => void }
   };
 
   if (l.loading && !l.data) return <><style>{PX_CSS}</style><Head title="Khách hàng" back={onBack} /><SkRows n={5} /></>;
-  if (!l.data) return <><style>{PX_CSS}</style><Head title="Khách hàng" back={onBack} /><ErrorState text={l.error ?? "Không tải được khách"} retry={l.reload} /></>;
+  if (!l.data) return <><style>{PX_CSS}</style><Head title="Khách hàng" back={onBack} /><ErrorState text={l.error ?? "Không mở được thông tin khách"} retry={l.reload} /></>;
   const { c, deals, acts, users, mails, emailOn, canWrite, canAi } = l.data;
   const owner = users.find((u) => u.id === c.owner_id)?.name;
   const full = (p: Record<string, string>): Record<string, string> => ({ intent: "update", name: c.name, email: c.email ?? "", phone: c.phone ?? "", company: c.company ?? "", source: c.source, stage: c.stage, tags: c.tags.join(", "), owner_id: c.owner_id ?? "", notes: c.notes ?? "", ...p });
@@ -203,7 +203,7 @@ export function ContactDetail({ id, onBack }: { id: string; onBack: () => void }
     finally { setAi(""); }
   };
   const remove = async (): Promise<void> => {
-    if (!(await confirmTg(`Xoá khách “${c.name}” cùng toàn bộ lịch sử?`))) return;
+    if (!(await confirmTg(`Xoá khách “${c.name}” và toàn bộ lịch sử?`))) return;
     if (await act({ intent: "delete" }, "Đã xoá khách")) onBack();
   };
   const lastIn = mails.find((m) => m.direction === "in");
@@ -212,7 +212,7 @@ export function ContactDetail({ id, onBack }: { id: string; onBack: () => void }
   return (
     <>
       <style>{PX_CSS}</style>
-      <Head title={c.name} back={onBack} right={canWrite ? <button className="px-ib" onClick={() => setSheet("edit")} aria-label="Sửa thông tin"><Pencil size={20} /></button> : undefined} />
+      <Head title={c.name} back={onBack} right={canWrite ? <button className="px-ib" onClick={() => setSheet("edit")} title="Sửa thông tin" aria-label="Sửa thông tin"><Pencil size={20} /></button> : undefined} />
       <div className="card">
         <div className="px-top">
           <span className="avatar">{(c.name.trim()[0] ?? "?").toUpperCase()}</span>
@@ -225,14 +225,14 @@ export function ContactDetail({ id, onBack }: { id: string; onBack: () => void }
         </div>
       </div>
       <div className="list">
-        <button className="px-kv" disabled={!canWrite} onClick={() => setSheet("stage")}><span>Giai đoạn</span><span className="inrow nowrap"><span className="px-st">{STAGES[c.stage] ?? c.stage}</span>{canWrite && <ChevronRight size={16} className="hint" />}</span></button>
+        <button className="px-kv" disabled={!canWrite} onClick={() => setSheet("stage")}><span>Tình trạng</span><span className="inrow nowrap"><span className="px-st">{STAGES[c.stage] ?? c.stage}</span>{canWrite && <ChevronRight size={16} className="hint" />}</span></button>
         <button className="px-kv" disabled={!canWrite} onClick={() => setSheet("owner")}><span>Phụ trách</span><span className="inrow nowrap"><b>{owner ?? "Chưa giao"}</b>{canWrite && <ChevronRight size={16} className="hint" />}</span></button>
         <div className="px-kv"><span>Điện thoại</span><b>{c.phone ?? "—"}</b></div>
         <div className="px-kv"><span>Email</span><b>{c.email ?? "—"}</b></div>
         <div className="px-kv"><span>Nguồn</span><b>{SOURCE_LABEL[c.source] ?? c.source}</b></div>
-        {c.tags.length > 0 && <div className="px-kv"><span>Tag</span><b>{c.tags.join(", ")}</b></div>}
-        <div className="px-kv"><span>Tạo</span><span className="small">{fmtDateTime(c.created_at)}</span></div>
-        <div className="px-kv"><span>Cập nhật</span><span className="small">{fmtDateTime(c.updated_at)}</span></div>
+        {c.tags.length > 0 && <div className="px-kv"><span>Từ khoá</span><b>{c.tags.join(", ")}</b></div>}
+        <div className="px-kv"><span>Ngày tạo</span><span className="small">{fmtDateTime(c.created_at)}</span></div>
+        <div className="px-kv"><span>Sửa lần cuối</span><span className="small">{fmtDateTime(c.updated_at)}</span></div>
       </div>
       {c.notes && <><h2>Ghi chú</h2><div className="card"><p className="px-pre">{c.notes}</p></div></>}
 
@@ -245,23 +245,22 @@ export function ContactDetail({ id, onBack }: { id: string; onBack: () => void }
               <button className="ghost" disabled={!!ai || busy} onClick={() => void runAi("crm_summary")}>{ai === "sum" ? <span className="spin sm" /> : <Sparkles size={16} />} Tóm tắt khách</button>
               {canMail && <button className="ghost" disabled={!!ai} onClick={() => void runAi("crm_reply")}>{ai === "reply" ? <span className="spin sm" /> : <Sparkles size={16} />} Soạn trả lời</button>}
             </div>
-            {ai && <small className="hint">AI đang nghĩ…</small>}
+            {ai && <small className="hint">AI đang viết…</small>}
           </div>
         </>
       )}
 
-      <div className="px-sub"><h2>Deal ({deals.length})</h2>{canWrite && <button onClick={() => setSheet("deal")}><Plus size={14} /> Thêm</button>}</div>
+      <div className="px-sub"><h2>Cơ hội bán hàng ({deals.length})</h2>{canWrite && <button onClick={() => setSheet("deal")}><Plus size={14} /> Thêm</button>}</div>
       {deals.length ? (
         <div className="list">
           {deals.map((d) => (
             <button key={d.id} className="px-row" disabled={!canWrite} onClick={() => setDealSheet(d)}>
               <Briefcase size={18} className="accent" />
-              <span className="grow"><b>{d.title}</b><small className="hint">{vnd(d.value)}</small></span>
-              <span className="px-st">{DEAL_STAGES[d.stage] ?? d.stage}</span>
+              <span className="grow"><b className="clamp" style={{ wordBreak: "break-word" }}>{d.title}</b><small className="hint">{vnd(d.value)}</small><span className="px-st" style={{ alignSelf: "flex-start", marginTop: 2 }}>{DEAL_STAGES[d.stage] ?? d.stage}</span></span>
             </button>
           ))}
         </div>
-      ) : <p className="hint pad0">Chưa có deal.</p>}
+      ) : <p className="hint pad0">Chưa có cơ hội nào.</p>}
 
       {emailOn && mails.length > 0 && (
         <>
@@ -278,7 +277,7 @@ export function ContactDetail({ id, onBack }: { id: string; onBack: () => void }
         </>
       )}
 
-      <div className="px-sub"><h2>Hoạt động ({acts.length})</h2>{canWrite && <button onClick={() => setSheet("activity")}><Plus size={14} /> Thêm</button>}</div>
+      <div className="px-sub"><h2>Lịch sử chăm sóc ({acts.length})</h2>{canWrite && <button onClick={() => setSheet("activity")}><Plus size={14} /> Thêm</button>}</div>
       {acts.length ? (
         <div className="list">
           {acts.map((a) => (
@@ -289,23 +288,23 @@ export function ContactDetail({ id, onBack }: { id: string; onBack: () => void }
                 {a.due_at && <small className={!a.done && a.due_at < Date.now() / 1000 ? "late" : "hint"}>Hạn: {fmtDateTime(a.due_at)}</small>}
               </div>
               {a.kind === "task" && canWrite && (
-                <button className="task" aria-label={a.done ? "Mở lại việc" : "Đánh dấu xong"} disabled={busy} onClick={() => void act({ intent: "toggle-task", aid: a.id })} style={{ width: 44, height: 44, display: "grid", placeItems: "center" }}>
+                <button className="task" title={a.done ? "Mở lại việc" : "Đánh dấu xong"} aria-label={a.done ? "Mở lại việc" : "Đánh dấu xong"} disabled={busy} onClick={() => void act({ intent: "toggle-task", aid: a.id })} style={{ width: 44, height: 44, display: "grid", placeItems: "center" }}>
                   <span className={`check ${a.done ? "on" : ""}`}>{a.done ? <Check size={14} /> : null}</span>
                 </button>
               )}
             </div>
           ))}
         </div>
-      ) : <p className="hint pad0">Chưa có hoạt động.</p>}
+      ) : <p className="hint pad0">Chưa có ghi nhận nào.</p>}
 
       {canWrite && <button className="ghost px-danger" style={{ marginTop: 20, width: "100%" }} onClick={() => void remove()}><Trash2 size={16} /> Xoá khách</button>}
 
-      {sheet === "stage" && <PickSheet title="Giai đoạn khách" value={c.stage} options={Object.entries(STAGES).map(([value, label]) => ({ value, label }))} close={() => setSheet(null)} onPick={(v) => { setSheet(null); if (v !== c.stage) void act(full({ stage: v }), "Đã đổi giai đoạn"); }} />}
+      {sheet === "stage" && <PickSheet title="Tình trạng khách" value={c.stage} options={Object.entries(STAGES).map(([value, label]) => ({ value, label }))} close={() => setSheet(null)} onPick={(v) => { setSheet(null); if (v !== c.stage) void act(full({ stage: v }), "Đã đổi tình trạng"); }} />}
       {sheet === "owner" && <PickSheet title="Người phụ trách" value={c.owner_id ?? ""} options={[{ value: "", label: "Chưa giao" }, ...users.map((u) => ({ value: u.id, label: u.name }))]} close={() => setSheet(null)} onPick={(v) => { setSheet(null); if (v !== (c.owner_id ?? "")) void act(full({ owner_id: v }), "Đã đổi người phụ trách"); }} />}
-      {dealSheet && <PickSheet title={`Deal: ${dealSheet.title}`} value={dealSheet.stage} options={Object.entries(DEAL_STAGES).map(([value, label]) => ({ value, label }))} close={() => setDealSheet(null)} onPick={(v) => { const d = dealSheet; setDealSheet(null); if (v !== d.stage) void act({ intent: "deal-stage", id: d.id, stage: v }, "Đã đổi giai đoạn deal", "crm"); }} />}
+      {dealSheet && <PickSheet title={`Cơ hội: ${dealSheet.title}`} value={dealSheet.stage} options={Object.entries(DEAL_STAGES).map(([value, label]) => ({ value, label }))} close={() => setDealSheet(null)} onPick={(v) => { const d = dealSheet; setDealSheet(null); if (v !== d.stage) void act({ intent: "deal-stage", id: d.id, stage: v }, "Đã đổi tình trạng", "crm"); }} />}
       {sheet === "edit" && <EditSheet c={c} busy={busy} close={() => setSheet(null)} save={async (p) => { if (await act(full(p), "Đã lưu")) setSheet(null); }} />}
-      {sheet === "activity" && <ActivitySheet busy={busy} close={() => setSheet(null)} save={async (p) => { if (await act({ intent: "activity", ...p }, "Đã thêm hoạt động")) setSheet(null); }} />}
-      {sheet === "deal" && <DealSheet busy={busy} close={() => setSheet(null)} save={async (p) => { if (await act({ intent: "deal", ...p }, "Đã thêm deal")) setSheet(null); }} />}
+      {sheet === "activity" && <ActivitySheet busy={busy} close={() => setSheet(null)} save={async (p) => { if (await act({ intent: "activity", ...p }, "Đã thêm ghi nhận")) setSheet(null); }} />}
+      {sheet === "deal" && <DealSheet busy={busy} close={() => setSheet(null)} save={async (p) => { if (await act({ intent: "deal", ...p }, "Đã thêm cơ hội")) setSheet(null); }} />}
       {sheet === "email" && <EmailSheet to={c.email ?? ""} subject0={lastIn ? (lastIn.subject.startsWith("Re:") ? lastIn.subject : `Re: ${lastIn.subject}`) : ""} text0={draft} busy={busy} close={() => setSheet(null)} send={async (p) => { if (await act({ intent: "send-email", ...p }, "Đã gửi email")) setSheet(null); }} />}
     </>
   );
@@ -325,8 +324,8 @@ function EditSheet({ c, busy, close, save }: { c: Contact; busy: boolean; close:
       <Field label="Điện thoại"><input value={f.phone} onChange={set("phone")} type="tel" inputMode="tel" /></Field>
       <Field label="Email"><input value={f.email} onChange={set("email")} type="email" inputMode="email" autoCapitalize="none" /></Field>
       <div className="px-f"><span>Nguồn</span><div className="list"><button className="px-opt" onClick={() => setPick(true)}><b>{SOURCE_LABEL[f.source] ?? f.source}</b><ChevronRight size={16} className="hint" /></button></div></div>
-      <Field label="Tag (cách nhau dấu phẩy)"><input value={f.tags} onChange={set("tags")} /></Field>
-      <Field label="Ghi chú"><textarea rows={4} value={f.notes} onChange={set("notes")} /></Field>
+      <Field label="Từ khoá (cách nhau dấu phẩy, không bắt buộc)"><input value={f.tags} onChange={set("tags")} placeholder="Ví dụ: khách quen, quận 1" /></Field>
+      <Field label="Ghi chú (không bắt buộc)"><textarea rows={4} value={f.notes} onChange={set("notes")} /></Field>
       <Primary native={native} text="Lưu" icon={<Check size={16} />} disabled={!f.name.trim()} loading={busy} onClick={go} />
       {pick && <PickSheet title="Nguồn khách" value={f.source} options={[...new Set([f.source, ...SOURCES])].map((s) => ({ value: s, label: SOURCE_LABEL[s] ?? s }))} onPick={(v) => { setF((p) => ({ ...p, source: v })); setPick(false); }} close={() => setPick(false)} />}
     </Sheet>
@@ -338,14 +337,14 @@ function ActivitySheet({ busy, close, save }: { busy: boolean; close: () => void
   const [content, setContent] = useState("");
   const [due, setDue] = useState("");
   const go = () => { if (content.trim() && !busy) void save({ kind, content: content.trim(), due_at: kind === "task" ? due.trim() : "" }); };
-  const native = useMainButton({ text: "Thêm hoạt động", enabled: !!content.trim(), loading: busy, onClick: go });
+  const native = useMainButton({ text: "Thêm ghi nhận", enabled: !!content.trim(), loading: busy, onClick: go });
   return (
     <Sheet close={close}>
-      <h3>Thêm hoạt động</h3>
+      <h3>Thêm ghi nhận</h3>
       <div className="chips tight">{Object.entries(KINDS).map(([k, v]) => <button key={k} className={kind === k ? "on" : ""} onClick={() => setKind(k)}>{v}</button>)}</div>
       <Field label="Nội dung"><textarea rows={4} value={content} onChange={(e) => setContent(e.target.value)} /></Field>
-      {kind === "task" && <Field label="Hạn (dd/mm/yyyy hh:mm, bỏ trống nếu không có)"><input value={due} onChange={(e) => setDue(e.target.value)} placeholder="25/12/2026 09:00" inputMode="numeric" /></Field>}
-      <Primary native={native} text="Thêm hoạt động" icon={<Plus size={16} />} disabled={!content.trim()} loading={busy} onClick={go} />
+      {kind === "task" && <Field label="Hạn (không bắt buộc)"><input value={due} onChange={(e) => setDue(e.target.value)} placeholder="Ví dụ: 25/12/2026 09:00" inputMode="numeric" /></Field>}
+      <Primary native={native} text="Thêm ghi nhận" icon={<Plus size={16} />} disabled={!content.trim()} loading={busy} onClick={go} />
     </Sheet>
   );
 }
@@ -354,13 +353,13 @@ function DealSheet({ busy, close, save }: { busy: boolean; close: () => void; sa
   const [title, setTitle] = useState("");
   const [value, setValue] = useState("");
   const go = () => { if (title.trim() && !busy) void save({ title: title.trim(), value }); };
-  const native = useMainButton({ text: "Thêm deal", enabled: !!title.trim(), loading: busy, onClick: go });
+  const native = useMainButton({ text: "Thêm cơ hội", enabled: !!title.trim(), loading: busy, onClick: go });
   return (
     <Sheet close={close}>
-      <h3>Thêm deal</h3>
-      <Field label="Tên deal"><input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="vd: Xe cà phê mang đi" /></Field>
-      <Field label="Giá trị (VND)"><input value={value} onChange={(e) => setValue(e.target.value)} inputMode="numeric" placeholder="0" /></Field>
-      <Primary native={native} text="Thêm deal" icon={<Plus size={16} />} disabled={!title.trim()} loading={busy} onClick={go} />
+      <h3>Thêm cơ hội bán hàng</h3>
+      <Field label="Tên"><input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Ví dụ: Xe cà phê mang đi" /></Field>
+      <Field label="Giá trị (đồng)"><input value={value} onChange={(e) => setValue(e.target.value)} inputMode="numeric" placeholder="Ví dụ: 5000000" /></Field>
+      <Primary native={native} text="Thêm cơ hội" icon={<Plus size={16} />} disabled={!title.trim()} loading={busy} onClick={go} />
     </Sheet>
   );
 }

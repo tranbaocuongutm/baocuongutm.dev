@@ -36,14 +36,14 @@ export function ExtensionsSection({ close }: { close: () => void }) {
   return (
     <>
       <Css />
-      <Head title="Mô-đun & tiện ích" back={close} right={<button className="icon" aria-label="Thông tin hệ thống" onClick={() => setSys(true)}><Info size={18} /></button>} />
-      <p className="hint small pad0">Bật/tắt tính năng và loại khối giao diện. Hệ thống kiểm tra phụ thuộc, phiên bản và khối đang dùng trước mọi thay đổi.</p>
+      <Head title="Tiện ích" back={close} right={<button className="icon" title="Lịch sử thay đổi" aria-label="Lịch sử thay đổi" onClick={() => setSys(true)}><Info size={18} /></button>} />
+      <p className="hint small pad0">Bật hoặc tắt các tính năng của website.</p>
       {l.loading && !l.data ? <SkRows n={6} /> : l.error && !l.data ? <ErrorState text={l.error} retry={l.reload} /> : l.data && (
         <div className="list">
           {l.data.extensions.map((e) => (
             <div key={e.key} className="row" style={{ minHeight: 68, opacity: pending === e.key ? 0.6 : 1 }}>
               <button className="grow" style={{ minHeight: 44, justifyContent: "center" }} onClick={() => { haptic("tap"); setSel(e.key); }}>
-                <b style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap" }}>{e.name}<em className="px-tag">v{e.installedVersion ?? e.version}</em>{e.update && <em className="px-tag warn">có bản {e.version}</em>}{!e.installed && <em className="px-tag">Chưa cài</em>}</b>
+                <b style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap" }}>{e.name}{e.update && <em className="px-tag warn">Có bản mới</em>}{!e.installed && <em className="px-tag">Chưa cài</em>}</b>
                 <small className="hint" style={{ display: "block", whiteSpace: "normal" }}>{e.description}</small>
               </button>
               {e.installed
@@ -57,27 +57,27 @@ export function ExtensionsSection({ close }: { close: () => void }) {
         act={async (intent, ok, extra) => { const done = await act(cur.key, intent, ok, extra); if (done && (intent === "uninstall" || intent === "settings")) setSel(null); }} />}
       {sys && l.data && (
         <Sheet close={() => setSys(false)}>
-          <h3>Thông tin hệ thống</h3>
-          <h2 style={{ margin: "6px 0 0" }}>Phiên bản</h2>
-          <div className="list">
-            <div className="row"><span className="grow">Lõi CMS</span><span className="px-mono">{l.data.core}</span></div>
-            {l.data.libs.map((x) => <div key={x.name} className="row" style={{ minHeight: 44 }}><span className="grow">{x.name}</span><span className="px-mono hint">{x.range}</span></div>)}
-          </div>
-          <h2 style={{ margin: "6px 0 0" }}>Migration D1 đã áp</h2>
-          <div className="list">
-            {l.data.migrations.map((m) => <div key={m.name} className="row block" style={{ minHeight: 44, gap: 0 }}><span className="px-mono">{m.name}</span><small className="hint">{m.applied_at?.slice(0, 16)}</small></div>)}
-            {!l.data.migrations.length && <p className="hint pad">Không đọc được bảng migration.</p>}
-          </div>
-          <h2 style={{ margin: "6px 0 0" }}>Nhật ký tiện ích</h2>
+          <h3>Lịch sử thay đổi</h3>
+          <h2 style={{ margin: "6px 0 0" }}>Gần đây</h2>
           <div className="list">
             {l.data.log.map((g, i) => (
               <div key={i} className="row block" style={{ gap: 2 }}>
-                <span><b>{name(g.key)}</b> · {ACTION[g.action] ?? g.action}{g.to_version ? ` → v${g.to_version}` : ""}</span>
-                <small className="hint">{fmtDateTime(g.at)} · {g.user ?? "hệ thống"}</small>
+                <span><b>{name(g.key)}</b> · {ACTION[g.action] ?? g.action}</span>
+                <small className="hint">{fmtDateTime(g.at)} · {g.user ?? "Hệ thống"}</small>
               </div>
             ))}
             {!l.data.log.length && <p className="hint pad">Chưa có thay đổi.</p>}
           </div>
+          <details>
+            <summary style={{ minHeight: 44, display: "flex", alignItems: "center", fontWeight: 600 }}>Nâng cao: thông tin phần mềm</summary>
+            <div className="list">
+              <div className="row"><span className="grow">Bản đang dùng</span><span className="px-mono">{l.data.core}</span></div>
+              {l.data.libs.map((x) => <div key={x.name} className="row" style={{ minHeight: 44 }}><span className="grow">{x.name}</span><span className="px-mono hint">{x.range}</span></div>)}
+            </div>
+            <div className="list">
+              {l.data.migrations.map((m) => <div key={m.name} className="row block" style={{ minHeight: 44, gap: 0 }}><span className="px-mono">{m.name}</span><small className="hint">{m.applied_at?.slice(0, 16)}</small></div>)}
+            </div>
+          </details>
         </Sheet>
       )}
     </>
@@ -90,11 +90,11 @@ function ExtSheet({ e, name, busy, close, act }: { e: Ext; name: (k: string) => 
   const hasCfg = e.installed && e.settings.length > 0;
   const native = useMainButton({ text: "Lưu cài đặt", loading: busy, onClick: () => void act("settings", "Đã lưu cài đặt", { settings: vals }), visible: tab === "cfg" });
   const uninstall = async () => {
-    if (await confirmTg(`Gỡ ${e.name}? Dữ liệu (bài, khách…) vẫn giữ trong cơ sở dữ liệu.`)) void act("uninstall", `Đã gỡ ${e.name}`);
+    if (await confirmTg(`Gỡ ${e.name}? Dữ liệu cũ vẫn được giữ.`)) void act("uninstall", `Đã gỡ ${e.name}`);
   };
   return (
     <Sheet close={close}>
-      <div className="inrow nowrap"><Puzzle size={22} className="accent" /><h3 style={{ margin: 0 }}>{e.name}</h3><em className="px-tag">v{e.installedVersion ?? e.version}</em></div>
+      <div className="inrow nowrap"><Puzzle size={22} className="accent" /><h3 style={{ margin: 0 }}>{e.name}</h3></div>
       {hasCfg && <div className="seg" style={{ marginBottom: 0 }}><button className={tab === "info" ? "on" : ""} onClick={() => setTab("info")}>Thông tin</button><button className={tab === "cfg" ? "on" : ""} onClick={() => setTab("cfg")}><Settings2 size={15} /> Cài đặt</button></div>}
       {tab === "info" ? (
         <>
@@ -103,14 +103,14 @@ function ExtSheet({ e, name, busy, close, act }: { e: Ext; name: (k: string) => 
             <div className="row"><span className="grow hint">Trạng thái</span><span>{!e.installed ? "Chưa cài" : e.enabled ? "Đang bật" : "Đang tắt"}</span></div>
             <div className="row"><span className="grow hint">Tác giả</span><span>{e.author}</span></div>
             {e.requires.length > 0 && <div className="row"><span className="grow hint">Cần có</span><span style={{ textAlign: "right" }}>{e.requires.map(name).join(", ")}</span></div>}
-            {e.blocks.length > 0 && <div className="row"><span className="grow hint">Khối</span><span style={{ textAlign: "right" }}>{e.blocks.join(", ")}</span></div>}
+            {e.blocks.length > 0 && <div className="row"><span className="grow hint">Gồm các phần</span><span style={{ textAlign: "right" }}>{e.blocks.join(", ")}</span></div>}
             {e.updated_at && <div className="row"><span className="grow hint">Cập nhật</span><span>{fmtDateTime(e.updated_at)}</span></div>}
           </div>
-          {e.update && <div className="note">Có bản mới {e.version} (đang cài {e.installedVersion}). Cập nhật trước khi bật.</div>}
+          {e.update && <div className="note">Có bản mới. Hãy cập nhật trước khi bật.</div>}
           {!e.installed && <button className="btn px-btn" disabled={busy} onClick={() => void act("install", `Đã cài ${e.name}`)}><Download size={16} /> Cài đặt</button>}
-          {e.update && <button className="btn px-btn" disabled={busy} onClick={() => void act("update", `Đã cập nhật ${e.name}`)}><RefreshCw size={16} /> Cập nhật lên {e.version}</button>}
+          {e.update && <button className="btn px-btn" disabled={busy} onClick={() => void act("update", `Đã cập nhật ${e.name}`)}><RefreshCw size={16} /> Cập nhật</button>}
           {e.installed && !e.locked && <button className="ghost danger px-btn" disabled={busy} onClick={() => void uninstall()}><Trash2 size={16} /> Gỡ tiện ích</button>}
-          {e.locked && <p className="hint small" style={{ margin: 0 }}>Tiện ích lõi, không tắt hoặc gỡ được.</p>}
+          {e.locked && <p className="hint small" style={{ margin: 0 }}>Tiện ích chính, không tắt được.</p>}
         </>
       ) : (
         <>

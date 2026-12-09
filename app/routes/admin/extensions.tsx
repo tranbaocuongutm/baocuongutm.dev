@@ -43,7 +43,7 @@ export async function action({ request, context }: Route.ActionArgs) {
   const d = db(context);
   const body = (await request.json().catch(() => ({}))) as { intent?: string; key?: string; settings?: Record<string, unknown> };
   const m = EXT_MAP[String(body.key)];
-  if (!m) return data({ ok: false, error: "Extension không tồn tại" }, { status: 404 });
+  if (!m) return data({ ok: false, error: "Mô-đun không tồn tại" }, { status: 404 });
   const cur = await one<{ enabled: number; installed_version: string }>(d, "SELECT enabled, installed_version FROM extensions WHERE key = ?", m.key);
   const enabledKeys = new Set((await all<{ key: string }>(d, "SELECT key FROM extensions WHERE enabled = 1")).map((r) => r.key));
   const log = (action: string, from: string | null, to: string | null) =>
@@ -76,7 +76,7 @@ export async function action({ request, context }: Route.ActionArgs) {
     case "toggle": {
       if (!cur) return data({ ok: false, error: "Chưa cài" }, { status: 400 });
       if (cur.enabled) {
-        if (m.locked) return data({ ok: false, error: "Extension lõi, không tắt được" }, { status: 400 });
+        if (m.locked) return data({ ok: false, error: "Mô-đun lõi, không tắt được" }, { status: 400 });
         if (dependents.length) return data({ ok: false, error: `Đang được dùng bởi: ${dependents.join(", ")}. Tắt chúng trước.` }, { status: 400 });
       } else {
         if (cmpVersion(cur.installed_version, m.version) < 0) return data({ ok: false, error: "Cập nhật lên phiên bản mới trước khi bật" }, { status: 400 });
@@ -119,9 +119,22 @@ export async function action({ request, context }: Route.ActionArgs) {
   return { ok: true };
 }
 
-export const meta = () => [{ title: "Extensions — CMS" }];
+export const meta = () => [{ title: "Mô-đun — CMS" }];
 
 type Ext = Awaited<ReturnType<typeof loader>>["extensions"][number];
+
+const SHORT: Record<string, string> = {
+  blog: "Viết và đăng bài blog.",
+  posters: "Poster dạng truyện tranh cuộn ngang.",
+  crm: "Quản lý khách hàng và việc cần làm.",
+  contact: "Form liên hệ trên trang web.",
+  ai: "Trợ lý AI viết nháp và dịch.",
+  api: "Cho phép công cụ khác kết nối vào web.",
+  email: "Nhận thư và trả lời khách ngay tại đây.",
+  embed: "Chèn video và bản đồ vào trang.",
+  gallery: "Hiển thị ảnh dạng lưới, bấm để phóng to.",
+};
+const ACTION_LABEL: Record<string, string> = { install: "Đã cài", update: "Đã cập nhật", enable: "Đã bật", disable: "Đã tắt", uninstall: "Đã gỡ", settings: "Đã đổi cài đặt" };
 
 function ExtCard({ e }: { e: Ext }) {
   const f = useFetcher<{ ok: boolean; error?: string }>();
@@ -134,31 +147,31 @@ function ExtCard({ e }: { e: Ext }) {
       <div className="flex items-start gap-3">
         <span className={`w-11 h-11 rounded-xl grid place-items-center ${e.enabled ? "bg-accent text-white" : "bg-fill text-muted"}`}><Icon name="ext" /></span>
         <div className="flex-1 min-w-0">
-          <div className="flex items-center gap-2 flex-wrap">
-            <span className="font-semibold">{e.name}</span>
-            <span className="badge">v{e.installedVersion ?? e.version}</span>
-            {e.update && <span className="badge !text-warning">có bản {e.version}</span>}
+          <div className="flex items-center gap-x-2 flex-wrap">
+            <span className="font-semibold break-words">{e.name}</span>
+            {e.update && <span className="badge !text-warning">Có bản mới</span>}
+            {!e.installed && <span className="badge">Chưa cài</span>}
           </div>
-          <p className="text-sm text-muted mt-0.5">{e.description}</p>
-          <div className="text-xs text-muted mt-1">
-            {e.blocks.length > 0 && <>Khối: {e.blocks.join(", ")} · </>}
-            {e.requires.length > 0 && <>Cần: {e.requires.map((r) => EXT_MAP[r]?.name ?? r).join(", ")} · </>}
-            {e.author}
-          </div>
+          <p className="text-sm text-muted mt-0.5">{SHORT[e.key] ?? e.description.split(/[.;:]/)[0] + "."}</p>
+          {e.requires.length > 0 && <div className="text-xs text-muted mt-1">Cần bật trước: {e.requires.map((r) => EXT_MAP[r]?.name ?? r).join(", ")}</div>}
         </div>
-        {e.installed && <button type="button" role="switch" aria-checked={e.enabled} aria-label="Bật/tắt" disabled={busy || e.update} className={`switch ${e.enabled ? "on" : ""}`} onClick={() => go("toggle")}><span /></button>}
+        {e.installed && (
+          <button type="button" role="switch" aria-checked={e.enabled} aria-label={`${e.enabled ? "Tắt" : "Bật"} ${e.name}`} title={e.enabled ? "Đang bật" : "Đang tắt"} disabled={busy || e.update} className="grid size-11 shrink-0 place-items-center" onClick={() => go("toggle")}>
+            <span className={`switch block ${e.enabled ? "on" : ""}`}><span /></span>
+          </button>
+        )}
       </div>
       {f.data?.error && <p className="text-sm text-danger">{f.data.error}</p>}
       <div className="flex flex-wrap gap-2">
-        {!e.installed && <button className="btn btn-primary btn-sm" disabled={busy} onClick={() => go("install")}>Cài đặt</button>}
-        {e.update && <button className="btn btn-primary btn-sm" disabled={busy} onClick={() => go("update")}>Cập nhật lên {e.version}</button>}
-        {e.installed && e.settings.length > 0 && <button className="btn btn-sm" onClick={() => setShowSettings(!showSettings)}>Cài đặt</button>}
-        {e.installed && !e.locked && <button className="btn btn-sm btn-danger ml-auto" disabled={busy} onClick={() => confirm(`Gỡ ${e.name}? Dữ liệu (bài, khách…) vẫn giữ trong D1.`) && go("uninstall")}>Gỡ</button>}
+        {!e.installed && <button className="btn btn-primary btn-sm min-h-11" disabled={busy} onClick={() => go("install")}>Cài</button>}
+        {e.update && <button className="btn btn-primary btn-sm min-h-11" disabled={busy} onClick={() => go("update")}>Cập nhật</button>}
+        {e.installed && e.settings.length > 0 && <button className="btn btn-sm min-h-11" aria-expanded={showSettings} onClick={() => setShowSettings(!showSettings)}>Tuỳ chỉnh</button>}
+        {e.installed && !e.locked && <button className="btn btn-sm btn-danger min-h-11 ml-auto" disabled={busy} onClick={() => confirm(`Gỡ ${e.name}? Dữ liệu cũ vẫn được giữ lại.`) && go("uninstall")}>Gỡ</button>}
       </div>
       {showSettings && (
         <div className="grid gap-3 sm:gap-4 pt-3 border-t border-line">
           {e.settings.map((fd) => <FieldRow key={fd.key} f={fd} value={vals[fd.key]} onChange={(v) => setVals({ ...vals, [fd.key]: v })} />)}
-          <button className="btn btn-primary btn-sm justify-self-start" disabled={busy} onClick={() => go("settings", { settings: vals })}>Lưu cài đặt</button>
+          <button className="btn btn-primary btn-sm justify-self-start" disabled={busy} onClick={() => go("settings", { settings: vals })}>Lưu</button>
         </div>
       )}
     </div>
@@ -169,26 +182,29 @@ export default function Extensions() {
   const { extensions, core, libs, migrations, log } = useLoaderData<typeof loader>();
   return (
     <>
-      <PageHead title="Extensions" />
-      <p className="text-sm sm:text-base text-muted -mt-1 sm:-mt-3 mb-3 sm:mb-5">Bật/tắt tính năng và loại khối giao diện. Hệ thống kiểm tra phụ thuộc, phiên bản và khối đang dùng trước mọi thay đổi; mọi thao tác đều ghi nhật ký.</p>
+      <PageHead title="Mô-đun" />
+      <p className="text-sm sm:text-base text-muted -mt-1 sm:-mt-3 mb-3 sm:mb-5">Bật hoặc tắt từng tính năng của trang web.</p>
       <div className="grid gap-3 sm:gap-4 md:grid-cols-2">{extensions.map((e) => <ExtCard key={e.key + e.installedVersion + e.enabled} e={e} />)}</div>
-      <div className="grid gap-3 sm:gap-4 lg:grid-cols-3 mt-5 sm:mt-8">
+      <div className="card p-3.5 sm:p-5 mt-5 sm:mt-8">
+        <h2 className="font-semibold mb-2">Thay đổi gần đây</h2>
+        {log.map((l, i) => <div key={i} className="text-sm py-2 border-t first:border-t-0 border-line"><b>{EXT_MAP[l.key]?.name ?? l.key}</b> · {ACTION_LABEL[l.action] ?? l.action}<div className="text-xs text-muted">{fmtDate(l.at)} · {l.user ?? "hệ thống"}</div></div>)}
+        {!log.length && <p className="text-sm text-muted">Chưa có thay đổi.</p>}
+      </div>
+      <details className="mt-3 sm:mt-4 rounded-xl border border-line px-3">
+      <summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold">Nâng cao: thông tin hệ thống</summary>
+      <div className="grid gap-3 sm:gap-4 lg:grid-cols-2 pb-3">
         <div className="card p-3.5 sm:p-5">
-          <h2 className="font-semibold mb-3">Phiên bản hệ thống</h2>
+          <h2 className="font-semibold mb-3">Phiên bản các thành phần</h2>
           <div className="flex justify-between text-sm py-1"><span>Lõi CMS</span><span className="font-mono">{core}</span></div>
           {libs.map((l) => <div key={l.name} className="flex justify-between text-sm py-1 border-t border-line"><span>{l.name}</span><span className="font-mono text-muted">{l.range}</span></div>)}
         </div>
         <div className="card p-3.5 sm:p-5">
-          <h2 className="font-semibold mb-3">Migration D1 đã áp</h2>
-          {migrations.map((m) => <div key={m.name} className="flex justify-between text-sm py-1 border-t first:border-t-0 border-line"><span className="font-mono">{m.name}</span><span className="text-muted">{m.applied_at?.slice(0, 16)}</span></div>)}
-          {!migrations.length && <p className="text-sm text-muted">Không đọc được bảng migration.</p>}
-        </div>
-        <div className="card p-3.5 sm:p-5">
-          <h2 className="font-semibold mb-3">Nhật ký extension</h2>
-          {log.map((l, i) => <div key={i} className="text-sm py-1 border-t first:border-t-0 border-line"><b>{EXT_MAP[l.key]?.name ?? l.key}</b> · {l.action}{l.to_version && <> <Icon name="next" size={13} className="inline -mt-0.5" /> v{l.to_version}</>}<div className="text-xs text-muted">{fmtDate(l.at)} · {l.user ?? "hệ thống"}</div></div>)}
-          {!log.length && <p className="text-sm text-muted">Chưa có thay đổi.</p>}
+          <h2 className="font-semibold mb-3">Các lần cập nhật dữ liệu</h2>
+          {migrations.map((m) => <div key={m.name} className="grid gap-0.5 text-sm py-1.5 border-t first:border-t-0 border-line"><span className="font-mono text-xs break-all">{m.name}</span><span className="text-muted text-xs">{m.applied_at?.slice(0, 16)}</span></div>)}
+          {!migrations.length && <p className="text-sm text-muted">Chưa đọc được.</p>}
         </div>
       </div>
+      </details>
     </>
   );
 }

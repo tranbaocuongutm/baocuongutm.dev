@@ -54,7 +54,7 @@ export async function action({ params, request, context }: Route.ActionArgs) {
   return { ok: true, message: `Đã lưu phiên bản ${next} — mọi trang dùng khối này đã cập nhật` };
 }
 
-export const meta = () => [{ title: "Khối thư viện — CMS" }];
+export const meta = () => [{ title: "Sửa khối — CMS" }];
 
 export default function LibraryEdit() {
   const { b, versions, collections } = useLoaderData<typeof loader>();
@@ -67,32 +67,32 @@ export default function LibraryEdit() {
   return (
     <div key={b.version}>
       <PageHead title={b.name}>
-        <span className="badge">v{b.version}</span>
-        <button className="btn btn-primary" disabled={f.state !== "idle"} onClick={() => submit({ intent: "save", name, data: val, version: b.version })}>{f.state !== "idle" ? "Đang lưu…" : "Lưu phiên bản mới"}</button>
+        <button className="btn btn-primary min-h-11" disabled={f.state !== "idle"} onClick={() => submit({ intent: "save", name, data: val, version: b.version })}>{f.state !== "idle" ? "Đang lưu…" : "Lưu thay đổi"}</button>
       </PageHead>
+      <p className="text-muted -mt-1 mb-3 text-sm">Lưu xong, mọi trang dùng khối này đổi theo. Đang ở bản {b.version}.</p>
       {f.data?.error && <p className="mb-3 sm:mb-4 text-danger">{f.data.error}</p>}
       {f.data?.message && <p className="mb-3 sm:mb-4 text-success">{f.data.message}</p>}
       <div className="grid gap-4 sm:gap-6 lg:grid-cols-[minmax(0,460px)_1fr]">
         <div className="card p-3.5 sm:p-5 grid gap-3 sm:gap-4 content-start">
-          <label className="grid gap-1.5"><span className="text-[13px] font-semibold">Tên trong thư viện</span><input className="input" value={name} onChange={(e) => setName(e.target.value)} /></label>
+          <label className="grid gap-1.5"><span className="text-[13px] font-semibold">Tên khối</span><input className="input" value={name} onChange={(e) => setName(e.target.value)} /></label>
           {def?.fields.map((fd) => <FieldRow key={fd.key} f={fd} value={val[fd.key]} onChange={(v) => setVal({ ...val, [fd.key]: v })} opts={{ collections }} />)}
         </div>
         <div className="grid gap-3 sm:gap-4 content-start">
-          <iframe key={b.version} src={`/admin/preview/${b.id}`} title="Xem trước" className="w-full h-[420px] bg-white rounded-xl border border-line" />
-          <div className="card p-3 sm:p-4">
-            <h3 className="font-semibold mb-2">Lịch sử phiên bản</h3>
-            <ol className="grid gap-1">
+          <iframe key={b.version} src={`/admin/preview/${b.id}`} title="Xem trước" className="w-full h-[320px] sm:h-[420px] bg-white rounded-xl border border-line" />
+          <details className="card p-3 sm:p-4">
+            <summary className="font-semibold cursor-pointer min-h-11 flex items-center">Lịch sử ({versions.length})</summary>
+            <ol className="grid gap-1 mt-1">
               {versions.map((v) => (
-                <li key={v.version} className="flex items-center gap-3 text-sm">
-                  <span className={`badge ${v.version === b.version ? "!bg-success !text-white" : ""}`}>v{v.version}</span>
-                  <span className="flex-1 text-muted">{fmtDate(v.created_at)} · {v.user ?? "—"}</span>
-                  {v.version !== b.version && <button className="btn btn-sm btn-plain" onClick={() => confirm(`Khôi phục nội dung v${v.version} (tạo phiên bản mới)?`) && submit({ intent: "restore", version: v.version })}>Khôi phục</button>}
+                <li key={v.version} className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm py-1">
+                  <span className={`badge ${v.version === b.version ? "!bg-success !text-white" : ""}`}>{v.version === b.version ? `Bản ${v.version} (đang dùng)` : `Bản ${v.version}`}</span>
+                  <span className="flex-1 min-w-0 truncate text-muted">{fmtDate(v.created_at)} · {v.user ?? "—"}</span>
+                  {v.version !== b.version && <button className="btn btn-sm btn-plain min-h-11" onClick={() => confirm(`Quay lại nội dung của bản ${v.version}?`) && submit({ intent: "restore", version: v.version })}>Quay lại bản này</button>}
                 </li>
               ))}
             </ol>
-          </div>
-          <Form method="post" onSubmit={(e) => { e.preventDefault(); if (confirm("Xoá khối khỏi thư viện?")) submit({ intent: "delete" }); }}><button className="btn btn-danger">Xoá khối</button></Form>
-          <Link to="/admin/library" className="text-sm text-accent inline-flex items-center gap-1"><Icon name="back" size={15} /> Thư viện khối</Link>
+          </details>
+          <Form method="post" onSubmit={(e) => { e.preventDefault(); if (confirm("Xoá khối khỏi kho?")) submit({ intent: "delete" }); }}><button className="btn btn-danger min-h-11 w-full sm:w-auto">Xoá khối</button></Form>
+          <Link to="/admin/library" className="text-sm text-accent inline-flex items-center gap-1 min-h-11"><Icon name="back" size={15} /> Kho khối</Link>
         </div>
       </div>
     </div>

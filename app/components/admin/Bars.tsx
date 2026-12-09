@@ -4,7 +4,7 @@ export function Bars({ data, height = 200, color = "var(--accent)", format = (n:
 }) {
   const max = Math.max(1, ...data.map((d) => d.value));
   return (
-    <div className="flex items-end gap-3" style={{ height }} role="img" aria-label={data.map((d) => `${d.label}: ${format(d.value)}`).join(", ")}>
+    <div className="flex items-end gap-1.5 sm:gap-3" style={{ height }} role="img" aria-label={data.map((d) => `${d.label}: ${format(d.value)}`).join(", ")}>
       {data.map((d) => (
         <div key={d.label} className="flex-1 h-full flex flex-col justify-end items-center gap-1.5 min-w-0">
           <span className="text-xs font-semibold">{format(d.value)}</span>

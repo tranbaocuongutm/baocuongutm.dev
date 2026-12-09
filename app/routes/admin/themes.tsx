@@ -48,6 +48,7 @@ export const meta = () => [{ title: "Giao diện — CMS" }];
 
 const FONTS = ["Inter", "Baloo 2", "system-ui"];
 const FILLS = ["hachure", "solid", "zigzag", "cross-hatch", "dots", "dashed", "zigzag-line"] as const;
+const FILL_LABEL: Record<string, string> = { hachure: "Gạch chéo", solid: "Tô đặc", zigzag: "Zíc zắc", "cross-hatch": "Gạch chéo đan", dots: "Chấm", dashed: "Nét đứt", "zigzag-line": "Đường zíc zắc" };
 const COLOR_LABEL: Record<string, string> = { bg: "Nền", ink: "Chữ", muted: "Chữ phụ", paper: "Thẻ", accent: "Màu nhấn", accent2: "Màu phụ" };
 
 function Preview({ t, mode }: { t: ThemeTokens; mode: "light" | "dark" }) {
@@ -88,7 +89,7 @@ function ThemeCard({ t }: { t: { id: string; name: string; is_active: number; to
       <input type="hidden" name="tokens" value={JSON.stringify(tk)} />
       <div className="grid content-start gap-3.5 sm:gap-5">
         <div className="flex items-center gap-2">
-          <input className="input !font-semibold" name="name" defaultValue={t.name} aria-label="Tên theme" />
+          <input className="input !font-semibold" name="name" defaultValue={t.name} aria-label="Tên giao diện" placeholder="Ví dụ: Giao diện mùa hè" />
           {t.is_active ? <span className="badge shrink-0 !text-success">Đang dùng</span> : null}
         </div>
         {(["light", "dark"] as const).map((m) => (
@@ -97,7 +98,7 @@ function ThemeCard({ t }: { t: { id: string; name: string; is_active: number; to
             <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">
               {Object.entries(tk[m]).map(([k, v]) => (
                 <label key={k} className="grid justify-items-center gap-1 text-[11px] text-muted">
-                  <input type="color" value={v.length === 7 ? v : "#000000"} onChange={(e) => setColor(m, k, e.target.value)} className="size-10 cursor-pointer rounded-xl border border-line bg-transparent" />
+                  <input type="color" value={v.length === 7 ? v : "#000000"} onChange={(e) => setColor(m, k, e.target.value)} className="size-11 cursor-pointer rounded-xl border border-line bg-transparent" />
                   {COLOR_LABEL[k] ?? k}
                 </label>
               ))}
@@ -112,22 +113,22 @@ function ThemeCard({ t }: { t: { id: string; name: string; is_active: number; to
             <input type="range" min={0} max={32} value={tk.radius} onChange={(e) => setTk({ ...tk, radius: Number(e.target.value) })} className="accent-accent" />
           </label>
         </div>
-        <div className="rounded-xl bg-fill/60 p-3 sm:p-4">
-          <div className="mb-3 text-[13px] font-semibold">Nét vẽ minh hoạ (rough.js)</div>
-          <div className="grid gap-3 sm:gap-4 sm:grid-cols-2">
+        <details className="rounded-xl bg-fill/60 px-3 sm:px-4">
+          <summary className="flex min-h-11 cursor-pointer items-center text-[13px] font-semibold">Nâng cao: nét vẽ tay của hình minh hoạ</summary>
+          <div className="grid gap-3 pb-3 sm:gap-4 sm:grid-cols-2">
             <label className="field">Độ run tay: {tk.rough.roughness}<input type="range" min={0} max={4} step={0.1} value={tk.rough.roughness} onChange={(e) => setRough("roughness", Number(e.target.value))} className="accent-accent" /></label>
             <label className="field">Độ cong: {tk.rough.bowing}<input type="range" min={0} max={6} step={0.1} value={tk.rough.bowing} onChange={(e) => setRough("bowing", Number(e.target.value))} className="accent-accent" /></label>
             <label className="field">Độ dày nét: {tk.rough.strokeWidth}<input type="range" min={0.5} max={5} step={0.1} value={tk.rough.strokeWidth} onChange={(e) => setRough("strokeWidth", Number(e.target.value))} className="accent-accent" /></label>
             <label className="field">Kiểu tô
-              <Select label="Kiểu tô" value={tk.rough.fillStyle} onChange={(v) => setRough("fillStyle", v)} options={[...FILLS]} />
+              <Select label="Kiểu tô" value={tk.rough.fillStyle} onChange={(v) => setRough("fillStyle", v)} options={FILLS.map((v) => ({ value: v, label: FILL_LABEL[v] ?? v }))} />
             </label>
           </div>
-        </div>
+        </details>
         <div className="flex flex-wrap gap-2">
-          <button className="btn btn-primary btn-sm" name="intent" value="save" disabled={!parsed}>Lưu</button>
-          {!t.is_active && <button className="btn btn-sm" name="intent" value="activate">Dùng theme này</button>}
-          <button className="btn btn-sm" name="intent" value="duplicate" disabled={!parsed}>Nhân bản</button>
-          {!t.is_active && <button className="btn btn-sm btn-danger ml-auto" name="intent" value="delete" onClick={(e) => { if (!confirm("Xoá theme?")) e.preventDefault(); }}>Xoá</button>}
+          <button className="btn btn-primary btn-sm min-h-11" name="intent" value="save" disabled={!parsed}>Lưu</button>
+          {!t.is_active && <button className="btn btn-sm min-h-11" name="intent" value="activate">Dùng giao diện này</button>}
+          <button className="btn btn-sm min-h-11" name="intent" value="duplicate" disabled={!parsed}>Tạo bản sao</button>
+          {!t.is_active && <button className="btn btn-sm btn-danger min-h-11 ml-auto" name="intent" value="delete" onClick={(e) => { if (!confirm("Xoá giao diện này?")) e.preventDefault(); }}>Xoá</button>}
         </div>
       </div>
       <div className="grid content-start gap-3"><Preview t={tk} mode="light" /><Preview t={tk} mode="dark" /></div>
@@ -141,7 +142,7 @@ export default function Themes() {
   return (
     <>
       <PageHead title="Giao diện" />
-      <p className="-mt-3 mb-3.5 sm:mb-5 text-muted">Màu, phông và bo góc của trang công khai; thông số nét vẽ cho các hình minh hoạ rough.js. Theme được chèn phía máy chủ nên không nháy màu.</p>
+      <p className="-mt-3 mb-3.5 sm:mb-5 text-muted">Chọn màu, chữ và bo góc cho trang web.</p>
       <div className="grid gap-3.5 sm:gap-5">{themes.map((t) => <ThemeCard key={t.id + t.is_active} t={t} />)}</div>
     </>
   );

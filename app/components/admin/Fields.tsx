@@ -29,11 +29,11 @@ function L10nInput({ value, onChange, long, mono }: { value: L10n; onChange: (v:
 function MediaInput({ value, onChange }: { value: string; onChange: (v: string) => void }) {
   const [open, setOpen] = useState(false);
   return (
-    <div className="flex items-center gap-3">
+    <div className="flex flex-wrap items-center gap-3">
       {value ? <img src={mediaUrl(value)!} alt="" className="w-16 h-16 object-cover rounded-lg border border-line" /> : <div className="w-16 h-16 rounded-lg bg-fill grid place-items-center text-muted"><Icon name="image" /></div>}
-      <div className="flex gap-2">
-        <button type="button" className="btn" onClick={() => setOpen(true)}>{value ? "Đổi ảnh" : "Chọn ảnh"}</button>
-        {value && <button type="button" className="btn btn-plain" onClick={() => onChange("")}>Bỏ</button>}
+      <div className="flex flex-wrap gap-2">
+        <button type="button" className="btn min-h-11" onClick={() => setOpen(true)}>{value ? "Đổi ảnh" : "Chọn ảnh"}</button>
+        {value && <button type="button" className="btn btn-plain min-h-11" onClick={() => onChange("")}>Bỏ ảnh</button>}
       </div>
       {open && <MediaPicker onClose={() => setOpen(false)} onPick={(m) => { onChange(m.key); setOpen(false); }} />}
     </div>
@@ -55,18 +55,18 @@ function ListInput({ f, value, onChange, opts }: { f: Field; value: Record<strin
       {items.map((it, i) => (
         <div key={i} className="rounded-xl border border-line bg-bg">
           <div className="flex items-center gap-1 px-3 py-2">
-            <button type="button" className="flex-1 text-left font-medium truncate" onClick={() => setOpen(open === i ? null : i)}>
+            <button type="button" className="min-h-11 min-w-0 flex-1 text-left font-medium truncate" onClick={() => setOpen(open === i ? null : i)}>
               <Icon name="chevron" size={14} className={`inline mr-1 transition ${open === i ? "rotate-90" : ""}`} />{label(it, i)}
             </button>
-            <button type="button" className="icon-btn" title="Lên" disabled={i === 0} onClick={() => { const n = [...items]; [n[i - 1], n[i]] = [n[i], n[i - 1]]; onChange(n); setOpen(i - 1); }}><Icon name="up" size={15} /></button>
-            <button type="button" className="icon-btn" title="Xuống" disabled={i === items.length - 1} onClick={() => { const n = [...items]; [n[i + 1], n[i]] = [n[i], n[i + 1]]; onChange(n); setOpen(i + 1); }}><Icon name="down" size={15} /></button>
-            <button type="button" className="icon-btn text-danger" title="Xoá" onClick={() => onChange(items.filter((_, j) => j !== i))}><Icon name="trash" size={15} /></button>
+            <button type="button" className="icon-btn" title="Đưa lên" aria-label="Đưa lên" disabled={i === 0} onClick={() => { const n = [...items]; [n[i - 1], n[i]] = [n[i], n[i - 1]]; onChange(n); setOpen(i - 1); }}><Icon name="up" size={15} /></button>
+            <button type="button" className="icon-btn" title="Đưa xuống" aria-label="Đưa xuống" disabled={i === items.length - 1} onClick={() => { const n = [...items]; [n[i + 1], n[i]] = [n[i], n[i + 1]]; onChange(n); setOpen(i + 1); }}><Icon name="down" size={15} /></button>
+            <button type="button" className="icon-btn text-danger" title="Xoá mục này" aria-label="Xoá mục này" onClick={() => onChange(items.filter((_, j) => j !== i))}><Icon name="trash" size={15} /></button>
           </div>
           {open === i && <div className="grid gap-3 sm:gap-4 px-3 pb-3">{f.item?.map((sf) => <FieldRow key={sf.key} f={sf} value={it[sf.key]} onChange={(v) => set(i, sf.key, v)} opts={opts} />)}</div>}
         </div>
       ))}
       {(!f.maxItems || items.length < f.maxItems) && (
-        <button type="button" className="btn justify-self-start" onClick={() => { onChange([...items, defaultData(f.item ?? [])]); setOpen(items.length); }}>
+        <button type="button" className="btn min-h-11 justify-self-start" onClick={() => { onChange([...items, defaultData(f.item ?? [])]); setOpen(items.length); }}>
           <Icon name="plus" size={15} /> Thêm
         </button>
       )}
@@ -77,7 +77,7 @@ function ListInput({ f, value, onChange, opts }: { f: Field; value: Record<strin
 export function FieldInput({ f, value, onChange, opts = {} }: { f: Field; value: unknown; onChange: (v: unknown) => void; opts?: Opts }) {
   switch (f.type) {
     case "text": case "url":
-      return <input className="input" type={f.type === "url" ? "text" : "text"} inputMode={f.type === "url" ? "url" : undefined} value={String(value ?? "")} onChange={(e) => onChange(e.target.value)} placeholder={f.type === "url" ? "https://… hoặc /duong-dan hoặc #neo" : ""} />;
+      return <input className="input" type={f.type === "url" ? "text" : "text"} inputMode={f.type === "url" ? "url" : undefined} value={String(value ?? "")} onChange={(e) => onChange(e.target.value)} placeholder={f.type === "url" ? "Ví dụ: /bang-gia hoặc https://zalo.me/..." : ""} />;
     case "l10n": return <L10nInput value={value as L10n} onChange={onChange} />;
     case "l10n_long": return <L10nInput value={value as L10n} onChange={onChange} long />;
     case "markdown": return <L10nInput value={value as L10n} onChange={onChange} long mono />;
@@ -104,7 +104,7 @@ export function FieldRow({ f, value, onChange, opts }: { f: Field; value: unknow
   const inline = f.type === "toggle";
   return (
     <div className={inline ? "flex items-center justify-between gap-4" : "grid gap-1.5"}>
-      <div>
+      <div className="min-w-0">
         <div className="text-[13px] font-semibold">{f.label}{f.required && <span className="text-danger"> *</span>}</div>
         {f.help && <div className="text-xs text-muted">{f.help}</div>}
       </div>

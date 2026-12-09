@@ -16,7 +16,7 @@ export function Home({ refreshing, reload }: { refreshing: boolean; reload: () =
     <>
       <header className="head">
         <div><small className="hint">Xin chào</small><h1>{boot.me.name}</h1></div>
-        <button className="icon" aria-label="Làm mới" disabled={refreshing} onClick={() => { haptic("tap"); reload(); }}><RefreshCw size={18} className={refreshing ? "rot" : ""} /></button>
+        <button className="icon" title="Làm mới" aria-label="Làm mới" disabled={refreshing} onClick={() => { haptic("tap"); reload(); }}><RefreshCw size={18} className={refreshing ? "rot" : ""} /></button>
       </header>
       {refreshing ? (
         <>
@@ -26,7 +26,7 @@ export function Home({ refreshing, reload }: { refreshing: boolean; reload: () =
       ) : (
         <>
           <div className="grid">
-            {card("Bài đã đăng", p.published ?? 0, `${(p.draft ?? 0) + (p.review ?? 0)} nháp · ${p.scheduled ?? 0} hẹn giờ`, "posts", FileText)}
+            {card("Bài đã đăng", p.published ?? 0, `${(p.draft ?? 0) + (p.review ?? 0)} bản nháp · ${p.scheduled ?? 0} hẹn giờ`, "posts", FileText)}
             {card("Việc đang mở", s.tasks, s.late ? `${s.late} quá hạn` : "không có việc trễ", "tasks", Check, s.late > 0)}
             {card("Khách", s.leads, `${s.leadsWeek} mới trong 7 ngày`, "people", Users)}
             {card("Thư chưa đọc", s.unread, "hello@baocuongutm.dev", "people", Mail, s.unread > 0)}
@@ -42,12 +42,12 @@ export function Home({ refreshing, reload }: { refreshing: boolean; reload: () =
           <PostRatio posts={p} />
         </>
       )}
-      {s.needEn > 0 && <p className="note"><Globe size={16} /> {s.needEn} bài đang chờ AI dịch sang tiếng Anh (2 bài mỗi 5 phút).</p>}
+      {s.needEn > 0 && <p className="note"><Globe size={16} /> {s.needEn} bài đang chờ dịch sang tiếng Anh.</p>}
       <h2>Làm nhanh</h2>
       <div className="list">
-        <button className="row" onClick={() => go("posts")}><Sparkles size={18} className="accent" /><span className="grow">Viết bài mới từ ý tưởng</span><ChevronRight size={16} className="hint" /></button>
-        <button className="row" onClick={() => go("tasks")}><Plus size={18} className="accent" /><span className="grow">Thêm việc, đặt nhắc lịch</span><ChevronRight size={16} className="hint" /></button>
-        <button className="row" onClick={() => tg()?.openLink?.(`${boot.site}/admin`)}><Globe size={18} className="accent" /><span className="grow">Mở trang quản trị đầy đủ</span><ChevronRight size={16} className="hint" /></button>
+        <button className="row" onClick={() => go("posts")}><Sparkles size={18} className="accent" /><span className="grow">Viết bài mới</span><ChevronRight size={16} className="hint" /></button>
+        <button className="row" onClick={() => go("tasks")}><Plus size={18} className="accent" /><span className="grow">Thêm việc và đặt giờ nhắc</span><ChevronRight size={16} className="hint" /></button>
+        <button className="row" onClick={() => tg()?.openLink?.(`${boot.site}/admin`)}><Globe size={18} className="accent" /><span className="grow">Mở trang quản trị trên web</span><ChevronRight size={16} className="hint" /></button>
       </div>
     </>
   );
@@ -86,11 +86,11 @@ export function BarChart({ days, values }: { days: string[]; values: number[] })
 }
 
 export function PostRatio({ posts }: { posts: Record<string, number> }) {
-  const parts = [["Đã đăng", posts.published ?? 0, "#18a957"], ["Nháp", (posts.draft ?? 0) + (posts.review ?? 0), "#9aa0a6"], ["Hẹn giờ", posts.scheduled ?? 0, "#2f80ed"]] as const;
+  const parts = [["Đã đăng", posts.published ?? 0, "#18a957"], ["Bản nháp", (posts.draft ?? 0) + (posts.review ?? 0), "#9aa0a6"], ["Hẹn giờ", posts.scheduled ?? 0, "#2f80ed"]] as const;
   const total = parts.reduce((a, p) => a + p[1], 0);
   return (
     <div className="card" style={{ marginTop: 12 }}>
-      <b>Tỉ lệ trạng thái bài</b>
+      <b>Tình trạng các bài viết</b>
       {total === 0 ? <small className="hint">Chưa có bài nào.</small> : (
         <div className="ratio" role="img" aria-label={parts.map((p) => `${p[0]} ${p[1]}`).join(", ")}>
           {parts.map(([l, n, c]) => n > 0 && <i key={l} style={{ width: `${(n / total) * 100}%`, background: c }} />)}

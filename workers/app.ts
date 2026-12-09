@@ -8,6 +8,7 @@ import { serveMedia } from "../app/lib/media.server";
 import { handleInbound } from "../app/lib/email.server";
 import { tgEnsureWebhook, tgConfig } from "../app/lib/telegram.server";
 import { tgCron } from "../app/lib/telegram-bot.server";
+import { fillSeoGaps } from "../app/lib/seo-fill.server";
 import { cachedPage, isCacheable } from "./cache";
 
 const requestHandler = createRequestHandler(
@@ -75,6 +76,8 @@ export default {
     await tgCron(context, event.scheduledTime, justPublished).catch((e) => console.error("tg cron", e));
     // Bản tin email: gửi dần chiến dịch đến hạn (không chặn các việc khác nếu lỗi)
     await processCampaigns(env).catch((e) => console.error("newsletter", e));
+    // SEO: tự điền dần chỗ còn trống (tiêu đề/mô tả Google, tóm tắt, mô tả ảnh, ảnh bìa)
+    if (await moduleOn(context, "ai")) await fillSeoGaps(context).catch((e) => console.error("seo-fill", e));
     if (await moduleOn(context, "ai")) {
       const due = (await env.DB.prepare(`SELECT DISTINCT p.id FROM posts p JOIN post_translations t ON t.post_id = p.id
         WHERE p.type = 'post' AND p.status = 'published' AND ${NOTE_DUE.replace(/author_note/g, "t.author_note")} AND length(t.body) > 200

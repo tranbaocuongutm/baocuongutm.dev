@@ -100,11 +100,11 @@ export function MediaSheet({ onPick, close }: { onPick: (m: { id: string; key: s
     <Sheet close={close}>
       <h3>Chọn ảnh</h3>
       <div className="inrow nowrap">
-        <div className="search grow"><Search size={16} className="hint" /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Tìm theo tên, mô tả…" aria-label="Tìm ảnh" /></div>
+        <div className="search grow"><Search size={16} className="hint" /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Tìm ảnh…" aria-label="Tìm ảnh" /></div>
         <button className="btn sm" disabled={busy} onClick={() => file.current?.click()}>{busy ? <span className="spin sm" /> : <Upload size={16} />}Tải lên</button>
         <input ref={file} type="file" accept="image/*" hidden onChange={(e) => { void upload(e.target.files?.[0]); e.target.value = ""; }} />
       </div>
-      {busy && <small className="hint">Đang tải ảnh lên (AI có thể mất vài giây để viết mô tả)…</small>}
+      {busy && <small className="hint">Đang tải ảnh lên, chờ vài giây…</small>}
       {list.loading && !list.data ? <div className="px-grid">{Array.from({ length: 9 }, (_, i) => <Sk key={i} h={100} r={10} />)}</div>
         : list.error && !list.data ? <ErrorState text={list.error} retry={list.reload} />
         : !imgs.length ? <Empty icon={ImageIcon} text={dq ? "Không có ảnh nào khớp." : "Chưa có ảnh nào. Bấm Tải lên để thêm."} />
@@ -138,8 +138,8 @@ export function WhenField({ value, onChange }: { value: string; onChange: (v: st
 type PostRow = { id: string; campaign: string | null; status: string; published_at: number | null; updated_at: number; title: string | null; langs: string | null; author: string | null; author_id: string | null };
 type PostsData = { posts: PostRow[]; type: string; q: string; status: string; counts: Record<string, number>; camp: string; canDelete: boolean; canWrite: boolean; now: number };
 
-const TABS: [string, string][] = [["", "Tất cả"], ["draft", "Nháp"], ["review", "Chờ duyệt"], ["scheduled", "Hẹn giờ"], ["published", "Đã đăng"], ["archived", "Lưu trữ"]];
-const CAMPS: [string, string][] = [["", "Mọi chiến dịch"], ["owner", "Chủ quán"], ["gamer", "Cộng đồng game"], ["none", "Chưa gắn"]];
+const TABS: [string, string][] = [["", "Tất cả"], ["draft", "Bản nháp"], ["review", "Chờ duyệt"], ["scheduled", "Hẹn giờ"], ["published", "Đã đăng"], ["archived", "Lưu trữ"]];
+const CAMPS: [string, string][] = [["", "Tất cả nhóm bài"], ["owner", "Chủ quán"], ["gamer", "Cộng đồng game"], ["none", "Chưa gắn"]];
 const MAX_BULK = 80;
 
 // ───────── Tab "Bài viết" ─────────
@@ -193,7 +193,7 @@ function PostList({ active, open }: { active: boolean; open: (id: string) => voi
     setWriting(true); setLive("");
     try {
       const r = await streamPost(idea.trim(), ac.signal, setLive);
-      say(`Đã viết nháp: ${r.title}`);
+      say(`Đã viết xong: ${r.title}`);
       setIdea(""); setAiOpen(false);
       refresh();
       open(r.id);
@@ -203,12 +203,12 @@ function PostList({ active, open }: { active: boolean; open: (id: string) => voi
     } finally { setWriting(false); setLive(null); abort.current = null; }
   };
   useEffect(() => { writeRef.current = () => void write(); });
-  const native = useMainButton({ text: writing ? "AI đang viết…" : "AI viết nháp", enabled: canWrite && !writing, loading: writing, onClick: () => void write(), visible: active && boot.ai && aiOpen && !sheet && (canWrite || writing) });
+  const native = useMainButton({ text: writing ? "AI đang viết…" : "AI viết bài", enabled: canWrite && !writing, loading: writing, onClick: () => void write(), visible: active && boot.ai && aiOpen && !sheet && (canWrite || writing) });
 
   const bulk = async (to: string) => {
     if (!chosen.length || busy) return;
     if (to === "delete" && !(await confirmTg(`Xoá vĩnh viễn ${chosen.length} bài đã chọn? Không thể khôi phục.`))) return;
-    if (to === "archived" && !(await confirmTg(`Lưu trữ ${chosen.length} bài? Bài sẽ ẩn khỏi site.`))) return;
+    if (to === "archived" && !(await confirmTg(`Lưu trữ ${chosen.length} bài? Bài sẽ ẩn khỏi website.`))) return;
     setBusy(true);
     try {
       const r = await adm<{ message?: string }>("posts", { form: { intent: "bulk", to, type: "post", ids: chosen.slice(0, MAX_BULK) } });
@@ -235,8 +235,8 @@ function PostList({ active, open }: { active: boolean; open: (id: string) => voi
 
       {boot.ai && aiOpen && (
         <div className="card">
-          <textarea rows={3} placeholder="Ý tưởng bài mới… vd: 5 sai lầm khi mở quán cà phê nhỏ" value={idea} disabled={writing} onChange={(e) => setIdea(e.target.value)} maxLength={3000} aria-label="Ý tưởng bài viết" />
-          <Primary native={native} text={writing ? "AI đang viết…" : "AI viết nháp"} icon={<Sparkles size={16} />} disabled={!canWrite} loading={writing} onClick={() => void write()} />
+          <textarea rows={3} placeholder="Ví dụ: 5 sai lầm khi mở quán cà phê nhỏ" value={idea} disabled={writing} onChange={(e) => setIdea(e.target.value)} maxLength={3000} aria-label="Ý tưởng bài viết" />
+          <Primary native={native} text={writing ? "AI đang viết…" : "AI viết bài"} icon={<Sparkles size={16} />} disabled={!canWrite} loading={writing} onClick={() => void write()} />
         </div>
       )}
       {live !== null && (
@@ -256,11 +256,11 @@ function PostList({ active, open }: { active: boolean; open: (id: string) => voi
       </div>
       <div className="inrow nowrap" style={{ marginBottom: 12 }}>
         <div className="search grow"><Search size={16} className="hint" /><input type="search" enterKeyHint="search" value={qIn} onChange={(e) => setQIn(e.target.value)} placeholder="Tìm theo tiêu đề…" aria-label="Tìm bài viết" /></div>
-        <button className={`px-filter ${camp ? "on" : ""}`} onClick={() => { haptic("tap"); setSheet("camp"); }} aria-label="Lọc theo chiến dịch"><Layers size={16} />{camp ? CAMPS.find(([k]) => k === camp)?.[1] : "Chiến dịch"}</button>
+        <button className={`px-filter ${camp ? "on" : ""}`} onClick={() => { haptic("tap"); setSheet("camp"); }} aria-label="Lọc theo nhóm bài"><Layers size={16} />{camp ? CAMPS.find(([k]) => k === camp)?.[1] : "Nhóm bài"}</button>
       </div>
 
       {list.loading && !d ? <SkRows n={6} /> : list.error && !d ? <ErrorState text={list.error} retry={list.reload} /> : !posts.length ? (
-        <Empty icon={FileText} text={filtered ? "Không có bài nào khớp bộ lọc." : "Chưa có bài nào. Bấm Viết bằng AI hoặc Tạo bài trống để bắt đầu."}
+        <Empty icon={FileText} text={filtered ? "Không tìm thấy bài nào." : "Chưa có bài nào. Hãy tạo bài đầu tiên."}
           action={filtered ? "Xoá bộ lọc" : undefined} onAction={() => { setStatus(""); setCamp(""); setQIn(""); }} />
       ) : (
         <div className={`list ${list.loading ? "dim" : ""}`}>
@@ -273,7 +273,7 @@ function PostList({ active, open }: { active: boolean; open: (id: string) => voi
                   <b className="clamp">{p.title || "(chưa có tiêu đề)"}</b>
                   <small><i style={{ background: STATUS[p.status]?.[1] }} />{STATUS[p.status]?.[0] ?? p.status}
                     {p.published_at && (p.status === "scheduled" || p.status === "published") ? ` · ${fmtDateTime(p.published_at)}` : ` · sửa ${fmtDateTime(p.updated_at)}`}
-                    {p.campaign && CAMP[p.campaign] ? ` · ${CAMP[p.campaign]}` : ""}{p.langs?.includes("en") ? " · EN" : ""}</small>
+                    {p.campaign && CAMP[p.campaign] ? ` · ${CAMP[p.campaign]}` : ""}{p.langs?.includes("en") ? " · Có tiếng Anh" : ""}</small>
                 </div>
                 {!sel && <ChevronRight size={16} className="hint" />}
               </button>
@@ -295,8 +295,8 @@ function PostList({ active, open }: { active: boolean; open: (id: string) => voi
         <Sheet close={() => setSheet(null)}>
           <h3>{chosen.length} bài đã chọn</h3>
           <div className="list">
-            {d?.canWrite && status === "archived" && <BulkRow icon={<Undo2 size={18} />} text="Khôi phục về nháp" onClick={() => void bulk("restore")} />}
-            {d?.canWrite && status !== "draft" && status !== "archived" && <BulkRow icon={<FileText size={18} />} text="Chuyển về nháp" onClick={() => void bulk("draft")} />}
+            {d?.canWrite && status === "archived" && <BulkRow icon={<Undo2 size={18} />} text="Khôi phục về bản nháp" onClick={() => void bulk("restore")} />}
+            {d?.canWrite && status !== "draft" && status !== "archived" && <BulkRow icon={<FileText size={18} />} text="Chuyển về bản nháp" onClick={() => void bulk("draft")} />}
             {d?.canWrite && status !== "review" && status !== "archived" && <BulkRow icon={<Eye size={18} />} text="Chuyển sang chờ duyệt" onClick={() => void bulk("review")} />}
             {d?.canWrite && status !== "archived" && <BulkRow icon={<Archive size={18} />} text="Lưu trữ" onClick={() => void bulk("archived")} />}
             {d?.canDelete && <BulkRow danger icon={<Trash2 size={18} />} text="Xoá vĩnh viễn" onClick={() => void bulk("delete")} />}
@@ -338,7 +338,7 @@ function PostEditor({ id, onId, close }: { id: string; onId: (id: string) => voi
     return (
       <>
         <Head title={id === "new" ? "Bài mới" : "Sửa bài"} back={close} />
-        {load.loading ? <><Sk h={44} /><div style={{ height: 10 }} /><Sk h={44} /><div style={{ height: 10 }} /><Sk h={300} r={14} /></> : <ErrorState text={load.error ?? "Không tải được bài viết."} retry={load.reload} />}
+        {load.loading ? <><Sk h={44} /><div style={{ height: 10 }} /><Sk h={44} /><div style={{ height: 10 }} /><Sk h={300} r={14} /></> : <ErrorState text={load.error ?? "Không mở được bài viết."} retry={load.reload} />}
       </>
     );
   }
@@ -376,7 +376,7 @@ function EditForm({ id, data, reload, onId, close }: { id: string; data: EditDat
   const hasTitle = LANGS.some((l) => trs[l].title.trim());
 
   const statusOpts: Opt[] = [
-    { value: "draft", label: "Nháp" }, { value: "review", label: "Chờ duyệt" },
+    { value: "draft", label: "Bản nháp" }, { value: "review", label: "Chờ duyệt" },
     ...(data.canPublish ? [{ value: "scheduled", label: "Hẹn giờ" }, { value: "published", label: "Đăng" }, { value: "archived", label: "Lưu trữ" }] : []),
   ];
   const origin = boot.site.replace(/\/$/, "");
@@ -424,7 +424,7 @@ function EditForm({ id, data, reload, onId, close }: { id: string; data: EditDat
   const saveText = status === "published" ? "Lưu và đăng" : status === "scheduled" ? "Lưu và hẹn giờ" : isNew ? "Tạo bài" : "Lưu";
   const native = useMainButton({ text: saving ? "Đang lưu…" : saveText, enabled: (dirty || isNew) && hasTitle, loading: saving, onClick: () => void save(), visible: !sheet && tab !== "ai" && (dirty || isNew) });
 
-  const slugHint = cur.slug ? undefined : cur.title ? `Tự tạo: ${slugify(cur.title)}` : "Tự tạo từ tiêu đề";
+  const slugHint = cur.slug ? undefined : cur.title ? `Để trống sẽ là: ${slugify(cur.title)}` : "Để trống sẽ tự tạo";
   const html = useMemo(() => (preview ? renderMarkdown(cur.body) : ""), [preview, cur.body]);
   const words = cur.body.split(/\s+/).filter(Boolean).length;
   const savedStatus = data.post?.status ?? "draft";
@@ -433,7 +433,7 @@ function EditForm({ id, data, reload, onId, close }: { id: string; data: EditDat
     <>
       <Head title={cur.title || trs.vi.title || (isNew ? "Bài mới" : "Sửa bài")} back={sheet ? undefined : () => void tryClose()}
         right={<>
-          {liveUrl && <button className="icon" aria-label="Mở bài đã đăng" onClick={() => openUrl(liveUrl)}><Globe size={18} /></button>}
+          {liveUrl && <button className="icon" title="Xem bài trên website" aria-label="Xem bài trên website" onClick={() => openUrl(liveUrl)}><Globe size={18} /></button>}
         </>} />
       <div className="badges" style={{ marginBottom: 10 }}>
         <em style={{ color: STATUS[savedStatus]?.[1] }}>{isNew ? "Chưa lưu" : STATUS[savedStatus]?.[0]}</em>{dirty && <em>Có thay đổi chưa lưu</em>}
@@ -454,12 +454,11 @@ function EditForm({ id, data, reload, onId, close }: { id: string; data: EditDat
         <>
           <div className="card">
             <Field label="Tiêu đề"><input value={cur.title} maxLength={200} onChange={(e) => set({ title: e.target.value })} placeholder="Tiêu đề bài viết" style={{ fontWeight: 600, fontSize: 17 }} /></Field>
-            <Field label="Slug (đường dẫn)" hint={slugHint}><input value={cur.slug} maxLength={100} autoCapitalize="none" autoCorrect="off" onChange={(e) => set({ slug: e.target.value })} placeholder="tự tạo từ tiêu đề" /></Field>
-            <Field label="Đoạn trích (tóm tắt)" hint={`${cur.excerpt.length}/500`}><textarea rows={3} maxLength={500} value={cur.excerpt} onChange={(e) => set({ excerpt: e.target.value })} /></Field>
+            <Field label="Tóm tắt (không bắt buộc)" hint={`${cur.excerpt.length}/500`}><textarea rows={3} maxLength={500} value={cur.excerpt} onChange={(e) => set({ excerpt: e.target.value })} /></Field>
           </div>
           <div className="card">
             <div className="inrow between">
-              <span className="px-fl">Nội dung (Markdown) · {words} từ</span>
+              <span className="px-fl">Nội dung · {words} từ</span>
               <div className="seg" style={{ margin: 0 }}>
                 <button className={!preview ? "on" : ""} onClick={() => setPreview(false)}>Soạn</button>
                 <button className={preview ? "on" : ""} onClick={() => setPreview(true)}>Xem trước</button>
@@ -467,21 +466,22 @@ function EditForm({ id, data, reload, onId, close }: { id: string; data: EditDat
             </div>
             {preview
               ? (cur.body.trim() ? <div className="px-prose" dangerouslySetInnerHTML={{ __html: html }} /> : <p className="hint small">Chưa có nội dung để xem.</p>)
-              : <textarea className="px-body" value={cur.body} maxLength={200000} onChange={(e) => set({ body: e.target.value })} placeholder="Viết nội dung bằng Markdown… ## Tiêu đề, **đậm**, - danh sách, ![mô tả](đường-dẫn-ảnh)" aria-label="Nội dung bài viết" />}
+              : <textarea className="px-body" value={cur.body} maxLength={200000} onChange={(e) => set({ body: e.target.value })} placeholder="Viết nội dung bài ở đây…" aria-label="Nội dung bài viết" />}
           </div>
           <div className="card">
             <div className="inrow between">
               <span className="px-fl">Lời bình của tác giả</span>
               {cur.author_note && <em className="px-tagbadge">{cur.author_note_by === "ai" ? "AI soạn" : "Tác giả viết"}</em>}
             </div>
-            <textarea rows={4} maxLength={2000} value={cur.author_note} placeholder="Góc nhìn của bạn. Để trống: AI sẽ soạn khi bài được đăng."
+            <textarea rows={4} maxLength={2000} value={cur.author_note} placeholder="Góc nhìn của bạn. Để trống thì AI viết giúp."
               onChange={(e) => set({ author_note: e.target.value, author_note_by: "author" })} aria-label="Lời bình của tác giả" />
           </div>
-          <div className="card">
-            <span className="px-fl">SEO</span>
-            <Field label="Tiêu đề SEO" hint={`${cur.seo_title.length}/120`}><input value={cur.seo_title} maxLength={120} onChange={(e) => set({ seo_title: e.target.value })} /></Field>
-            <Field label="Mô tả SEO" hint={`${cur.seo_desc.length}/300`}><textarea rows={3} maxLength={300} value={cur.seo_desc} onChange={(e) => set({ seo_desc: e.target.value })} /></Field>
-          </div>
+          <details className="card">
+            <summary style={{ minHeight: 44, display: "flex", alignItems: "center", fontWeight: 600 }}>Nâng cao: hiển thị trên Google</summary>
+            <Field label="Đường dẫn bài" hint={slugHint}><input value={cur.slug} maxLength={100} autoCapitalize="none" autoCorrect="off" onChange={(e) => set({ slug: e.target.value })} placeholder="Ví dụ: cach-mo-quan-cafe" /></Field>
+            <Field label="Tiêu đề trên Google (không bắt buộc)" hint={`${cur.seo_title.length}/120`}><input value={cur.seo_title} maxLength={120} onChange={(e) => set({ seo_title: e.target.value })} /></Field>
+            <Field label="Mô tả trên Google (không bắt buộc)" hint={`${cur.seo_desc.length}/300`}><textarea rows={3} maxLength={300} value={cur.seo_desc} onChange={(e) => set({ seo_desc: e.target.value })} /></Field>
+          </details>
         </>
       )}
 
@@ -493,8 +493,8 @@ function EditForm({ id, data, reload, onId, close }: { id: string; data: EditDat
               <PickRow label={status === "scheduled" ? "Hẹn đăng lúc" : "Thời điểm đăng"} value={when ? fmtDateTime(Date.parse(`${when}:00+07:00`) / 1000) : status === "published" ? "Ngay khi lưu" : "Chưa chọn"} onClick={() => setSheet("when")} icon={<Clock size={16} />} />
             )}
             <PickRow label="Chuyên mục" value={data.cats.find((c) => c.id === cat)?.name ?? "Không có"} onClick={() => setSheet("cat")} />
-            <PickRow label="Chiến dịch / đối tượng" value={CAMP[camp] ?? "Chưa gắn"} onClick={() => setSheet("camp")} />
-            <Field label="Tag (cách nhau bằng dấu phẩy)"><input value={tags} onChange={(e) => { setTags(e.target.value); touch(); }} autoCapitalize="none" placeholder="vd: react, cà phê" /></Field>
+            <PickRow label="Nhóm bài" value={CAMP[camp] ?? "Chưa gắn"} onClick={() => setSheet("camp")} />
+            <Field label="Từ khoá gắn bài (cách nhau bằng dấu phẩy)"><input value={tags} onChange={(e) => { setTags(e.target.value); touch(); }} autoCapitalize="none" placeholder="Ví dụ: cà phê, mở quán" /></Field>
           </div>
           <div className="card">
             <span className="px-fl">Ảnh bìa</span>
@@ -506,12 +506,12 @@ function EditForm({ id, data, reload, onId, close }: { id: string; data: EditDat
           </div>
           {!isNew && data.canPublish && data.post && (
             <div className="card">
-              <span className="px-fl">Thao tác nhanh (lưu luôn)</span>
+              <span className="px-fl">Thao tác nhanh (lưu ngay)</span>
               <div className="actions">
                 {savedStatus !== "published" && <button className="ghost" disabled={saving} onClick={async () => { if (await confirmTg("Lưu và đăng bài này ngay?")) { setStatus("published"); void save({ status: "published", when: "" }); } }}><Rocket size={16} /> Đăng ngay</button>}
                 {savedStatus !== "published" && <button className="ghost" disabled={saving} onClick={() => { setStatus("scheduled"); touch(); setSheet("when"); }}><Clock size={16} /> Hẹn giờ</button>}
-                {savedStatus !== "draft" && <button className="ghost" disabled={saving} onClick={() => { setStatus("draft"); void save({ status: "draft" }); }}><Undo2 size={16} /> Về nháp</button>}
-                {savedStatus !== "archived" && <button className="ghost" disabled={saving} onClick={async () => { if (await confirmTg("Lưu trữ bài này? Bài sẽ ẩn khỏi site.")) { setStatus("archived"); void save({ status: "archived" }); } }}><Archive size={16} /> Lưu trữ</button>}
+                {savedStatus !== "draft" && <button className="ghost" disabled={saving} onClick={() => { setStatus("draft"); void save({ status: "draft" }); }}><Undo2 size={16} /> Về bản nháp</button>}
+                {savedStatus !== "archived" && <button className="ghost" disabled={saving} onClick={async () => { if (await confirmTg("Lưu trữ bài này? Bài sẽ ẩn khỏi website.")) { setStatus("archived"); void save({ status: "archived" }); } }}><Archive size={16} /> Lưu trữ</button>}
               </div>
             </div>
           )}
@@ -531,7 +531,7 @@ function EditForm({ id, data, reload, onId, close }: { id: string; data: EditDat
 
       {sheet === "status" && <PickSheet title="Trạng thái bài" value={status} options={statusOpts} onPick={(v) => { setStatus(v); touch(); if (v === "scheduled" && !when) setTimeout(() => setSheet("when"), 0); }} close={() => setSheet(null)} />}
       {sheet === "cat" && <PickSheet title="Chuyên mục" value={cat} options={[{ value: "", label: "Không có" }, ...data.cats.map((c) => ({ value: c.id, label: c.name }))]} onPick={(v) => { setCat(v); touch(); }} close={() => setSheet(null)} />}
-      {sheet === "camp" && <PickSheet title="Chiến dịch / đối tượng" value={camp} options={[{ value: "", label: "Chưa gắn" }, { value: "owner", label: "Chủ quán" }, { value: "gamer", label: "Cộng đồng game" }]} onPick={(v) => { setCamp(v); touch(); }} close={() => setSheet(null)} />}
+      {sheet === "camp" && <PickSheet title="Nhóm bài" value={camp} options={[{ value: "", label: "Chưa gắn" }, { value: "owner", label: "Chủ quán" }, { value: "gamer", label: "Cộng đồng game" }]} onPick={(v) => { setCamp(v); touch(); }} close={() => setSheet(null)} />}
       {sheet === "media" && <MediaSheet onPick={(m) => { setCover({ id: m.id, url: m.url }); touch(); }} close={() => setSheet(null)} />}
       {sheet === "when" && (
         <Sheet close={() => setSheet(null)}>
@@ -562,15 +562,15 @@ function AiTab({ lang, cur, postId, tags, setTags, set, setLang, goContent }: {
     } catch (e) { say(errMsg(e), "error", () => void run(task, input)); } finally { setBusy(null); }
   };
   const tools: { task: string; label: string; need?: "body" | "topic"; input: () => Record<string, string> }[] = [
-    { task: "draft", label: "Viết nháp từ chủ đề", need: "topic", input: () => ({ topic }) },
+    { task: "draft", label: "Viết bài từ chủ đề", need: "topic", input: () => ({ topic }) },
     { task: "outline", label: "Lập dàn ý", input: () => ({ topic: topic || cur.title }) },
     { task: "rewrite", label: "Viết lại cho mượt", need: "body", input: () => ({ text: cur.body }) },
-    { task: "excerpt", label: "Tóm tắt (đoạn trích)", need: "body", input: () => ({ text: cur.body }) },
-    { task: "seo_full", label: "SEO toàn diện", need: "body", input: () => ({
+    { task: "excerpt", label: "Viết tóm tắt", need: "body", input: () => ({ text: cur.body }) },
+    { task: "seo_full", label: "Tối ưu cho Google (đầy đủ)", need: "body", input: () => ({
       postId, title: cur.title, text: cur.body,
       current: [cur.slug && `slug: ${cur.slug}`, cur.seo_title && `seo_title: ${cur.seo_title}`, cur.seo_desc && `seo_desc: ${cur.seo_desc}`, cur.excerpt && `excerpt: ${cur.excerpt}`, tags && `tags: ${tags}`].filter(Boolean).join("\n"),
     }) },
-    { task: "seo", label: "Tiêu đề và mô tả SEO", need: "body", input: () => ({ text: `${cur.title}\n\n${cur.body}` }) },
+    { task: "seo", label: "Tiêu đề và mô tả trên Google", need: "body", input: () => ({ text: `${cur.title}\n\n${cur.body}` }) },
     { task: "translate", label: `Dịch sang ${other.toUpperCase()}`, need: "body", input: () => ({ to: other, title: cur.title, text: cur.body }) },
     { task: "author_note", label: "Viết lời bình", need: "body", input: () => ({ title: cur.title, text: cur.body, existing: cur.author_note }) },
   ];
@@ -583,7 +583,7 @@ function AiTab({ lang, cur, postId, tags, setTags, set, setLang, goContent }: {
     for (const x of s.alts) body = body.replace(new RegExp(`!\\[[^\\]]*\\]\\(${x.src.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`, "g"), `![${x.alt}](${x.src}`);
     set({ slug: s.slug, seo_title: s.seo_title, seo_desc: s.seo_desc, excerpt: s.excerpt || cur.excerpt, body, ...(cur.title ? {} : { title: s.title }) });
     if (s.tags.length) setTags(s.tags.join(", "));
-    applied("Đã áp dụng gợi ý SEO. Kiểm tra lại rồi lưu.");
+    applied("Đã áp dụng gợi ý. Kiểm tra rồi lưu.");
   };
   const applyTranslate = () => {
     if (!out) return;
@@ -595,7 +595,7 @@ function AiTab({ lang, cur, postId, tags, setTags, set, setLang, goContent }: {
   return (
     <>
       <div className="card">
-        <textarea rows={3} placeholder="Chủ đề / ghi chú cho AI…" value={topic} onChange={(e) => setTopic(e.target.value)} aria-label="Chủ đề cho AI" />
+        <textarea rows={3} placeholder="Ví dụ: 5 sai lầm khi mở quán cà phê" value={topic} onChange={(e) => setTopic(e.target.value)} aria-label="Chủ đề cho AI" />
         <div className="px-tools">
           {tools.map((t) => (
             <button key={t.task} className="ghost" disabled={!!busy || (t.need === "body" && !cur.body.trim()) || (t.need === "topic" && !topic.trim())} onClick={() => void run(t.task, t.input())}>
@@ -603,17 +603,17 @@ function AiTab({ lang, cur, postId, tags, setTags, set, setLang, goContent }: {
             </button>
           ))}
         </div>
-        <small className="hint">Kết quả áp dụng cho bản {LANG_NAME[lang]}. Đổi ngôn ngữ ở trên nếu cần.</small>
+        <small className="hint">Kết quả dùng cho bản {LANG_NAME[lang]}.</small>
       </div>
       {busy && <div className="card"><small className="hint"><Sparkles size={13} /> AI đang viết…</small><Sk h={12} /><Sk h={12} w="80%" /><Sk h={12} w="60%" /></div>}
       {out && !busy && (
         <div className="card">
           {full ? (
             <div className="px-seo">
-              {([["Từ khoá chính", `${full.keyword} (${full.intent})`], ["Slug", full.slug], ["Tiêu đề", full.title], ["Thẻ title", full.seo_title], ["Meta description", full.seo_desc], ["Tóm tắt", full.excerpt], ["Tag", full.tags.join(", ")]] as [string, string][]).map(([k, v]) => (
+              {([["Từ khoá chính", `${full.keyword} (${full.intent})`], ["Đường dẫn", full.slug], ["Tiêu đề", full.title], ["Tiêu đề trên Google", full.seo_title], ["Mô tả trên Google", full.seo_desc], ["Tóm tắt", full.excerpt], ["Từ khoá gắn bài", full.tags.join(", ")]] as [string, string][]).map(([k, v]) => (
                 <div key={k}><small className="hint">{k}</small><div>{v || "—"}</div></div>
               ))}
-              {full.alts.length > 0 && <div><small className="hint">Alt ảnh ({full.alts.length})</small>{full.alts.map((a) => <div key={a.src}>• {a.alt}</div>)}</div>}
+              {full.alts.length > 0 && <div><small className="hint">Mô tả ảnh ({full.alts.length})</small>{full.alts.map((a) => <div key={a.src}>• {a.alt}</div>)}</div>}
               {full.issues.length > 0 && <div><small className="hint">Góp ý</small>{full.issues.map((i, n) => <div key={n}>• {i}</div>)}</div>}
             </div>
           ) : <div className="px-out"><Md text={out.text} /></div>}
@@ -623,7 +623,7 @@ function AiTab({ lang, cur, postId, tags, setTags, set, setLang, goContent }: {
             {out.task === "excerpt" && <button className="ghost" onClick={() => { set({ excerpt: out.text }); applied("Đã dùng làm đoạn trích"); }}>Dùng làm đoạn trích</button>}
             {out.task === "author_note" && <button className="ghost" onClick={() => { set({ author_note: out.text.trim(), author_note_by: "ai" }); applied("Đã điền lời bình"); }}>Dùng làm lời bình</button>}
             {full && <button className="ghost" onClick={() => applyFull(full)}>Áp dụng tất cả</button>}
-            {seo && <button className="ghost" onClick={() => { set({ seo_title: seo.title ?? cur.seo_title, seo_desc: seo.description ?? cur.seo_desc }); applied("Đã dùng cho SEO"); }}>Dùng cho SEO</button>}
+            {seo && <button className="ghost" onClick={() => { set({ seo_title: seo.title ?? cur.seo_title, seo_desc: seo.description ?? cur.seo_desc }); applied("Đã điền cho Google"); }}>Dùng cho Google</button>}
             {out.task === "translate" && <button className="ghost" onClick={applyTranslate}>Đưa vào bản {other.toUpperCase()}</button>}
             <button className="ghost" onClick={() => { void navigator.clipboard?.writeText(out.text).then(() => say("Đã sao chép"), () => say("Không sao chép được", "error")); }}>Sao chép</button>
           </div>
@@ -650,7 +650,7 @@ export const PX_CSS = `
 .px-tools{display:flex;flex-wrap:wrap;gap:8px}.px-tools .ghost{flex:1 1 45%;min-height:44px;font-size:14px}
 .px-seo{display:flex;flex-direction:column;gap:8px;font-size:14px;overflow-wrap:anywhere}.px-out{max-height:320px;overflow-y:auto}
 .px-bl{border:1px solid var(--sep);border-radius:14px;padding:10px;display:flex;flex-direction:column;gap:8px;background:var(--bg)}
-.px-bl-h{display:flex;align-items:center;gap:6px}.px-ib{width:40px;height:40px;border-radius:10px;display:grid;place-items:center;flex:none;background:var(--bg2)}.px-ib:disabled{opacity:.35}
+.px-bl-h{display:flex;align-items:center;gap:6px}.px-ib{width:44px;height:44px;border-radius:10px;display:grid;place-items:center;flex:none;background:var(--bg2)}.px-ib:disabled{opacity:.35}
 .px-lang{display:flex;gap:8px;align-items:flex-start}.px-lang>em{font-style:normal;font-size:11px;font-weight:700;text-transform:uppercase;color:var(--hint);padding-top:13px;width:22px;flex:none}
 `;
 

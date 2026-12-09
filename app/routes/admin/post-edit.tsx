@@ -165,48 +165,102 @@ export default function PostEdit() {
     <Form method="post" onSubmit={() => dispatch(actions.setDirty(false))}>
       <input type="hidden" name="type" value={type} />
       <PageHead title={post ? (cur.title || "Sửa bài") : type === "page" ? "Trang mới" : "Bài viết mới"}>
-        {post && <Status s={post.status} />}
-        {live && <a className="btn btn-ghost btn-sm" href={live} target="_blank"><Icon name="external" size={15} /> Xem</a>}
-        <button type="button" className="btn btn-sm" onClick={() => dispatch(actions.togglePreview())}>{preview ? "Soạn" : "Xem trước"}</button>
-        <button type="button" className="btn btn-sm" onClick={() => dispatch(actions.toggleAi())}><Icon name="ai" size={15} /> AI</button>
-        <button className="btn btn-primary" name="intent" value="save" disabled={nav.state !== "idle"}>{nav.state !== "idle" ? "Đang lưu…" : "Lưu"}</button>
+        <button type="button" className="btn min-h-11" onClick={() => dispatch(actions.togglePreview())}>{preview ? "Quay lại soạn" : "Xem trước"}</button>
+        <button type="button" className="btn min-h-11" onClick={() => dispatch(actions.toggleAi())}><Icon name="ai" size={15} /> Nhờ AI</button>
+        <button className="btn btn-primary min-h-11" name="intent" value="save" disabled={nav.state !== "idle"}>{nav.state !== "idle" ? "Đang lưu…" : "Lưu"}</button>
       </PageHead>
 
-      <div className={`grid gap-4 sm:gap-6 ${aiOpen ? "xl:grid-cols-[1fr_340px]" : "xl:grid-cols-[1fr_300px]"}`}>
-        <div className="grid gap-3 sm:gap-4 min-w-0">
-          <div className="flex gap-1">
+      <div className="mx-auto grid max-w-3xl gap-3 sm:gap-4 min-w-0">
+          <div className="flex flex-wrap gap-1">
             {LANGS.map((l) => (
               <button key={l} type="button" onClick={() => dispatch(actions.setActiveLang(l))}
-                className={`btn btn-sm ${activeLang === l ? "!bg-ink !text-bg" : ""}`}>{LANG_NAMES[l]}{trs[l].title ? "" : " (trống)"}</button>
+                className={`btn min-h-11 ${activeLang === l ? "!bg-ink !text-bg" : ""}`}>{LANG_NAMES[l]}{trs[l].title ? "" : " (chưa viết)"}</button>
             ))}
           </div>
           {LANGS.map((l) => (
             <div key={l} className={l === activeLang ? "grid gap-4" : "hidden"}>
-              <input className="input !text-2xl !font-semibold" name={`${l}.title`} placeholder="Tiêu đề" value={trs[l].title} onChange={(e) => set(l, { title: e.target.value })} />
-              <label className="field">Slug (đường dẫn)
-                <input className="input font-mono text-sm" name={`${l}.slug`} placeholder={trs[l].title ? `tự tạo: ${slugText(trs[l].title)}` : "tự tạo từ tiêu đề"} value={trs[l].slug ?? ""} onChange={(e) => set(l, { slug: e.target.value })} />
-              </label>
-              <label className="field">Tóm tắt
-                <textarea className="input !min-h-16" name={`${l}.excerpt`} value={trs[l].excerpt ?? ""} onChange={(e) => set(l, { excerpt: e.target.value })} />
-              </label>
+              <input className="input !text-2xl !font-semibold" name={`${l}.title`} aria-label="Tiêu đề bài" placeholder="Tiêu đề bài viết" value={trs[l].title} onChange={(e) => set(l, { title: e.target.value })} />
               <div className={preview && l === activeLang ? "hidden" : "field"}>
-                <span>Nội dung (Markdown)</span>
-                <textarea className="input font-mono text-[15px] !min-h-[55dvh]" name={`${l}.body`} value={trs[l].body} onChange={(e) => set(l, { body: e.target.value })} />
+                <span>Nội dung bài</span>
+                <textarea className="input text-[16px] !min-h-[55dvh]" name={`${l}.body`} value={trs[l].body} onChange={(e) => set(l, { body: e.target.value })} />
               </div>
               {preview && l === activeLang && <div className="card p-4 sm:p-6 prose-cms" dangerouslySetInnerHTML={{ __html: html }} />}
-              {type === "post" && <AuthorNoteField lang={l} tr={trs[l]} onChange={(p) => set(l, p)} />}
-              <details className="card p-3 sm:p-4">
-                <summary className="font-bold cursor-pointer">SEO</summary>
-                <div className="grid gap-3 mt-3">
-                  <label className="field">Tiêu đề SEO <input className="input" name={`${l}.seo_title`} maxLength={120} value={trs[l].seo_title ?? ""} onChange={(e) => set(l, { seo_title: e.target.value })} /></label>
-                  <label className="field">Mô tả SEO <textarea className="input !min-h-16" name={`${l}.seo_desc`} maxLength={300} value={trs[l].seo_desc ?? ""} onChange={(e) => set(l, { seo_desc: e.target.value })} /></label>
-                </div>
-              </details>
             </div>
           ))}
-        </div>
 
-        <aside className="grid gap-3 sm:gap-4 content-start">
+          <div className="card p-3 sm:p-4 grid gap-2">
+            <span className="font-bold text-sm">Ảnh bìa</span>
+            <input type="hidden" name="cover_media" value={cover?.id ?? ""} />
+            {cover?.url ? <img src={cover.url} alt="Ảnh bìa" className="rounded-xl aspect-video object-cover" /> : <div className="rounded-xl aspect-video bg-bg grid place-items-center text-muted text-sm font-bold">Chưa có ảnh</div>}
+            <div className="flex flex-wrap gap-2">
+              <button type="button" className="btn min-h-11" onClick={() => setPicking(true)}>{cover ? "Đổi ảnh" : "Chọn ảnh"}</button>
+              {cover && <button type="button" className="btn btn-ghost min-h-11" onClick={() => { setCover(null); dispatch(actions.setDirty(true)); }}>Bỏ ảnh</button>}
+            </div>
+          </div>
+
+          <div className="card p-3 sm:p-4 grid gap-3">
+            {type === "post" && (
+              <>
+                <div className="field">Chuyên mục
+                  <Select label="Chuyên mục" name="category_id" defaultValue={post?.category_id ?? ""} options={[{ value: "", label: "— Không chọn —" }, ...cats.map((c) => ({ value: c.id, label: c.name }))]} />
+                </div>
+                <div className="field">Chiến dịch
+                  <Select label="Chiến dịch" name="campaign" defaultValue={post?.campaign ?? ""} options={[{ value: "", label: "— Chưa gắn —" }, { value: "owner", label: "Chủ quán" }, { value: "gamer", label: "Cộng đồng game" }]} />
+                </div>
+              </>
+            )}
+            <div className="field">Trạng thái bài
+              <Select label="Trạng thái bài" name="status" defaultValue={post?.status ?? "draft"} options={[
+                { value: "draft", label: "Bản nháp" }, { value: "review", label: "Chờ duyệt" },
+                ...(canPublish ? [{ value: "scheduled", label: "Hẹn giờ đăng" }, { value: "published", label: "Đăng" }, { value: "archived", label: "Cất đi" }] : []),
+              ]} />
+            </div>
+            {canPublish && <label className="field">Giờ đăng (giờ Việt Nam) <span className="font-normal text-muted">(không bắt buộc)</span><DateTimeInput name="published_at" defaultValue={post?.published_at} /></label>}
+            {post && <div className="flex flex-wrap items-center gap-2 text-sm"><Status s={post.status} />{live && <a className="btn btn-ghost min-h-11" href={live} target="_blank" rel="noreferrer"><Icon name="external" size={15} /> Xem bài trên web</a>}</div>}
+          </div>
+
+          {LANGS.map((l) => (
+            <details key={l} open className={`card p-3 sm:p-4 ${l === activeLang ? "" : "hidden"}`}>
+              <summary className="min-h-11 cursor-pointer font-bold leading-[2.75rem]">Hiển thị trên Google</summary>
+              <div className="grid gap-3 mt-1">
+                <label className="field">Tiêu đề trên Google <span className="font-normal text-muted">(không bắt buộc)</span>
+                  <input className="input" name={`${l}.seo_title`} maxLength={120} placeholder="Ví dụ: Bảng giá thuê máy lạnh 2026" value={trs[l].seo_title ?? ""} onChange={(e) => set(l, { seo_title: e.target.value })} />
+                </label>
+                <label className="field">Mô tả trên Google <span className="font-normal text-muted">(không bắt buộc)</span>
+                  <textarea className="input !min-h-16" name={`${l}.seo_desc`} maxLength={300} placeholder="Một hai câu nói bài này có gì" value={trs[l].seo_desc ?? ""} onChange={(e) => set(l, { seo_desc: e.target.value })} />
+                </label>
+                <label className="field">Đường dẫn bài
+                  <input className="input text-sm" name={`${l}.slug`} placeholder={trs[l].title ? `Tự tạo: ${slugText(trs[l].title)}` : "Tự tạo từ tiêu đề"} value={trs[l].slug ?? ""} onChange={(e) => set(l, { slug: e.target.value })} />
+                </label>
+                <label className="field">Đoạn tóm tắt <span className="font-normal text-muted">(không bắt buộc)</span>
+                  <textarea className="input !min-h-16" name={`${l}.excerpt`} placeholder="Một hai câu hiện dưới tiêu đề bài" value={trs[l].excerpt ?? ""} onChange={(e) => set(l, { excerpt: e.target.value })} />
+                </label>
+              </div>
+            </details>
+          ))}
+          {type === "post" && <SeoCheck tr={cur} hasCover={!!cover} />}
+
+          <details className="card p-3 sm:p-4">
+            <summary className="min-h-11 cursor-pointer font-bold leading-[2.75rem]">Nâng cao</summary>
+            <div className="grid gap-3 mt-1">
+              {type === "post" && <label className="field">Thẻ gắn bài <span className="font-normal text-muted">(cách nhau bằng dấu phẩy)</span><input className="input" name="tags" placeholder="Ví dụ: máy lạnh, mẹo hay" value={tagText} onChange={(e) => { setTagText(e.target.value); dispatch(actions.setDirty(true)); }} /></label>}
+              {type === "post" && LANGS.map((l) => <div key={l} className={l === activeLang ? "" : "hidden"}><AuthorNoteField lang={l} tr={trs[l]} onChange={(p) => set(l, p)} /></div>)}
+              {!!revisions.length && (
+                <details>
+                  <summary className="min-h-11 cursor-pointer text-sm font-bold leading-[2.75rem]">Lịch sử sửa ({revisions.length})</summary>
+                  <ul className="text-sm mt-1 grid gap-1">
+                    {revisions.map((r) => <li key={r.id}><span className="uppercase font-bold">{r.lang}</span> · {fmtDate(r.at)} · {r.user ?? "?"}</li>)}
+                  </ul>
+                </details>
+              )}
+              {post && (
+                <button className="btn btn-danger min-h-11 justify-self-start" name="intent" value="delete" onClick={(e) => { if (!confirm("Xoá hẳn bài này?")) e.preventDefault(); }}>Xoá bài</button>
+              )}
+            </div>
+          </details>
+          <Link to="/admin/posts" className="inline-flex min-h-11 items-center gap-1 text-sm font-medium text-muted"><Icon name="back" size={15} /> Về danh sách</Link>
+
+        <div className="order-first grid gap-3 sm:gap-4 content-start empty:hidden">
           {aiOpen && (
             <AiPanel ctx={{ lang: activeLang, title: cur.title, body: cur.body, postId: post?.id, slug: cur.slug ?? "", seoTitle: cur.seo_title ?? "", seoDesc: cur.seo_desc ?? "", excerpt: cur.excerpt ?? "", tags: tagText }} onApply={(a) => {
               if (a.seoFull) {
@@ -216,7 +270,7 @@ export default function PostEdit() {
                 for (const x of s.alts) body = body.replace(new RegExp(`!\\[[^\\]]*\\]\\(${x.src.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`, "g"), `![${x.alt}](${x.src}`);
                 set(activeLang, { slug: s.slug, seo_title: s.seo_title, seo_desc: s.seo_desc, excerpt: s.excerpt || cur.excerpt, body, ...(cur.title ? {} : { title: s.title }) });
                 if (s.tags.length && type === "post") setTagText(s.tags.join(", "));
-                dispatch(actions.toast("ok", "Đã áp dụng gợi ý SEO — kiểm tra lại rồi lưu"));
+                dispatch(actions.toast("ok", "Đã dùng gợi ý. Hãy đọc lại rồi bấm Lưu."));
               }
               if (a.body !== undefined) set(activeLang, { body: a.body });
               if (a.append) set(activeLang, { body: `${cur.body}\n\n${a.append}`.trim() });
@@ -225,45 +279,7 @@ export default function PostEdit() {
               if (a.translate) { const o = activeLang === "vi" ? "en" : "vi"; set(o, { title: a.translate.title, body: a.translate.body, slug: "" }); dispatch(actions.setActiveLang(o)); }
             }} />
           )}
-          <div className="card p-3 sm:p-4 grid gap-3">
-            <label className="field">Trạng thái
-              <Select label="Trạng thái" name="status" defaultValue={post?.status ?? "draft"} options={[
-                { value: "draft", label: "Nháp" }, { value: "review", label: "Chờ duyệt" },
-                ...(canPublish ? [{ value: "scheduled", label: "Hẹn giờ" }, { value: "published", label: "Đăng" }, { value: "archived", label: "Lưu trữ" }] : []),
-              ]} />
-            </label>
-            {canPublish && <label className="field">Thời điểm đăng (giờ VN)<DateTimeInput name="published_at" defaultValue={post?.published_at} /></label>}
-            {type === "post" && (
-              <label className="field">Chuyên mục
-                <Select label="Chuyên mục" name="category_id" defaultValue={post?.category_id ?? ""} options={[{ value: "", label: "— Không —" }, ...cats.map((c) => ({ value: c.id, label: c.name }))]} />
-                <Select label="Chiến dịch / đối tượng" name="campaign" defaultValue={post?.campaign ?? ""} options={[{ value: "", label: "— Chưa gắn —" }, { value: "owner", label: "Chủ quán" }, { value: "gamer", label: "Cộng đồng game" }]} />
-              </label>
-            )}
-            {type === "post" && <label className="field">Tag (phẩy để ngăn cách)<input className="input" name="tags" value={tagText} onChange={(e) => { setTagText(e.target.value); dispatch(actions.setDirty(true)); }} /></label>}
-          </div>
-          <div className="card p-3 sm:p-4 grid gap-2">
-            <span className="font-bold text-sm">Ảnh bìa</span>
-            <input type="hidden" name="cover_media" value={cover?.id ?? ""} />
-            {cover?.url ? <img src={cover.url} alt="" className="rounded-xl aspect-video object-cover" /> : <div className="rounded-xl aspect-video bg-bg grid place-items-center text-muted text-sm font-bold">Chưa có</div>}
-            <div className="flex gap-2">
-              <button type="button" className="btn btn-sm" onClick={() => setPicking(true)}>Chọn ảnh</button>
-              {cover && <button type="button" className="btn btn-sm btn-ghost" onClick={() => { setCover(null); dispatch(actions.setDirty(true)); }}>Bỏ</button>}
-            </div>
-          </div>
-          {type === "post" && <SeoCheck tr={cur} hasCover={!!cover} />}
-          {!!revisions.length && (
-            <details className="card p-3 sm:p-4">
-              <summary className="font-bold text-sm cursor-pointer">Lịch sử sửa ({revisions.length})</summary>
-              <ul className="text-sm mt-2 grid gap-1">
-                {revisions.map((r) => <li key={r.id}><span className="uppercase font-bold">{r.lang}</span> · {fmtDate(r.at)} · {r.user ?? "?"}</li>)}
-              </ul>
-            </details>
-          )}
-          {post && (
-            <button className="btn btn-sm btn-danger justify-self-start" name="intent" value="delete" onClick={(e) => { if (!confirm("Xoá vĩnh viễn bài này?")) e.preventDefault(); }}>Xoá bài</button>
-          )}
-          <Link to="/admin/posts" className="text-sm font-medium text-muted inline-flex items-center gap-1"><Icon name="back" size={15} /> Danh sách</Link>
-        </aside>
+        </div>
       </div>
       {picking && <MediaPicker onClose={() => setPicking(false)} onPick={(m) => { setCover({ id: m.id, url: m.url }); setPicking(false); dispatch(actions.setDirty(true)); }} />}
     </Form>
@@ -280,18 +296,18 @@ function AuthorNoteField({ lang, tr, onChange }: { lang: Lang; tr: Tr; onChange:
   return (
     <div className="card grid gap-2 p-3 sm:p-4">
       <div className="flex flex-wrap items-center gap-2">
-        <span className="font-semibold">Lời bình của tác giả</span>
-        {tr.author_note && <span className={`badge ${tr.author_note_by === "ai" ? "text-accent" : "text-success"}`}>{tr.author_note_by === "ai" ? "AI soạn" : "Tác giả viết"}</span>}
-        <button type="button" className="btn btn-sm ml-auto" disabled={ai.isPending || tr.body.trim().length < 200} onClick={write}>
-          <Icon name="ai" size={14} /> {ai.isPending ? "AI đang viết…" : tr.author_note ? "AI viết lại từ ý của bạn" : "AI viết nháp"}
+        <span className="font-semibold">Cảm nhận của tác giả <span className="font-normal text-muted">(không bắt buộc)</span></span>
+        {tr.author_note && <span className={`badge ${tr.author_note_by === "ai" ? "text-accent" : "text-success"}`}>{tr.author_note_by === "ai" ? "AI viết" : "Bạn viết"}</span>}
+        <button type="button" className="btn min-h-11 sm:ml-auto" disabled={ai.isPending || tr.body.trim().length < 200} onClick={write}>
+          <Icon name="ai" size={14} /> {ai.isPending ? "AI đang viết…" : tr.author_note ? "AI viết lại" : "AI viết giúp"}
         </button>
       </div>
       <textarea className="input !min-h-28" name={`${lang}.author_note`} maxLength={2000} value={tr.author_note ?? ""}
-        placeholder="Ngẫm nghĩ, cảm xúc, góc nhìn chuyên môn của bạn về chủ đề này… Để trống: AI sẽ soạn khi bài được đăng."
+        placeholder="Vài dòng cảm nhận của bạn. Để trống thì AI viết khi đăng bài."
         onChange={(e) => onChange({ author_note: e.target.value, author_note_by: "author" })} />
       <input type="hidden" name={`${lang}.author_note_by`} value={tr.author_note ? tr.author_note_by ?? "author" : ""} />
       {ai.error && <p className="text-sm text-danger">{ai.error.message}</p>}
-      <p className="text-xs text-muted">Sửa lại lời AI viết → tính là của tác giả. Lời do AI soạn sẽ ghi rõ trên trang để minh bạch với người đọc.</p>
+      <p className="text-xs text-muted">Phần do AI viết sẽ được ghi rõ trên bài.</p>
     </div>
   );
 }

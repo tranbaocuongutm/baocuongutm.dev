@@ -7,12 +7,12 @@ import { ErrorState, Head, Primary, Sheet, SkRows, confirmTg, haptic, useApp, us
 import { Css, Lbl, SecretBox, useRun } from "./shared";
 
 /** Quên mật khẩu cũ: bot gửi link đặt lại vào chat riêng (dùng một lần, 15 phút) */
-export function PwLinkRow({ text = "Quên mật khẩu? Đặt lại qua Telegram", sub = "Bot gửi link một lần vào chat riêng, hết hạn 15 phút" }: { text?: string; sub?: string }) {
+export function PwLinkRow({ text = "Quên mật khẩu? Đặt lại qua Telegram", sub = "Liên kết gửi vào Telegram, dùng được 15 phút" }: { text?: string; sub?: string }) {
   const { api, say } = useApp();
   const [busy, setBusy] = useState(false);
   const go = async () => {
     setBusy(true);
-    try { await api("pwLink"); haptic("ok"); say("Đã gửi link vào chat với bot. Đóng app để mở link.", "success"); }
+    try { await api("pwLink"); haptic("ok"); say("Đã gửi liên kết vào Telegram. Đóng app để mở.", "success"); }
     catch (e) { haptic("err"); say((e as Error).message, "error"); } finally { setBusy(false); }
   };
   return <button className="px-sec" disabled={busy} onClick={() => void go()}><KeyRound size={20} className="lead" /><span className="grow"><b>{busy ? "Đang gửi…" : text}</b><small className="hint" style={{ display: "block" }}>{sub}</small></span></button>;
@@ -20,7 +20,7 @@ export function PwLinkRow({ text = "Quên mật khẩu? Đặt lại qua Telegra
 
 type Acc = { u: { id: string; email: string; name: string; role: string; locale: string }; sessions: { ip: string | null; user_agent: string | null; created_at: number }[] };
 type Tok = { id: string; name: string; prefix: string; scopes: string; last_used_at: number | null; expires_at: number | null; created_at: number; owner: string };
-const SCOPE_LABEL: Record<string, string> = { "content:read": "Đọc nội dung", "content:write": "Ghi nội dung", "crm:read": "Đọc CRM", "crm:write": "Ghi CRM", "media:write": "Tải media", "ai:use": "Dùng AI" };
+const SCOPE_LABEL: Record<string, string> = { "content:read": "Xem nội dung", "content:write": "Sửa nội dung", "crm:read": "Xem khách hàng", "crm:write": "Sửa khách hàng", "media:write": "Tải ảnh lên", "ai:use": "Dùng AI" };
 const ROLE: Record<string, string> = { owner: "Chủ sở hữu", admin: "Quản trị", editor: "Biên tập", author: "Tác giả", sales: "Kinh doanh", viewer: "Chỉ xem" };
 const scopes = (s: string) => { try { return JSON.parse(s) as string[]; } catch { return []; } };
 
@@ -46,27 +46,28 @@ export function AccountSection({ close }: { close: () => void }) {
             <PwLinkRow />
           </div>
           {t.data && (
-            <>
-              <div className="inrow between"><h2>Mã API</h2><button className="ghost fit px-btn" onClick={() => setSheet("token")}><Plus size={15} /> Tạo mã</button></div>
-              <p className="hint small pad0">Dùng header <span className="px-mono">Authorization: Bearer bc_…</span> với /api/v1. Chỉ lưu bản băm; mã chỉ hiện một lần khi tạo.</p>
+            <details className="card" style={{ marginTop: 12 }}>
+              <summary style={{ minHeight: 44, display: "flex", alignItems: "center", fontWeight: 600 }}>Nâng cao: mã kết nối ứng dụng khác</summary>
+              <p className="hint small" style={{ margin: "0 0 8px" }}>Mã chỉ hiện một lần khi tạo.</p>
+              <button className="ghost px-btn" style={{ width: "100%", marginBottom: 10 }} onClick={() => setSheet("token")}><Plus size={15} /> Tạo mã mới</button>
               <TokenList tokens={t.data} reload={t.reload} />
-            </>
+            </details>
           )}
-          <h2>Phiên đăng nhập đang hoạt động</h2>
+          <h2>Thiết bị đang đăng nhập</h2>
           <div className="list">
             {l.data.sessions.map((s, i) => (
               <div key={i} className="row block" style={{ gap: 2 }}>
-                <span style={{ display: "flex", gap: 8, alignItems: "center" }}><Monitor size={15} className="hint" />{fmtDateTime(s.created_at)} · <span className="px-mono">{s.ip ?? "?"}</span></span>
+                <span style={{ display: "flex", gap: 8, alignItems: "center" }}><Monitor size={15} className="hint" />{fmtDateTime(s.created_at)}</span>
                 <small className="hint" style={{ display: "block", wordBreak: "break-word" }}>{s.user_agent}</small>
               </div>
             ))}
-            {!l.data.sessions.length && <p className="hint pad">Không có phiên nào.</p>}
+            {!l.data.sessions.length && <p className="hint pad">Chưa có thiết bị nào.</p>}
           </div>
         </>
       )}
       {sheet === "pw" && <PwSheet close={() => setSheet(null)} />}
       {sheet === "token" && <TokenSheet close={() => setSheet(null)} done={(raw) => { setSheet(null); setSecret(raw); t.reload(); }} />}
-      {secret && <SecretBox title="Mã API mới" secret={secret} note="Sao chép ngay: mã sẽ không hiện lại sau khi đóng." close={() => setSecret(null)} />}
+      {secret && <SecretBox title="Mã mới" secret={secret} note="Hãy chép ngay. Mã sẽ không hiện lại." close={() => setSecret(null)} />}
     </>
   );
 }
@@ -83,7 +84,7 @@ function Profile({ u, reload, hide }: { u: Acc["u"]; reload: () => void; hide: b
     <div className="card">
       <div className="inrow nowrap"><span className="px-av">{(u.name || u.email).slice(0, 1).toUpperCase()}</span><span className="grow"><b>{u.email}</b><small className="hint">{ROLE[u.role] ?? u.role}</small></span></div>
       <Lbl label="Tên hiển thị"><input value={name} maxLength={80} onChange={(e) => setName(e.target.value)} /></Lbl>
-      <Lbl label="Ngôn ngữ giao diện web"><div className="seg" style={{ marginBottom: 0 }}><button className={locale === "vi" ? "on" : ""} onClick={() => setLocale("vi")}>Tiếng Việt</button><button className={locale === "en" ? "on" : ""} onClick={() => setLocale("en")}>English</button></div></Lbl>
+      <Lbl label="Ngôn ngữ"><div className="seg" style={{ marginBottom: 0 }}><button className={locale === "vi" ? "on" : ""} onClick={() => setLocale("vi")}>Tiếng Việt</button><button className={locale === "en" ? "on" : ""} onClick={() => setLocale("en")}>English</button></div></Lbl>
       <Primary native={native} text="Lưu hồ sơ" disabled={!dirty} loading={busy} onClick={() => void save()} />
     </div>
   );
@@ -96,7 +97,7 @@ function PwSheet({ close }: { close: () => void }) {
   const prob = f.next && (f.next.length < 10 ? "Tối thiểu 10 ký tự." : !/[a-zA-Z]/.test(f.next) || !/[0-9]/.test(f.next) ? "Cần có cả chữ và số." : "");
   const mismatch = !!f.confirm && f.confirm !== f.next;
   const ok = !!f.current && !!f.next && !prob && f.next === f.confirm;
-  const save = async () => { if (ok && !busy && await run(() => adm("account", { form: { intent: "password", ...f } }), "Đã đổi mật khẩu, các thiết bị khác đã bị đăng xuất")) close(); };
+  const save = async () => { if (ok && !busy && await run(() => adm("account", { form: { intent: "password", ...f } }), "Đã đổi mật khẩu")) close(); };
   const native = useMainButton({ text: "Đổi mật khẩu", enabled: ok, loading: busy, onClick: () => void save() });
   return (
     <Sheet close={close}>
@@ -113,20 +114,20 @@ function TokenList({ tokens, reload }: { tokens: Tok[]; reload: () => void }) {
   const { adm } = useApp();
   const { busy, run } = useRun();
   const revoke = async (x: Tok) => {
-    if (!(await confirmTg(`Thu hồi mã “${x.name}”? Ứng dụng đang dùng mã này sẽ ngừng hoạt động.`))) return;
+    if (!(await confirmTg(`Thu hồi mã “${x.name}”? Ứng dụng đang dùng mã sẽ ngừng chạy.`))) return;
     if (await run(() => adm("settings", { form: { intent: "revoke", id: x.id } }), "Đã thu hồi mã")) reload();
   };
-  if (!tokens.length) return <div className="list"><p className="hint pad">Chưa có mã API nào.</p></div>;
+  if (!tokens.length) return <div className="list"><p className="hint pad">Chưa có mã nào.</p></div>;
   return (
     <div className="list">
       {tokens.map((x) => (
         <div key={x.id} className="row" style={{ minHeight: 64 }}>
           <span className="grow">
-            <b>{x.name} <span className="px-mono hint">{x.prefix}…</span></b>
+            <b style={{ wordBreak: "break-word" }}>{x.name}</b>
             <small className="hint" style={{ display: "block", whiteSpace: "normal" }}>{scopes(x.scopes).map((s) => SCOPE_LABEL[s] ?? s).join(", ")}</small>
-            <small className="hint" style={{ display: "block" }}>Chủ: {x.owner} · Dùng cuối: {fmtDateTime(x.last_used_at, "chưa dùng")} · Hết hạn: {fmtDateTime(x.expires_at, "không")}</small>
+            <small className="hint" style={{ display: "block", whiteSpace: "normal" }}>Dùng lần cuối: {fmtDateTime(x.last_used_at, "chưa dùng")} · Hết hạn: {fmtDateTime(x.expires_at, "không")}</small>
           </span>
-          <button className="del" style={{ width: 44, height: 44 }} disabled={busy} aria-label={`Thu hồi mã ${x.name}`} onClick={() => void revoke(x)}><Trash2 size={18} /></button>
+          <button className="del" style={{ width: 44, height: 44 }} disabled={busy} title="Thu hồi mã" aria-label={`Thu hồi mã ${x.name}`} onClick={() => void revoke(x)}><Trash2 size={18} /></button>
         </div>
       ))}
     </div>
@@ -148,19 +149,19 @@ function TokenSheet({ close, done }: { close: () => void; done: (raw: string) =>
   const native = useMainButton({ text: "Tạo mã", enabled: ok, loading: busy, onClick: () => void save() });
   return (
     <Sheet close={close}>
-      <h3>Tạo mã API</h3>
-      <Lbl label="Tên"><input value={name} maxLength={60} placeholder="vd: Claude agent" onChange={(e) => setName(e.target.value)} /></Lbl>
-      <Lbl label="Hết hạn sau (ngày)" help="Để trống = không hết hạn."><input inputMode="numeric" value={days} onChange={(e) => setDays(e.target.value.replace(/\D/g, ""))} /></Lbl>
-      <div className="px-lbl"><span>Phạm vi</span></div>
+      <h3>Tạo mã mới</h3>
+      <Lbl label="Tên gợi nhớ"><input value={name} maxLength={60} placeholder="Ví dụ: Trợ lý AI" onChange={(e) => setName(e.target.value)} /></Lbl>
+      <Lbl label="Hết hạn sau (ngày, không bắt buộc)" help="Để trống thì không hết hạn."><input inputMode="numeric" value={days} placeholder="Ví dụ: 30" onChange={(e) => setDays(e.target.value.replace(/\D/g, ""))} /></Lbl>
+      <div className="px-lbl"><span>Được phép</span></div>
       <div className="list">
         {SCOPES.map((s) => (
           <button key={s} className="px-opt" role="checkbox" aria-checked={sel.includes(s)} onClick={() => { haptic("tap"); setSel(sel.includes(s) ? sel.filter((x) => x !== s) : [...sel, s]); }}>
-            <span className="grow"><span style={{ display: "block" }}>{SCOPE_LABEL[s] ?? s}</span><small className="hint px-mono">{s}</small></span>
+            <span className="grow"><span style={{ display: "block" }}>{SCOPE_LABEL[s] ?? s}</span></span>
             <span className="task"><span className={`check ${sel.includes(s) ? "on" : ""}`}>{sel.includes(s) && <Check size={14} />}</span></span>
           </button>
         ))}
       </div>
-      {!ok && <small className="late">Chọn ít nhất một phạm vi.</small>}
+      {!ok && <small className="late">Hãy chọn ít nhất một mục.</small>}
       <Primary native={native} text="Tạo mã" icon={<Plus size={16} />} disabled={!ok} loading={busy} onClick={() => void save()} />
     </Sheet>
   );

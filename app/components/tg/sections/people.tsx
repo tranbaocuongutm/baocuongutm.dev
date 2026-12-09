@@ -40,7 +40,7 @@ function NewLeads({ onOpen }: { onOpen: (id: string) => void }) {
   if (l.loading && !l.data) return <SkRows n={5} />;
   if (l.error && !l.data) return <ErrorState text={l.error} retry={l.reload} />;
   const items = (l.data?.contacts ?? []).slice(0, 30);
-  if (!items.length) return <Empty icon={Users} text="Chưa có khách nào. Khi có người để lại thông tin trên site, họ sẽ hiện ở đây." />;
+  if (!items.length) return <Empty icon={Users} text="Chưa có khách nào. Người để lại thông tin trên website sẽ hiện ở đây." />;
   return (
     <>
       <div className="list">{items.map((c) => <ContactRow key={c.id} c={c} onClick={() => onOpen(c.id)} />)}</div>
@@ -87,7 +87,7 @@ function MailList({ onOpen }: { onOpen: (m: Msg) => void }) {
         </div>
       )}
       {l.loading && !d ? <SkRows n={6} /> : l.error && !d ? <ErrorState text={l.error} retry={l.reload} /> : d && (
-        !d.msgs.length ? <Empty icon={Inbox} text={dq ? "Không có thư nào khớp." : box === "in" ? "Hộp thư trống. Thư gửi tới địa chỉ của site sẽ hiện ở đây." : box === "out" ? "Chưa có thư đã gửi." : "Không có thư rác."} /> : (
+        !d.msgs.length ? <Empty icon={Inbox} text={dq ? "Không tìm thấy thư nào." : box === "in" ? "Hộp thư trống." : box === "out" ? "Chưa có thư đã gửi." : "Không có thư rác."} /> : (
           <div className={`list ${l.loading ? "dim" : ""}`}>
             {d.msgs.map((m) => {
               const on = picked?.has(m.id) ?? false;
@@ -115,7 +115,7 @@ function MailList({ onOpen }: { onOpen: (m: Msg) => void }) {
           <button className="ghost" disabled={!ids.length || busy} onClick={() => bulk("read", "Đã đánh dấu đã đọc")}><MailOpen size={15} /> Đọc</button>
           <button className="ghost" disabled={!ids.length || busy} onClick={() => bulk("unread", "Đã đánh dấu chưa đọc")}><Mail size={15} /> Chưa</button>
           {box === "in" && <button className="ghost" disabled={!ids.length || busy} onClick={() => bulk("spam", "Đã chuyển vào thư rác")}><Ban size={15} /> Rác</button>}
-          <button className="ghost px-danger" disabled={!ids.length || busy} aria-label="Xoá thư đã chọn" onClick={async () => { if (await confirmTg(`Xoá ${ids.length} thư đã chọn?`)) bulk("delete", "Đã xoá thư"); }}><Trash2 size={15} /></button>
+          <button className="ghost px-danger" disabled={!ids.length || busy} title="Xoá thư đã chọn" aria-label="Xoá thư đã chọn" onClick={async () => { if (await confirmTg(`Xoá ${ids.length} thư đã chọn?`)) bulk("delete", "Đã xoá thư"); }}><Trash2 size={15} /> Xoá</button>
         </div>
       )}
     </>
@@ -169,7 +169,7 @@ function MsgView({ msg, onBack, onContact }: { msg: Msg; onBack: () => void; onC
         <>
           <h2>Trả lời {msg.from_addr}</h2>
           <div className="card">
-            <textarea rows={6} value={text} onChange={(e) => setText(e.target.value)} placeholder="Nội dung trả lời…" aria-label="Nội dung trả lời" />
+            <textarea rows={6} value={text} onChange={(e) => setText(e.target.value)} placeholder="Ví dụ: Cảm ơn bạn, mình sẽ liên hệ lại sớm." aria-label="Nội dung trả lời" />
             <Primary native={native} text="Gửi trả lời" icon={<Send size={16} />} disabled={!text.trim()} loading={busy} onClick={() => void reply()} />
           </div>
         </>

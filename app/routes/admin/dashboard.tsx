@@ -21,7 +21,6 @@ type Stats = {
 
 type Health = "ok" | "warn" | "bad" | "off";
 const DOT: Record<Health, string> = { ok: "bg-success", warn: "bg-warning", bad: "bg-danger", off: "bg-muted/40" };
-const HEALTH_TEXT: Record<Health, string> = { ok: "Ổn", warn: "Cần chú ý", bad: "Lỗi", off: "Đang tắt" };
 const POSTS_ORDER = ["published", "scheduled", "review", "draft", "archived"];
 const CRON_MAX_MIN = 15;
 
@@ -90,24 +89,10 @@ export async function loader({ context }: Route.LoaderArgs) {
 
 export const meta = () => [{ title: "Tổng quan — CMS" }];
 
-type SysTileProps = { icon: string; label: string; value: string; sub: string; health: Health; to: string; wide?: boolean };
+const KIND_LABEL: Record<string, string> = { note: "Ghi chú", call: "Cuộc gọi", email: "Email", meeting: "Cuộc hẹn", task: "Việc", stage: "Giai đoạn" };
+const STAGE_LABEL: Record<string, string> = { new: "Mới", proposal: "Báo giá", negotiation: "Thương lượng", won: "Chốt", lost: "Mất" };
 
-function SysTile({ icon, label, value, sub, health, to, wide }: SysTileProps) {
-  // Số thuần → cỡ lớn; chữ/đơn vị ("39 phút", "Đã kết nối") → cỡ nhỏ để không vỡ dòng trên 375px
-  const big = /^\d+$/.test(value);
-  return (
-    <Link to={to} title={HEALTH_TEXT[health]} className={`card block min-w-0 p-3.5 sm:p-5 hover:shadow-md transition ${wide ? "lg:col-span-2" : ""}`}>
-      <div className="flex min-w-0 items-start gap-2 text-xs font-semibold uppercase tracking-wider text-muted">
-        <span className="shrink-0"><Icon name={icon} size={16} /></span>
-        <span className="min-w-0 break-words leading-tight">{label}</span>
-        <span className={`ml-auto mt-0.5 size-2.5 shrink-0 rounded-full ${DOT[health]}`} aria-hidden />
-        <span className="sr-only">{HEALTH_TEXT[health]}</span>
-      </div>
-      <div className={`mt-1 min-w-0 break-words font-semibold ${big ? "text-2xl sm:text-3xl" : "text-lg sm:text-xl"}`}>{value}</div>
-      <div className="min-w-0 break-words text-sm font-semibold text-muted">{sub}</div>
-    </Link>
-  );
-}
+type Issue = { text: string; to: string; health: Health };
 
 export default function Dashboard() {
   const { user } = useRouteLoaderData<typeof layoutLoader>("routes/admin/layout")!;
@@ -116,45 +101,15 @@ export default function Dashboard() {
   const postN = (s: string) => postRows.find((p) => p.status === s)?.n ?? 0;
   const postTotal = postRows.reduce((a, b) => a + b.n, 0);
 
-  // Thẻ hiển thị theo quyền — thẻ không có quyền không được tạo
-  const sysTiles: SysTileProps[] = [];
-  if (sys.posts) sysTiles.push({
-    icon: "posts", label: "Bài viết", value: String(postTotal), health: sys.posts.health,
-    sub: `${postN("review")} chờ duyệt · ${postN("draft")} nháp`,
-    to: postN("review") ? "/admin/posts?status=review" : "/admin/posts",
-  });
-  sysTiles.push({
-    icon: "checkCircle", label: "Việc mở", value: String(sys.tasks.open), health: sys.tasks.health,
-    sub: sys.tasks.late ? `${sys.tasks.late} quá hạn` : "Không có việc quá hạn",
-    to: sys.tasks.late ? "/admin/tasks?f=late" : "/admin/tasks",
-  });
-  if (sys.mail) sysTiles.push({
-    icon: "mail", label: "Thư mới", value: String(sys.mail.unread), health: sys.mail.health,
-    sub: `${sys.mail.failed} thư gửi lỗi`, to: "/admin/inbox",
-  });
-  if (sys.cron) {
-    const { min, at, linked, health } = sys.cron;
-    const value = min === null ? "—" : min < 1 ? "< 1 phút" : `${min} phút`;
-    const sub = !linked ? "Cần kết nối Telegram để theo dõi"
-      : at === null ? "Chưa ghi nhận lần chạy nào"
-      : `Lần chạy cuối: ${fmtDate(at)}${health === "bad" ? ` · quá ${CRON_MAX_MIN} phút` : ""}`;
-    sysTiles.push({ icon: "history", label: "Cron", value, health, sub, to: "/admin/settings" });
-  }
-  if (sys.tg) {
-    const { linked, admins, bot, hasToken, health } = sys.tg;
-    // Thiếu token thì không bao giờ báo "Đã kết nối"
-    sysTiles.push({
-      icon: "bot", label: "Telegram", wide: true, health,
-      value: !hasToken ? "Thiếu token" : !linked ? "Chưa liên kết" : "Đã kết nối",
-      sub: !hasToken ? "Chưa cài mã bot (secret)" : !linked ? "Chưa có quản trị viên" : `${admins} quản trị viên${bot ? ` · @${bot}` : ""}`,
-      to: "/admin/settings",
-    });
-  }
-  if (sys.ai) sysTiles.push({
-    icon: "ai", label: "AI", wide: true, health: sys.ai.health,
-    value: sys.ai.on ? "Đang bật" : "Đang tắt",
-    sub: "Module AI trong Extensions", to: "/admin/extensions",
-  });
+  // Mọi việc cần xem, nói bằng lời thường — chỉ theo quyền của người dùng
+  const issues: Issue[] = [];
+  if (sys.posts && postN("review") > 0) issues.push({ text: `${postN("review")} bài đang chờ duyệt`, to: "/admin/posts?status=review", health: "warn" });
+  if (sys.tasks.late > 0) issues.push({ text: `${sys.tasks.late} việc quá hạn`, to: "/admin/tasks?f=late", health: "warn" });
+  if (sys.mail && sys.mail.failed > 0) issues.push({ text: `${sys.mail.failed} thư gửi không được`, to: "/admin/inbox", health: "bad" });
+  if (sys.mail && sys.mail.unread > 0) issues.push({ text: `${sys.mail.unread} thư chưa đọc`, to: "/admin/inbox", health: "warn" });
+  if (sys.cron && sys.cron.health === "bad") issues.push({ text: "Việc tự động có vẻ đã dừng", to: "/admin/settings", health: "bad" });
+  if (sys.tg && sys.tg.health !== "ok") issues.push({ text: sys.tg.hasToken ? "Telegram chưa nối với quản trị viên" : "Telegram chưa được cài đặt", to: "/admin/settings", health: sys.tg.health });
+  const allGood = issues.length === 0;
 
   const { data, isLoading } = useQuery({ queryKey: ["stats"], queryFn: () => api<Stats>("/api/admin/stats"), refetchInterval: 60_000 });
   const count = (arr: { n: number }[] | undefined) => arr?.reduce((a, b) => a + b.n, 0) ?? 0;
@@ -162,27 +117,42 @@ export default function Dashboard() {
   const pipeline = data?.deals.filter((d) => !["won", "lost"].includes(d.stage)).reduce((a, b) => a + b.total, 0) ?? 0;
   const won = data?.deals.find((d) => d.stage === "won")?.total ?? 0;
   const tiles = [
-    { label: "Bài viết đã đăng", value: String(published), sub: `${count(data?.posts)} tổng`, to: "/admin/posts" },
-    { label: "Khách hàng", value: String(count(data?.contacts)), sub: `${data?.contacts.find((c) => c.stage === "lead")?.n ?? 0} lead mới`, to: "/admin/crm" },
-    { label: "Pipeline đang mở", value: fmtVnd(pipeline), sub: `Đã chốt ${fmtVnd(won)}`, to: "/admin/crm?view=pipeline" },
-    { label: "Media", value: String(data?.media.n ?? 0), sub: `${((data?.media.bytes ?? 0) / 1048576).toFixed(1)} MB trên R2`, to: "/admin/media" },
+    { label: "Bài đã đăng", value: String(published), sub: `${count(data?.posts)} bài tất cả`, to: "/admin/posts" },
+    { label: "Khách hàng", value: String(count(data?.contacts)), sub: `${data?.contacts.find((c) => c.stage === "lead")?.n ?? 0} khách mới`, to: "/admin/crm" },
+    { label: "Đơn đang theo", value: fmtVnd(pipeline), sub: `Đã chốt ${fmtVnd(won)}`, to: "/admin/crm?view=pipeline" },
+    { label: "Ảnh và tệp", value: String(data?.media.n ?? 0), sub: `${((data?.media.bytes ?? 0) / 1048576).toFixed(1)} MB đã dùng`, to: "/admin/media" },
   ];
   return (
     <>
       <PageHead title={`Chào ${user.name.split(" ").pop()}`}>
-        <Link to="/admin/pages" className="btn">Quản lý trang</Link>
-        <Link to="/admin/posts/new" className="btn btn-primary"><Icon name="plus" size={16} /> Bài viết mới</Link>
+        <Link to="/admin/pages" className="btn min-h-11">Các trang</Link>
+        <Link to="/admin/posts/new" className="btn btn-primary min-h-11"><Icon name="plus" size={16} /> Viết bài mới</Link>
       </PageHead>
-      {sysTiles.length > 0 && (
       <section aria-labelledby="sys-h" className="mb-5 sm:mb-8">
-        <h2 id="sys-h" className="font-semibold text-lg mb-3">Trạng thái hệ thống</h2>
-        <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-          {sysTiles.map((t) => <SysTile key={t.label} {...t} />)}
+        <h2 id="sys-h" className="sr-only">Tình hình chung</h2>
+        <div className="card min-w-0 p-3.5 sm:p-5">
+          <div className="flex min-w-0 items-center gap-2">
+            <span className={`size-2.5 shrink-0 rounded-full ${allGood ? DOT.ok : DOT.warn}`} aria-hidden />
+            <b className="min-w-0 break-words">{allGood ? "Mọi thứ đang chạy tốt" : "Cần xem:"}</b>
+          </div>
+          {!allGood && (
+            <ul className="mt-2 divide-y divide-dashed divide-muted/40">
+              {issues.map((i) => (
+                <li key={i.text}>
+                  <Link to={i.to} className="flex min-h-11 min-w-0 items-center gap-2 py-2">
+                    <span className={`size-2 shrink-0 rounded-full ${DOT[i.health]}`} aria-hidden />
+                    <span className="min-w-0 flex-1 break-words">{i.text}</span>
+                    <span className="shrink-0 text-sm text-muted">Xem</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
         {sys.posts && (
         <div className="card p-3.5 sm:p-5 mt-3 sm:mt-4">
           <div className="flex items-baseline justify-between gap-2 mb-3">
-            <h3 className="font-semibold">Bài viết theo trạng thái</h3>
+            <h3 className="font-semibold">Bài viết</h3>
             <span className="text-sm text-muted">{postTotal} bài</span>
           </div>
           {postTotal ? (
@@ -210,39 +180,42 @@ export default function Dashboard() {
         </div>
         )}
       </section>
-      )}
       <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         {tiles.map((t, i) => (
-          <Link key={t.label} to={t.to}>
-            <div className="card p-3.5 sm:p-5 hover:shadow-md transition" data-i={i}>
-              <div className="text-xs font-semibold uppercase tracking-wider text-muted">{t.label}</div>
-              <div className="text-2xl font-semibold mt-0.5 sm:text-3xl sm:mt-1">{isLoading ? "…" : t.value}</div>
-              <div className="text-sm font-semibold text-muted">{t.sub}</div>
+          <Link key={t.label} to={t.to} className="block min-w-0">
+            <div className="card min-w-0 p-3.5 sm:p-5 hover:shadow-md transition" data-i={i}>
+              <div className="text-xs font-semibold text-muted">{t.label}</div>
+              <div className="mt-0.5 break-words text-xl font-semibold sm:mt-1 sm:text-3xl">{isLoading ? "…" : t.value}</div>
+              <div className="break-words text-sm text-muted">{t.sub}</div>
             </div>
           </Link>
         ))}
       </div>
       <div className="grid gap-4 sm:gap-6 lg:grid-cols-2 mt-5 sm:mt-8">
         <div className="card p-3.5 sm:p-5">
-          <h2 className="font-semibold mb-3">Lead mới 14 ngày</h2>
-          {data?.leadsWeek.length ? <Bars data={data.leadsWeek.map((d) => ({ label: d.day, value: d.n }))} /> : <p className="text-muted py-6 sm:py-10 text-center">Chưa có lead nào.</p>}
+          <h2 className="font-semibold mb-3">Khách mới 14 ngày qua</h2>
+          {data?.leadsWeek.length ? <Bars data={data.leadsWeek.map((d) => ({ label: d.day, value: d.n }))} /> : <p className="text-muted py-6 sm:py-10 text-center">Chưa có khách mới.</p>}
         </div>
         <div className="card p-3.5 sm:p-5">
-          <h2 className="font-semibold mb-3">Pipeline theo giai đoạn</h2>
+          <h2 className="font-semibold mb-3">Đơn theo giai đoạn</h2>
           <Bars color="var(--success)" format={(n) => (n >= 1e6 ? `${(n / 1e6).toFixed(1)}tr` : String(n))}
-            data={["new", "proposal", "negotiation", "won", "lost"].map((s) => ({ label: s, value: data?.deals.find((d) => d.stage === s)?.total ?? 0 }))} />
+            data={["new", "proposal", "negotiation", "won", "lost"].map((s) => ({ label: STAGE_LABEL[s], value: data?.deals.find((d) => d.stage === s)?.total ?? 0 }))} />
         </div>
       </div>
       {!!data?.activities.length && (
         <section className="mt-5 sm:mt-8">
-          <h2 className="font-semibold text-lg mb-3">Hoạt động CRM gần đây</h2>
+          <h2 className="font-semibold text-lg mb-3">Hoạt động gần đây với khách</h2>
           <div className="card divide-y divide-dashed divide-muted/40">
             {data.activities.map((a) => (
-              <Link key={a.id} to={`/admin/crm/${a.contact_id}`} className="flex gap-3 p-3 hover:bg-bg">
-                <span className="badge text-muted shrink-0">{a.kind}</span>
-                <span className="font-bold shrink-0">{a.name}</span>
-                <span className="text-muted truncate">{a.content}</span>
-                <span className="ml-auto text-xs text-muted shrink-0">{fmtDate(a.created_at)}</span>
+              <Link key={a.id} to={`/admin/crm/${a.contact_id}`} className="block min-h-11 min-w-0 p-3 hover:bg-bg">
+                <div className="flex min-w-0 items-baseline gap-2">
+                  <span className="min-w-0 flex-1 truncate font-bold">{a.name}</span>
+                  <span className="shrink-0 text-xs text-muted">{fmtDate(a.created_at)}</span>
+                </div>
+                <div className="mt-0.5 flex min-w-0 items-center gap-2">
+                  <span className="badge shrink-0 text-muted">{KIND_LABEL[a.kind] ?? a.kind}</span>
+                  <span className="min-w-0 truncate text-sm text-muted">{a.content}</span>
+                </div>
               </Link>
             ))}
           </div>
