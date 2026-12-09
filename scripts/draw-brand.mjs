@@ -14,34 +14,34 @@ const doc = (vb, body) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 
 
 // ---------- Logo: ô vuông cam, chữ "b" + cốc cà phê nét tay, hơi nước pixel ----------
 function logo() {
-  const o = { seed: 7, roughness: 0.9, bowing: 0.8 };
+  const o = { seed: 7, roughness: 0.35, bowing: 0.3, disableMultiStroke: true, disableMultiStrokeFill: true, preserveVertices: true, curveStepCount: 14 };
   const w = { ...o, stroke: C.paper, strokeWidth: 4.6, disableMultiStroke: true };
   return [
-    svg(gen.path("M14 4 H50 Q60 4 60 14 V50 Q60 60 50 60 H14 Q4 60 4 50 V14 Q4 4 14 4 Z", { ...o, fill: C.brand, fillStyle: "solid", stroke: C.ink, strokeWidth: 1.4 })),
+    svg(gen.path("M14 4 H50 Q60 4 60 14 V50 Q60 60 50 60 H14 Q4 60 4 50 V14 Q4 4 14 4 Z", { ...o, fill: C.brand, fillStyle: "solid", stroke: C.ink, strokeWidth: 1.2 })),
     svg(gen.line(15, 14, 15, 44, w)),
     svg(gen.circle(22, 37, 14.5, w)),
     svg(gen.path("M33.5 29.5 H49 V38 A7.75 7.75 0 0 1 33.5 38 Z", { ...w, strokeWidth: 4.6 })),
     svg(gen.path("M49.5 31.5 H50.5 A3.75 3.75 0 0 1 50.5 39 H49", { ...w, strokeWidth: 3.2 })),
     ...[[35, 19, 1], [40, 13.5, 2], [45, 19, 3]].map(([x, y, s]) =>
-      svg(gen.rectangle(x, y, 4, 4, { seed: s, roughness: 0.5, fill: C.paper, fillStyle: "solid", stroke: C.paper, strokeWidth: 0.8 }))),
+      svg(gen.rectangle(x, y, 4, 4, { seed: s, roughness: 0.2, disableMultiStroke: true, preserveVertices: true, fill: C.paper, fillStyle: "solid", stroke: C.paper, strokeWidth: 0.8 }))),
   ].join("");
 }
 
 // ---------- Avatar: nền kem, người cam đeo tai nghe đen ----------
 function avatar() {
-  const o = { seed: 11, roughness: 1.1, bowing: 1 };
-  const solid = (fill, extra = {}) => ({ ...o, fill, fillStyle: "solid", stroke: C.ink, strokeWidth: 2.4, ...extra });
+  const o = { seed: 11, roughness: 0.45, bowing: 0.35, disableMultiStroke: true, disableMultiStrokeFill: true, preserveVertices: true, curveStepCount: 14 };
+  const solid = (fill, extra = {}) => ({ ...o, fill, fillStyle: "solid", stroke: C.ink, strokeWidth: 2, ...extra });
   return `<defs><clipPath id="c"><circle cx="64" cy="64" r="62"/></clipPath></defs>` + [
     svg(gen.circle(64, 64, 124, solid(C.cream, { strokeWidth: 0 }))),
     `<g clip-path="url(#c)">` + svg(gen.path("M16 134 C16 104 37 80 64 80 C91 80 112 104 112 134 Z", solid(C.brand))) + `</g>`,
     svg(gen.circle(64, 52, 44, solid(C.brand, { seed: 12 }))),
     svg(gen.arc(64, 56, 54, 54, Math.PI, 2 * Math.PI, false, { ...o, seed: 13, stroke: C.ink, strokeWidth: 4.5 })),
-    svg(gen.rectangle(34, 50, 9, 15, solid(C.ink, { seed: 14, roughness: 0.6 }))),
-    svg(gen.rectangle(85, 50, 9, 15, solid(C.ink, { seed: 15, roughness: 0.6 }))),
+    svg(gen.rectangle(34, 50, 9, 15, solid(C.ink, { seed: 14, roughness: 0.25 }))),
+    svg(gen.rectangle(85, 50, 9, 15, solid(C.ink, { seed: 15, roughness: 0.25 }))),
     svg(gen.rectangle(95, 22, 6, 6, solid(C.mint, { seed: 16, roughness: 0.4, strokeWidth: 1.2 }))),
     svg(gen.rectangle(104, 31, 4, 4, solid(C.brand, { seed: 17, roughness: 0.4, strokeWidth: 1 }))),
     svg(gen.rectangle(23, 28, 4, 4, solid(C.mint, { seed: 18, roughness: 0.4, strokeWidth: 1 }))),
-    svg(gen.circle(64, 64, 124, { ...o, seed: 19, stroke: C.ink, strokeWidth: 2.4 })),
+    svg(gen.circle(64, 64, 124, { ...o, seed: 23, roughness: 0.15, stroke: C.ink, strokeWidth: 2 })),
   ].join("");
 }
 
