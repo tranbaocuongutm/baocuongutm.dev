@@ -24,7 +24,10 @@ const empty = (s: unknown) => !String(s ?? "").trim();
 async function seoFor(c: Ctx, lang: Lang, text: string) {
   const r = await runAi(c, "seo", { lang, text: text.slice(0, 6000) }).catch(() => null);
   const d = (r?.data ?? null) as { title?: string; description?: string } | null;
-  return { title: cut(d?.title, 60), description: cut(d?.description, 155) };
+  // Tiêu đề quá dài: cắt ở dấu ngăn (–, |, :) gần nhất thay vì giữa cụm từ
+  let title = String(d?.title ?? "").replace(/\s+/g, " ").trim();
+  if (title.length > 60) { const m = title.slice(0, 61).match(/^(.*\S)\s*[–|:—-]\s/); title = m && m[1].length >= 25 ? m[1] : title; }
+  return { title: cut(title, 60), description: cut(d?.description, 155) };
 }
 
 /** 1. Bài viết thiếu tiêu đề/mô tả Google hoặc đoạn tóm tắt */
@@ -146,6 +149,8 @@ export async function fillSeoGaps(c: Ctx, o: { posts?: number; alts?: number; pa
   await step(() => fillAlts(c, o.alts ?? 3));
   await step(() => fillPages(c, o.pages ?? 1));
   await step(() => fillCovers(c, o.covers ?? 1));
+  // Làm mới bộ nhớ đệm trang công khai để Google thấy ngay nội dung vừa điền
+  if (done.length) await run(db(c), "UPDATE cache_state SET v = v + 1, at = unixepoch() WHERE scope = 'site'").catch(() => null);
   return done;
 }
 
