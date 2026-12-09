@@ -7,7 +7,7 @@ import { SCOPES, type Scope } from "~/lib/perms";
 import { PageHead, fmtDate, useActionToast } from "~/components/admin/ui";
 import type { SiteSettings } from "~/lib/site.server";
 import { cfContext } from "~/lib/context";
-import { saveTg, tgConfig, tgHasToken, tgMenuButton, tgNotify, tgSetup, type TgEvent } from "~/lib/telegram.server";
+import { DEFAULT_REPLY, saveTg, tgConfig, tgHasToken, tgMenuButton, tgNotify, tgSetup, type TgEvent } from "~/lib/telegram.server";
 import { allPublicPaths, pingIndexNow, saveSeo, seoSettings, VERIFY_META } from "~/lib/indexnow.server";
 
 export async function loader({ context }: Route.LoaderArgs) {
@@ -21,6 +21,7 @@ export async function loader({ context }: Route.LoaderArgs) {
   const { env } = context.get(cfContext);
   const tgc = await tgConfig(env);
   const tg = { hasToken: tgHasToken(env), bot: tgc.bot ?? null, chatName: tgc.chatName ?? null, linked: !!tgc.chatId, events: tgc.events,
+    reply: tgc.reply ?? "", strangerReply: tgc.strangerReply, defaultReply: DEFAULT_REPLY.replaceAll("{site}", env.SITE_URL ?? "https://baocuongutm.dev"),
     link: tgc.bot && tgc.linkCode && !tgc.chatId ? `https://t.me/${tgc.bot}?start=${tgc.linkCode}` : null };
   return { tg, site, tokens, seo: { verify: seoCfg.verify ?? {}, lastPing: seoCfg.lastPing ?? null, key: !!seoCfg.indexnowKey }, cats: cats.map((c) => ({ ...c, name: json<Record<string, string>>(c.name, {}) })), me: u };
 }
@@ -69,6 +70,13 @@ export async function action({ request, context }: Route.ActionArgs) {
       const events = Object.fromEntries((["contact", "email", "login"] as TgEvent[]).map((k) => [k, f.get(`ev.${k}`) === "on"])) as Record<TgEvent, boolean>;
       await saveTg(env, { events });
       return { ok: true, message: "Đã lưu loại thông báo" };
+    }
+    if (intent === "tg-reply") {
+      const reply = String(f.get("reply") ?? "").trim().slice(0, 1000);
+      const strangerReply = f.get("strangerReply") === "on";
+      await saveTg(env, { reply, strangerReply });
+      await audit(context, request, u.id, "telegram.reply");
+      return { ok: true, message: "Đã lưu tin trả lời" };
     }
     if (intent === "tg-unlink") {
       for (const a of (await tgConfig(env)).admins ?? []) await tgMenuButton(env, a.id, false);
@@ -159,6 +167,15 @@ export default function Settings() {
             <button className="btn btn-sm">Lưu</button>
           </Form>
         )}
+        <Form method="post" className="mt-3 grid gap-2 border-t border-line pt-3 text-sm">
+          <input type="hidden" name="intent" value="tg-reply" />
+          <label className="flex items-center gap-2"><input type="checkbox" name="strangerReply" defaultChecked={tg.strangerReply} className="size-4 accent-[var(--accent)]" />Tự trả lời người lạ (tối đa 1 lần / 6 giờ mỗi người)</label>
+          <label className="field">Tin trả lời người lạ
+            <textarea className="input" name="reply" rows={4} defaultValue={tg.reply} placeholder={tg.defaultReply} />
+          </label>
+          <p className="text-xs text-muted">Để trống = dùng câu mặc định. {"{site}"} sẽ thay bằng địa chỉ web. Bot cũng tự rời mọi nhóm/kênh nó bị thêm vào.</p>
+          <div><button className="btn btn-sm">Lưu tin trả lời</button></div>
+        </Form>
       </section>
 
       <section className="card p-3 sm:p-4 mb-5 sm:mb-8">

@@ -1,0 +1,30 @@
+name: Build & Deploy
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+concurrency:
+  group: deploy-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci --no-audit --no-fund
+      - run: npx wrangler types && npx react-router typegen && npx tsc --noEmit
+      - run: npm run build
+      # Deploy chỉ chạy khi push lên main và đã có secret CLOUDFLARE_API_TOKEN
+      - name: Migrate D1 + deploy
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && env.CF_TOKEN != ''
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: 992bee08cd30f08fddd80b5a0cb4c34f
+        run: |
+          npx wrangler d1 migrations apply baocuongutm_cms --remote
+          npx wrangler deploy

@@ -3,7 +3,7 @@
 import type { RouterContextProvider } from "react-router";
 import { cfContext } from "./context";
 import { all, db, now, one, run, uid } from "./db.server";
-import { describeImage, fillAuthorNotes, runAi } from "./ai.server";
+import { askImage, describeImage, docToMarkdown, fillAuthorNotes, modelForContext, runAi, streamAi, transcribe } from "./ai.server";
 import { getSite, moduleOn } from "./site.server";
 import { localePath } from "./i18n";
 import { pingLater } from "./indexnow.server";
@@ -12,7 +12,7 @@ import { stampImage } from "./image-meta";
 import { slugify, uniqueSlug } from "./slug";
 import { fmtDateTime, fmtDay } from "./time";
 import { nextRepeat, parseWhen, type Repeat } from "./vn-when";
-import { saveTg, tgApi, tgMenuButton, tgConfig, tgDownload, tgEsc as esc, type TgAdmin, type TgConfig, type TgPending } from "./telegram.server";
+import { DEFAULT_REPLY, mutateTg, saveTg, tgApi, tgMenuButton, tgConfig, tgDownload, tgEsc as esc, type TgAdmin, type TgConfig, type TgPending } from "./telegram.server";
 
 type Ctx = Readonly<RouterContextProvider>;
 type Btn = { text: string; callback_data?: string; url?: string; web_app?: { url: string } };
@@ -20,6 +20,9 @@ type Kb = Btn[][];
 type Chat = { id: number; type: string; first_name?: string; username?: string };
 type Msg = {
   message_id: number; chat: Chat; text?: string; caption?: string;
+  voice?: { file_id: string; duration: number; file_size?: number };
+  audio?: { file_id: string; duration: number; file_size?: number; mime_type?: string };
+  video_note?: { file_id: string; duration: number; file_size?: number };
   photo?: { file_id: string; file_size?: number; width: number; height: number }[];
   document?: { file_id: string; mime_type?: string; file_name?: string; file_size?: number };
 };
@@ -27,6 +30,8 @@ export type Update = {
   update_id: number;
   message?: Msg;
   callback_query?: { id: string; data?: string; message?: Msg; from: { id: number } };
+  stopped_message_generation?: { draft_id?: number; chat?: { id: number } };
+  my_chat_member?: { chat: Chat; new_chat_member: { status: string } };
 };
 
 const SITE = (c: Ctx) => (c.get(cfContext).env as { SITE_URL?: string }).SITE_URL ?? "https://baocuongutm.dev";
@@ -35,10 +40,35 @@ const VN_STATUS: Record<string, string> = { draft: "📝 Nháp", review: "👀 C
 const REPEAT_VN: Record<string, string> = { daily: "hằng ngày", weekly: "hằng tuần", monthly: "hằng tháng" };
 
 // ───────── Gửi / sửa tin ─────────
-export const send = (c: Ctx, chat: number, html: string, kb?: Kb) =>
-  tgApi(envOf(c), "sendMessage", { chat_id: chat, text: html.slice(0, 4000), parse_mode: "HTML", link_preview_options: { is_disabled: true }, ...(kb ? { reply_markup: { inline_keyboard: kb } } : {}) });
+const plain = (html: string) => html.replace(/<[^>]+>/g, "").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
+/** Chia HTML theo đoạn (thẻ của mdLite không vắt qua đoạn) để mỗi tin ≤ 3900 ký tự */
+function chunks(html: string, max = 3900) {
+  if (html.length <= max) return [html];
+  const out: string[] = [];
+  let cur = "";
+  for (const para of html.split("\n\n")) {
+    const piece = para.length > max ? plain(para).slice(0, max) : para;
+    if ((cur ? cur.length + 2 : 0) + piece.length > max) { out.push(cur); cur = piece; } else cur = cur ? `${cur}\n\n${piece}` : piece;
+  }
+  if (cur) out.push(cur);
+  return out;
+}
+/** Gửi tin HTML: tự chia tin dài, lỗi định dạng thì gửi lại dạng chữ thường; bàn phím gắn vào tin cuối */
+export async function send(c: Ctx, chat: number, html: string, kb?: Kb) {
+  const parts = chunks(html);
+  let last: { ok: boolean; result?: unknown; description?: string } = { ok: false };
+  for (let i = 0; i < parts.length; i++) {
+    const markup = kb && i === parts.length - 1 ? { reply_markup: { inline_keyboard: kb } } : {};
+    last = await tgApi(envOf(c), "sendMessage", { chat_id: chat, text: parts[i], parse_mode: "HTML", link_preview_options: { is_disabled: true }, ...markup });
+    if (!last.ok) {
+      console.error("tg send", last.description);
+      last = await tgApi(envOf(c), "sendMessage", { chat_id: chat, text: plain(parts[i]).slice(0, 4000), link_preview_options: { is_disabled: true }, ...markup });
+    }
+  }
+  return last;
+}
 const edit = (c: Ctx, chat: number, msgId: number, html: string, kb?: Kb) =>
-  tgApi(envOf(c), "editMessageText", { chat_id: chat, message_id: msgId, text: html.slice(0, 4000), parse_mode: "HTML", link_preview_options: { is_disabled: true }, reply_markup: { inline_keyboard: kb ?? [] } });
+  tgApi(envOf(c), "editMessageText", { chat_id: chat, message_id: msgId, text: html.length > 4000 ? plain(html).slice(0, 4000) : html, ...(html.length > 4000 ? {} : { parse_mode: "HTML" }), link_preview_options: { is_disabled: true }, reply_markup: { inline_keyboard: kb ?? [] } });
 const typing = (c: Ctx, chat: number) => tgApi(envOf(c), "sendChatAction", { chat_id: chat, action: "typing" });
 
 export const APP_PATH = "/admin/tg";
@@ -57,6 +87,11 @@ const HELP = `<b>Bot quản trị baocuongutm.dev</b>
 • <code>/new ý tưởng…</code>: AI viết nháp, bạn bấm Đăng hoặc Hẹn giờ
 • Gửi <b>ảnh kèm chú thích</b>: ảnh làm bìa, chú thích là ý tưởng bài
 • Gửi ảnh không chú thích: lưu vào thư viện, rồi gửi ý tưởng để viết bài
+• Gửi ảnh kèm câu hỏi (có dấu ?): AI đọc ảnh và trả lời
+
+<b>Ghi âm &amp; tài liệu</b>
+• Gửi <b>ghi âm</b>: bot nghe, chép lại và làm theo (thêm việc, hỏi đáp…)
+• Gửi <b>PDF, Word, Excel</b>: bot đọc (tới ~1 triệu token với DeepSeek), tóm tắt rồi hỏi tiếp được; /forget để bỏ
 • /posts, /queue: xem bài và lịch đăng
 
 <b>Việc &amp; nhắc lịch</b>
@@ -77,8 +112,18 @@ export async function handleUpdate(c: Ctx, u: Update) {
   // Telegram gửi lại khi chậm → mỗi update chỉ xử lý một lần
   const fresh = await db(c).prepare("INSERT OR IGNORE INTO tg_updates (update_id) VALUES (?)").bind(u.update_id).run();
   if (!fresh.meta.changes) return;
+  if (u.stopped_message_generation?.draft_id) {
+    await db(c).prepare("INSERT OR IGNORE INTO tg_stops (draft_id) VALUES (?)").bind(u.stopped_message_generation.draft_id).run();
+    return;
+  }
+  // Từ chối mọi kết nối ngoài chat riêng: bị thêm vào nhóm/kênh → rời ngay
+  const outside = u.my_chat_member?.chat ?? (u.message && u.message.chat.type !== "private" ? u.message.chat : null);
+  if (outside && outside.type !== "private") {
+    if (u.my_chat_member?.new_chat_member.status !== "left" && u.my_chat_member?.new_chat_member.status !== "kicked") await tgApi(envOf(c), "leaveChat", { chat_id: outside.id });
+    return;
+  }
   if (u.callback_query) return onCallback(c, u.callback_query);
-  if (u.message && u.message.chat.type === "private") return onMessage(c, u.message);
+  if (u.message) return onMessage(c, u.message);
 }
 
 const adminOf = (cfg: TgConfig, chatId: number) => cfg.admins?.find((a) => a.id === chatId);
@@ -94,18 +139,19 @@ async function onMessage(c: Ctx, m: Msg) {
   if (cmd === "/start" && arg) return link(c, cfg, m.chat, arg);
 
   const me = adminOf(cfg, m.chat.id);
-  if (!me) {
-    await send(c, m.chat.id, `Đây là bot riêng của baocuongutm.dev.\nMuốn nhắn cho mình? Gửi lời nhắn tại ${esc(SITE(c))}/#contact`);
-    return;
-  }
+  if (!me) return stranger(c, cfg, m.chat.id);
 
   if (m.photo?.length || (m.document && m.document.mime_type?.startsWith("image/"))) return onPhoto(c, m, me, text);
+  if (m.voice || m.audio || m.video_note) return onVoice(c, m, me);
+  if (m.document) return onDocument(c, m, me, text);
+  if (!text) return send(c, m.chat.id, "Mình đọc được chữ, ghi âm, ảnh và tài liệu (PDF, Word…). Gõ /menu để mở bảng điều khiển.");
 
   switch (cmd) {
     case "/start": case "/menu": return send(c, m.chat.id, `Chào ${esc(me.name)} 👋 Chọn việc cần làm:`, menu(c));
     case "/help": return send(c, m.chat.id, HELP, menu(c));
     case "/ping": return send(c, m.chat.id, "🏓 Bot vẫn chạy.");
     case "/cancel": await setPending(c, m.chat.id, null); return send(c, m.chat.id, "Đã huỷ.");
+    case "/forget": await run(db(c), "DELETE FROM tg_context WHERE chat_id = ?", m.chat.id); return send(c, m.chat.id, "Đã bỏ tài liệu đang dùng làm ngữ cảnh.");
     case "/new": case "/bai":
       if (!arg) { await setPending(c, m.chat.id, { kind: "idea", at: now() }); return send(c, m.chat.id, "Gửi ý tưởng hoặc ghi chú cho bài viết nhé (hoặc /cancel)."); }
       return newPost(c, m.chat.id, me, arg);
@@ -124,7 +170,7 @@ async function onMessage(c: Ctx, m: Msg) {
       return invite(c, m.chat.id, cfg);
     case "/admins": return send(c, m.chat.id, ...adminsView(cfg, me));
     case "/stop":
-      await saveTg(envOf(c), dropAdmin(cfg, m.chat.id));
+      await mutateTg(envOf(c), (cur) => dropAdmin(cur, m.chat.id));
       await tgMenuButton(envOf(c), m.chat.id, false);
       return send(c, m.chat.id, "Đã ngắt kết nối khỏi bot. Vào Cài đặt → Telegram trên web để kết nối lại.");
   }
@@ -134,7 +180,7 @@ async function onMessage(c: Ctx, m: Msg) {
   const p = cfg.pending?.[String(m.chat.id)];
   if (p && now() - p.at < 3600) {
     await setPending(c, m.chat.id, null);
-    if (p.kind === "schedule" && p.id) return schedulePost(c, m.chat.id, p.id, text);
+    if (p.kind === "schedule" && p.id && me.role === "owner") return schedulePost(c, m.chat.id, p.id, text);
     if (p.kind === "idea") return newPost(c, m.chat.id, me, text);
     if (p.kind === "cover" && p.id) return newPost(c, m.chat.id, me, text, p.id);
   }
@@ -179,11 +225,12 @@ async function onCallback(c: Ctx, q: NonNullable<Update["callback_query"]>) {
       return edit(c, chat, mid, ...(await postCard(c, b)));
     }
     if (a === "sch") {
+      if (!owner) return answer("Chỉ chủ site được hẹn giờ đăng.");
       await setPending(c, chat, { kind: "schedule", id: b, at: now() });
       await answer();
       return send(c, chat, "Gửi thời điểm đăng, ví dụ: <code>20h</code>, <code>mai 8h30</code>, <code>15/12 9:00</code>, <code>thứ 6 19h</code> (hoặc /cancel).");
     }
-    if (a === "draft") { await run(db(c), "UPDATE posts SET status='draft', updated_at=? WHERE id=?", now(), b); await answer("Đã chuyển về nháp"); return edit(c, chat, mid, ...(await postCard(c, b))); }
+    if (a === "draft") { if (!owner) return answer("Chỉ chủ site được đổi trạng thái bài."); await run(db(c), "UPDATE posts SET status='draft', updated_at=? WHERE id=?", now(), b); await answer("Đã chuyển về nháp"); return edit(c, chat, mid, ...(await postCard(c, b))); }
     if (a === "arc") {
       if (!owner) return answer("Chỉ chủ site được lưu trữ bài.");
       await run(db(c), "UPDATE posts SET status='archived', updated_at=? WHERE id=?", now(), b); await answer("Đã lưu trữ"); return edit(c, chat, mid, ...(await postCard(c, b)));
@@ -219,7 +266,7 @@ async function onCallback(c: Ctx, q: NonNullable<Update["callback_query"]>) {
   if (kind === "c") {
     if (me.role !== "owner") return answer("Chỉ chủ site được đổi.");
     const key = a as keyof TgConfig["auto"];
-    if (key in cfg.auto) await saveTg(env, { auto: { ...cfg.auto, [key]: !cfg.auto[key] } });
+    if (key in cfg.auto) await mutateTg(env, (cur) => ({ auto: { ...cur.auto, [key]: !cur.auto[key] } }));
     return show(await cronView(c, me));
   }
 
@@ -227,23 +274,114 @@ async function onCallback(c: Ctx, q: NonNullable<Update["callback_query"]>) {
     if (me.role !== "owner") return answer("Chỉ chủ site được gỡ.");
     const id = Number(b);
     if (id === me.id) return answer("Không tự gỡ chủ site ở đây — dùng /stop.");
-    const next = dropAdmin(cfg, id);
-    await saveTg(env, next);
+    const next = await mutateTg(env, (cur) => dropAdmin(cur, id));
     await tgMenuButton(env, id, false);
     await answer("Đã gỡ");
-    return edit(c, chat, mid, ...adminsView({ ...cfg, ...next } as TgConfig, me));
+    return edit(c, chat, mid, ...adminsView(next, me));
   }
   await answer();
+}
+
+// ───────── Người lạ, ghi âm, tài liệu ─────────
+/** Người không phải quản trị viên: chỉ nhận tin trả lời mặc định (tối đa 1 lần / 6 giờ), không dùng được chức năng nào */
+async function stranger(c: Ctx, cfg: TgConfig, chat: number) {
+  if (!cfg.strangerReply) return;
+  const seen = await one<{ at: number }>(db(c), "SELECT at FROM tg_seen WHERE chat_id = ?", chat);
+  if (seen && now() - seen.at < 6 * 3600) return;
+  await run(db(c), "INSERT INTO tg_seen (chat_id, at) VALUES (?, ?) ON CONFLICT(chat_id) DO UPDATE SET at = excluded.at", chat, now());
+  const text = (cfg.reply?.trim() || DEFAULT_REPLY).replaceAll("{site}", SITE(c));
+  await send(c, chat, esc(text), [[{ text: "✉️ Gửi lời nhắn", url: `${SITE(c)}/#contact` }]]);
+}
+
+async function onVoice(c: Ctx, m: Msg, me: TgAdmin) {
+  if (!(await moduleOn(c, "ai"))) return send(c, m.chat.id, "Mô-đun AI đang tắt nên mình chưa nghe được ghi âm.");
+  const f = m.voice ?? m.audio ?? m.video_note!;
+  if ((f.file_size ?? 0) > 20 * 1024 * 1024) return send(c, m.chat.id, "Ghi âm quá 20 MB, Telegram không cho bot tải về.");
+  const stop = thinking(c, m.chat.id);
+  try {
+    const bytes = await tgDownload(envOf(c), f.file_id);
+    if (!bytes) throw new Error("download");
+    const text = await transcribe(c, bytes);
+    stop();
+    if (!text) return send(c, m.chat.id, "Mình chưa nghe rõ, bạn nói lại giúp nhé.");
+    await send(c, m.chat.id, `🎙 <i>${esc(text.slice(0, 1500))}</i>`);
+    if (text.length > 1500 || f.duration > 120) {
+      // Ghi âm dài: giữ làm tài liệu để hỏi tiếp
+      await run(db(c), "INSERT INTO tg_context (chat_id, name, text, at) VALUES (?,?,?,?) ON CONFLICT(chat_id) DO UPDATE SET name=excluded.name, text=excluded.text, at=excluded.at", m.chat.id, "ghi âm", text, now());
+    }
+    return agent(c, m.chat.id, me, text);
+  } catch (e) {
+    stop(); console.error("tg voice", e);
+    return send(c, m.chat.id, "😕 Không chuyển được ghi âm thành chữ. Thử gửi lại hoặc gõ chữ nhé.");
+  }
+}
+
+async function onDocument(c: Ctx, m: Msg, me: TgAdmin, caption: string) {
+  const d = m.document!;
+  if (!(await moduleOn(c, "ai"))) return send(c, m.chat.id, "Mô-đun AI đang tắt nên mình chưa đọc được tài liệu.");
+  if ((d.file_size ?? 0) > 20 * 1024 * 1024) return send(c, m.chat.id, "Tệp quá 20 MB, Telegram không cho bot tải về.");
+  const stop = thinking(c, m.chat.id);
+  try {
+    const bytes = await tgDownload(envOf(c), d.file_id);
+    if (!bytes) throw new Error("download");
+    const name = d.file_name ?? "tai-lieu";
+    const md = (await docToMarkdown(c, name, bytes, d.mime_type ?? "application/octet-stream")).trim();
+    stop();
+    if (md.length < 20) return send(c, m.chat.id, "Mình không đọc được nội dung tệp này (hỗ trợ PDF, Word, Excel, HTML, văn bản…).");
+    const text = md.slice(0, 2_400_000); // ~800k token
+    await run(db(c), "INSERT INTO tg_context (chat_id, name, text, at) VALUES (?,?,?,?) ON CONFLICT(chat_id) DO UPDATE SET name=excluded.name, text=excluded.text, at=excluded.at", m.chat.id, name, text, now());
+    const model = await modelForContext(c, text.length);
+    await send(c, m.chat.id, `📄 Đã đọc <b>${esc(name)}</b> — ${text.length.toLocaleString("vi-VN")} ký tự (~${Math.ceil(text.length / 3).toLocaleString("vi-VN")} token${model.includes("deepseek") ? ", dùng DeepSeek 1 triệu token" : ""}).\nCứ hỏi về tài liệu này trong 24 giờ tới; /forget để bỏ.`);
+    return agent(c, m.chat.id, me, caption || "Tóm tắt tài liệu vừa gửi thành 5–7 ý chính và gợi ý việc nên làm tiếp.");
+  } catch (e) {
+    stop(); console.error("tg doc", e);
+    return send(c, m.chat.id, "😕 Không đọc được tệp này. Thử PDF/Word khác hoặc dán nội dung vào chat.");
+  }
 }
 
 // ───────── Trợ lý AI ─────────
 /** Bản nháp đang soạn (Bot API: sendMessageDraft) — chữ rỗng hiện "Thinking…"; tự làm mới vì nháp chỉ sống ~30 giây */
 function thinking(c: Ctx, chat: number) {
-  const draft_id = Math.floor(Math.random() * 2 ** 30) + 1;
+  const draft_id = newDraftId();
   const ping = () => tgApi(envOf(c), "sendMessageDraft", { chat_id: chat, draft_id, text: "" }).catch(() => undefined);
   ping();
   const timer = setInterval(ping, 20_000);
   return () => clearInterval(timer);
+}
+const newDraftId = () => Math.floor(Math.random() * 2 ** 30) + 1;
+
+/** Phần cuối văn bản (≤ 3400 ký tự) cắt ở đầu đoạn/dòng để không vỡ định dạng */
+const tail = (t: string, max = 3400) => { if (t.length <= max) return t; const s = t.slice(-max); const i = s.indexOf("\n"); return "…" + (i >= 0 && i < 400 ? s.slice(i + 1) : s); };
+
+/** Markdown gọn → HTML Telegram (an toàn cả khi đang viết dở) */
+export function mdLite(md: string) {
+  return esc(md)
+    .replace(/^#{1,6}\s+(.+)$/gm, "<b>$1</b>")
+    .replace(/^\s*[-*]\s+/gm, "• ")
+    .replace(/\*\*([^*\n]+)\*\*/g, "<b>$1</b>")
+    .replace(/(^|\s)_([^_\n]+)_(?=\s|$)/g, "$1<i>$2</i>");
+}
+
+/**
+ * Trả lời dạng luồng (Streaming replies): cập nhật bản nháp ~0,8 giây/lần, có nút Dừng.
+ * Kết thúc: trả về toàn văn + cờ đã dừng; người gọi tự gửi tin nhắn hoàn chỉnh (nháp chỉ là xem trước).
+ */
+export async function streamToChat(c: Ctx, chat: number, gen: AsyncGenerator<string>, view: (text: string) => string) {
+  const draft_id = newDraftId();
+  const env = envOf(c);
+  let text = "", lastDraft = 0, lastStop = Date.now(), stopped = false;
+  const draft = (t: string) => tgApi(env, "sendMessageDraft", { chat_id: chat, draft_id, text: t, parse_mode: "HTML", can_stop: true }).catch(() => undefined);
+  await draft("");
+  for await (const d of gen) {
+    text += d;
+    const nowMs = Date.now();
+    if (nowMs - lastDraft > 800) { lastDraft = nowMs; await draft(view(tail(text))); }
+    if (nowMs - lastStop > 1500) {
+      lastStop = nowMs;
+      if (await one(db(c), "SELECT 1 FROM tg_stops WHERE draft_id = ?", draft_id)) { stopped = true; break; }
+    }
+  }
+  return { text: text.trim(), stopped };
 }
 
 async function agent(c: Ctx, chat: number, me: TgAdmin, text: string) {
@@ -255,7 +393,8 @@ async function agent(c: Ctx, chat: number, me: TgAdmin, text: string) {
     const context = [stats.replace(/<[^>]+>/g, ""),
       `Việc đang mở: ${tasks.map((t) => `${t.title}${t.due_at ? ` (${fmtDateTime(t.due_at)})` : ""}`).join("; ") || "không có"}`,
       `Bài gần đây: ${posts.map((p) => `${p.title} [${VN_STATUS[p.status] ?? p.status}]`).join("; ")}`].join("\n");
-    const out = await runAi(c, "tg_agent", { text: text.slice(0, 2000), context, today: fmtDay(now()) });
+    const doc = await one<{ name: string; text: string }>(db(c), "SELECT name, text FROM tg_context WHERE chat_id = ? AND at > ?", chat, now() - 86400);
+    const out = await runAi(c, "tg_agent", { text: text.slice(0, 2000), context: doc ? `${context}\nĐang có tài liệu "${doc.name}" để hỏi đáp (câu hỏi về tài liệu → "answer").` : context, today: fmtDay(now()) });
     const r = (out.data ?? {}) as { action?: string; text?: string; reply?: string };
     if (r.action === "task" && r.text) { stop(); return addTask(c, chat, r.text); }
     if (r.action === "post" && r.text) {
@@ -266,10 +405,13 @@ async function agent(c: Ctx, chat: number, me: TgAdmin, text: string) {
       ]);
     }
     stop();
-    const reply = r.reply || out.text.replace(/^[\s\S]*?"reply"\s*:\s*"|"\s*}\s*$/g, "").trim();
+    // Câu hỏi / trò chuyện: viết câu trả lời dạng luồng
+    const input = { text: text.slice(0, 4000), context, today: fmtDay(now()), doc: doc?.text ?? "", docName: doc?.name ?? "" };
+    const model = doc ? await modelForContext(c, doc.text.length) : undefined;
+    const { text: reply, stopped } = await streamToChat(c, chat, streamAi(c, "tg_answer", input, { model, maxTokens: doc ? 1500 : 900 }), mdLite);
     if (!reply) throw new Error("empty");
-    return send(c, chat, esc(reply).replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>"), [[{ text: "✅ Lưu thành việc", callback_data: "i:task" }, { text: "📋 Menu", callback_data: "m:home" }]])
-      .then(() => setPending(c, chat, { kind: "idea", text, at: now() }));
+    await setPending(c, chat, { kind: "idea", text, at: now() });
+    return send(c, chat, `${mdLite(reply)}${stopped ? "\n\n<i>— đã dừng —</i>" : ""}`, [[{ text: "✅ Lưu thành việc", callback_data: "i:task" }, { text: "📝 Viết thành bài", callback_data: "i:post" }]]);
   } catch (e) {
     stop();
     console.error("tg agent", e);
@@ -290,14 +432,21 @@ async function link(c: Ctx, cfg: TgConfig, chat: Chat, code: string) {
     const owner = await one<{ id: string }>(db(c), "SELECT id FROM users WHERE role = 'owner' AND status = 'active' ORDER BY created_at LIMIT 1");
     const isFirst = !admins.some((a) => a.role === "owner");
     const me: TgAdmin = { id: chat.id, name, role: "owner", userId: owner?.id, at: now() };
-    await saveTg(env, { chatId: chat.id, chatName: name, linkCode: undefined, linkedAt: now(), admins: [me, ...admins] });
+    await mutateTg(env, (cur) => ({ chatId: chat.id, chatName: name, linkCode: undefined, linkedAt: now(), admins: [me, ...(cur.admins ?? []).filter((a) => a.id !== chat.id)] }));
     await tgMenuButton(env, chat.id, true);
     await send(c, chat.id, `✅ <b>Đã kết nối</b> với ${esc(SITE(c))}${isFirst ? " — bạn là <b>quản trị viên chính</b>" : ""}.\nLời nhắn form, thư mới và cảnh báo đăng nhập sẽ về đây. Bạn cũng có thể đăng bài, hẹn giờ và quản lý việc ngay trong chat này.`, menu(c));
     return;
   }
   if (cfg.invite && code === cfg.invite.code && cfg.invite.exp > now()) {
+    if (admins.length !== (cfg.admins ?? []).length) return send(c, chat.id, "Bạn đã là quản trị viên rồi.");
     const editor = await one<{ id: string }>(db(c), "SELECT id FROM users WHERE role = 'owner' AND status = 'active' ORDER BY created_at LIMIT 1");
-    await saveTg(env, { invite: undefined, admins: [...admins, { id: chat.id, name, role: "editor", userId: editor?.id, at: now() }] });
+    let used = false;
+    await mutateTg(env, (cur) => {
+      // Mã mời chỉ dùng một lần: người đến sau thấy mã đã bị xoá
+      if (!cur.invite || cur.invite.code !== code) { used = true; return null; }
+      return { invite: undefined, admins: [...(cur.admins ?? []).filter((a) => a.id !== chat.id), { id: chat.id, name, role: "editor", userId: editor?.id, at: now() }] };
+    });
+    if (used) return send(c, chat.id, "Mã mời đã được dùng.");
     await tgMenuButton(env, chat.id, true);
     await send(c, chat.id, `✅ Bạn đã được thêm làm <b>biên tập viên</b> của ${esc(SITE(c))}. Gõ /help để xem bot làm được gì.`, menu(c));
     if (cfg.chatId) await send(c, cfg.chatId, `👤 ${esc(name)} vừa tham gia quản trị qua lời mời.`);
@@ -326,10 +475,11 @@ function dropAdmin(cfg: TgConfig, id: number): Partial<TgConfig> {
 }
 
 async function setPending(c: Ctx, chat: number, p: TgPending | null) {
-  const cfg = await tgConfig(envOf(c));
-  const pending = { ...(cfg.pending ?? {}) };
-  if (p) pending[String(chat)] = p; else delete pending[String(chat)];
-  await saveTg(envOf(c), { pending });
+  await mutateTg(envOf(c), (cur) => {
+    const pending = { ...(cur.pending ?? {}) };
+    if (p) pending[String(chat)] = p; else delete pending[String(chat)];
+    return { pending };
+  });
 }
 
 // ───────── Bài viết ─────────
@@ -347,7 +497,7 @@ async function postCard(c: Ctx, id: string): Promise<[string, Kb]> {
   const when = p.published_at ? (p.status === "scheduled" ? `\n⏰ Đăng lúc: <b>${fmtDateTime(p.published_at)}</b>` : p.status === "published" ? `\n📅 ${fmtDateTime(p.published_at)}` : "") : "";
   const html = `<b>${esc(p.title)}</b>\n${VN_STATUS[p.status] ?? p.status} · ${words} chữ${en ? " · 🇬🇧 có bản tiếng Anh" : ""}${when}${p.status === "published" ? `\n🔗 ${esc(url)}` : ""}`;
   const kb: Kb = [];
-  if (p.status !== "published") kb.push([{ text: "🚀 Đăng ngay", callback_data: `p:pub:${id}` }, { text: "⏰ Hẹn giờ", callback_data: `p:sch:${id}` }]);
+  if (p.status !== "published" && p.status !== "archived") kb.push([{ text: "🚀 Đăng ngay", callback_data: `p:pub:${id}` }, { text: "⏰ Hẹn giờ", callback_data: `p:sch:${id}` }]);
   if (p.status === "scheduled") kb.push([{ text: "↩️ Huỷ hẹn, về nháp", callback_data: `p:draft:${id}` }]);
   kb.push([{ text: "✏️ Sửa trên web", url: `${SITE(c)}/admin/posts/${id}` }, ...(p.status === "published" ? [{ text: "🌐 Xem bài", url }] : [{ text: "👁 Xem thử", url: `${SITE(c)}/admin/preview/${id}` }])]);
   if (p.status !== "archived") kb.push([{ text: "📦 Lưu trữ", callback_data: `p:arc:${id}` }, { text: "« Bài viết", callback_data: "m:posts" }]);
@@ -378,10 +528,16 @@ async function queueView(c: Ctx): Promise<[string, Kb]> {
 }
 
 /** AI viết nháp từ ý tưởng → lưu bài nháp; trả về id hoặc null nếu AI không viết được */
-export async function createPostFromIdea(c: Ctx, me: Pick<TgAdmin, "userId">, idea: string, coverId?: string) {
+/** onText: nhận toàn văn đang viết (để hiển thị dạng luồng); trả true để dừng */
+export async function createPostFromIdea(c: Ctx, me: Pick<TgAdmin, "userId">, idea: string, coverId?: string, onText?: (text: string) => Promise<boolean | void>) {
   const cover = coverId ? await one<{ id: string; alt: string | null }>(db(c), "SELECT id, alt FROM media WHERE id = ?", coverId) : null;
   let text = "";
-  try { text = (await runAi(c, "post_idea", { lang: "vi", topic: idea.slice(0, 3000), image: cover?.alt ?? "" })).text; } catch (e) { console.error("tg post_idea", e); }
+  const input = { lang: "vi", topic: idea.slice(0, 3000), image: cover?.alt ?? "" };
+  try {
+    if (onText) {
+      for await (const d of streamAi(c, "post_idea", input)) { text += d; if (await onText(text)) return null; }
+    } else text = (await runAi(c, "post_idea", input)).text;
+  } catch (e) { console.error("tg post_idea", e); }
   const lines = text.replace(/^```[a-z]*\n?|```$/g, "").trim().split("\n");
   const title = (lines.shift() ?? "").replace(/^#+\s*|\*\*/g, "").replace(/^(tiêu đề|title)\s*:\s*/i, "").trim().slice(0, 120);
   const body = lines.join("\n").trim();
@@ -401,17 +557,24 @@ export async function createPostFromIdea(c: Ctx, me: Pick<TgAdmin, "userId">, id
 
 async function newPost(c: Ctx, chat: number, me: TgAdmin, idea: string, coverId?: string) {
   if (!(await moduleOn(c, "ai"))) return send(c, chat, "Mô-đun AI đang tắt — bật trong Cài đặt → Mô-đun để bot viết bài.");
-  const stop = thinking(c, chat);
-  const status = await send(c, chat, "✍️ Đang viết bài nháp, khoảng 20–40 giây…");
-  const msgId = (status.result as { message_id?: number } | undefined)?.message_id;
-  const made = await createPostFromIdea(c, me, idea, coverId).finally(stop);
-  if (!made) {
-    const err = "😕 AI chưa viết được bài lần này. Thử lại với ý tưởng cụ thể hơn nhé.";
-    return msgId ? edit(c, chat, msgId, err) : send(c, chat, err);
-  }
+  // Viết dạng luồng: người dùng thấy bài hiện dần trong bản nháp, bấm Dừng để huỷ
+  const draft_id = newDraftId();
+  const env = envOf(c);
+  let lastDraft = 0, lastStop = Date.now(), stopped = false;
+  await tgApi(env, "sendMessageDraft", { chat_id: chat, draft_id, text: "" }).catch(() => undefined);
+  const made = await createPostFromIdea(c, me, idea, coverId, async (full) => {
+    const t = Date.now();
+    if (t - lastDraft > 900) {
+      lastDraft = t;
+      await tgApi(env, "sendMessageDraft", { chat_id: chat, draft_id, text: `✍️ <b>Đang viết bài…</b>\n\n${mdLite(tail(full))}`, parse_mode: "HTML", can_stop: true }).catch(() => undefined);
+    }
+    if (t - lastStop > 1500) { lastStop = t; stopped = !!(await one(db(c), "SELECT 1 FROM tg_stops WHERE draft_id = ?", draft_id)); }
+    return stopped;
+  });
+  if (stopped) return send(c, chat, "⏹ Đã dừng, không lưu bài.");
+  if (!made) return send(c, chat, "😕 AI chưa viết được bài lần này. Thử lại với ý tưởng cụ thể hơn nhé.");
   const [html, kb] = await postCard(c, made.id);
-  const out = `${html}\n\n<i>${esc(made.body.replace(/[#*_`>]/g, "").slice(0, 600))}…</i>`;
-  return msgId ? edit(c, chat, msgId, out, kb) : send(c, chat, out, kb);
+  return send(c, chat, `${html}\n\n<blockquote expandable>${esc(made.body.replace(/[#*_`>]/g, "").slice(0, 1500))}…</blockquote>`, kb);
 }
 
 export async function publishPost(c: Ctx, id: string) {
@@ -433,6 +596,17 @@ async function schedulePost(c: Ctx, chat: number, id: string, text: string) {
 
 async function onPhoto(c: Ctx, m: Msg, me: TgAdmin, caption: string) {
   const env = envOf(c);
+  // Chú thích là câu hỏi ("…?", "đây là gì", "đọc giúp") → hỏi AI về ảnh, không lưu vào thư viện
+  if (caption && (/\?\s*$/.test(caption) || /^(hỏi|đọc|dịch|phân tích|giải thích|tóm tắt|mô tả)\b/i.test(caption))) {
+    const stop = thinking(c, m.chat.id);
+    const big0 = m.photo?.length ? m.photo[m.photo.length - 1] : null;
+    let ans: string | null = null;
+    try {
+      const bytes = await tgDownload(env, big0?.file_id ?? m.document!.file_id);
+      ans = bytes ? await askImage(c, bytes, big0 ? "image/jpeg" : (m.document!.mime_type ?? "image/jpeg"), caption).catch(() => null) : null;
+    } finally { stop(); }
+    return send(c, m.chat.id, ans ? mdLite(ans) : "😕 Mình chưa đọc được ảnh này (ảnh tối đa 5 MB).");
+  }
   await typing(c, m.chat.id);
   const big = m.photo?.length ? m.photo[m.photo.length - 1] : null;
   const fileId = big?.file_id ?? m.document!.file_id;
@@ -592,6 +766,10 @@ export async function tgCron(c: Ctx, scheduledTime: number, justPublished: strin
     await send(c, owner, parts.join("\n"), menu(c));
   }
 
-  await run(db(c), "DELETE FROM tg_updates WHERE at < ?", t - 2 * 86400);
+  await db(c).batch([
+    db(c).prepare("DELETE FROM tg_updates WHERE at < ?").bind(t - 2 * 86400),
+    db(c).prepare("DELETE FROM tg_stops WHERE at < ?").bind(t - 86400),
+    db(c).prepare("DELETE FROM tg_context WHERE at < ?").bind(t - 2 * 86400),
+  ]);
   await saveTg(env, { lastCron: t });
 }

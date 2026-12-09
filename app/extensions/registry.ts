@@ -1,3 +1,4 @@
+import { ASR_MODELS, DEFAULT_ASR, DEFAULT_MODEL, DEFAULT_VISION, TEXT_MODELS, VISION_MODELS } from "~/lib/ai-models";
 // Danh mục extension đi kèm mã nguồn. DB chỉ lưu trạng thái cài đặt (phiên bản đã cài, bật/tắt, cài đặt).
 // Tăng `version` khi đổi extension; trang Extensions sẽ báo "Có bản cập nhật" và chạy migrate() khi cập nhật.
 import type { Field } from "~/blocks/defs";
@@ -42,12 +43,9 @@ export const EXTENSIONS: ExtensionManifest[] = [
     key: "ai", name: "Trợ lý AI", version: "1.0.0", author: "baocuongutm",
     description: "Workers AI: viết nháp, dịch, SEO, tóm tắt khách, soạn tin trả lời.",
     settings: [
-      { key: "model", label: "Mô hình", type: "select", default: "@cf/google/gemma-4-26b-a4b-it", options: [
-        { value: "@cf/google/gemma-4-26b-a4b-it", label: "Gemma 4 26B (mặc định, tiếng Việt tốt)" },
-        { value: "@cf/qwen/qwen3.8-27b", label: "Qwen 3.8 27B" },
-        { value: "@cf/meta/llama-3.3-70b-instruct-fp8-fast", label: "Llama 3.3 70B fast" },
-        { value: "@cf/openai/gpt-oss-120b", label: "GPT-OSS 120B" },
-      ] },
+      { key: "model", label: "Mô hình viết & trò chuyện", type: "select", default: DEFAULT_MODEL, options: TEXT_MODELS.map((m) => ({ value: m.id, label: `${m.label} — ${m.note}` })) },
+      { key: "visionModel", label: "Mô hình đọc ảnh", type: "select", default: DEFAULT_VISION, options: VISION_MODELS.map((m) => ({ value: m.id, label: `${m.label} — ${m.note}` })) },
+      { key: "asrModel", label: "Mô hình nghe ghi âm", type: "select", default: DEFAULT_ASR, options: ASR_MODELS.map((m) => ({ value: m.id, label: `${m.label} — ${m.note}` })) },
       { key: "maxTokens", label: "Độ dài tối đa (token)", type: "number", default: 1800, min: 200, max: 6000 },
       { key: "perHour", label: "Lượt / giờ / người", type: "number", default: 60, min: 1, max: 1000 },
     ],

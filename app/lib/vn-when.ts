@@ -45,7 +45,7 @@ function parseFolded(f: string, src: string, now: number): When | null {
     D = +dm[1]; M = +dm[2]; if (dm[3]) Y = dm[3].length === 2 ? 2000 + +dm[3] : +dm[3]; dayGiven = true;
     if (D < 1 || D > 31 || M < 1 || M > 12) return null;
   } else {
-    const rd = take(/(?:^|\s)(ngay\s+mai|sang\s+mai|chieu\s+mai|toi\s+mai|mai|ngay\s+mot|ngay\s+kia|hom\s+nay|toi\s+nay)\b/.exec(f));
+    const rd = take(/(?:^|\s)(ngay\s+mai|sang\s+mai|chieu\s+mai|toi\s+mai|(?<!(?:chi|anh|em|co|ban|ong|ba|chu|bac|di|cau|thay)\s)mai|ngay\s+mot|ngay\s+kia|hom\s+nay|toi\s+nay)\b/.exec(f));
     if (rd) {
       const w = rd[1];
       const add = /mot|kia/.test(w) ? 2 : /mai/.test(w) ? 1 : 0;
@@ -69,7 +69,8 @@ function parseFolded(f: string, src: string, now: number): When | null {
     H = +hm[1]; MI = +(hm[2] ?? hm[3] ?? 0);
     const part = hm[4];
     if (part && /chieu|toi/.test(part) && H < 12) H += 12;
-    if (part === "trua" && H < 11) H += 12;
+    if (part === "trua" && H < 5) H += 12; // 1h trưa = 13h, 11h trưa giữ nguyên
+    if (part === "dem") { if (H === 12) H = 0; else if (H >= 7) H += 12; } // 11h đêm = 23h, 2h đêm giữ nguyên
     if (H > 23 || MI > 59) return null;
   }
 
@@ -103,7 +104,13 @@ export function nextRepeat(at: number, repeat: Repeat, now = Math.floor(Date.now
   while (t <= now) {
     if (repeat === "daily") t += 86400;
     else if (repeat === "weekly") t += 7 * 86400;
-    else { const d = new Date((t + OFF) * 1000); d.setUTCMonth(d.getUTCMonth() + 1); t = d.getTime() / 1000 - OFF; }
+    else {
+      // Cộng 1 tháng, giữ ngày (31/1 → 28/2, không trôi sang 3/3)
+      const d = new Date((t + OFF) * 1000), day = d.getUTCDate();
+      d.setUTCDate(1); d.setUTCMonth(d.getUTCMonth() + 1);
+      d.setUTCDate(Math.min(day, new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)).getUTCDate()));
+      t = d.getTime() / 1000 - OFF;
+    }
   }
   return t;
 }

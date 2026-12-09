@@ -16,12 +16,18 @@ export type TgConfig = {
   pending?: Record<string, TgPending>;
   auto: TgAuto;
   hookVer?: number;
+  /** 8 ký tự đầu của mã bí mật webhook đang đặt — đổi token thì cron tự cài lại */
+  hookSig?: string;
   lastCron?: number;
+  /** Tin trả lời mặc định cho người lạ (không phải quản trị viên); strangerReply=false → im lặng */
+  reply?: string;
+  strangerReply: boolean;
 };
-const DEFAULTS: TgConfig = { events: { contact: true, email: true, login: true }, auto: { translate: true, notes: true, digest: true, remind: true } };
+export const DEFAULT_REPLY = "Chào bạn 👋 Đây là bot riêng của baocuongutm.dev nên mình không nhận tin nhắn ở đây.\nMuốn trao đổi công việc, bạn để lại lời nhắn tại {site}/#contact — mình thường phản hồi trong 24 giờ.";
+const DEFAULTS: TgConfig = { events: { contact: true, email: true, login: true }, auto: { translate: true, notes: true, digest: true, remind: true }, strangerReply: true };
 /** Tăng khi đổi cấu hình webhook (allowed_updates…) → cron tự cài lại, không cần token thủ công */
-export const HOOK_VER = 3;
-const UPDATES = ["message", "callback_query"];
+export const HOOK_VER = 5;
+const UPDATES = ["message", "callback_query", "stopped_message_generation", "my_chat_member"];
 
 type TgEnv = { DB: D1Database; SITE_URL?: string; TELEGRAM_BOT_TOKEN?: string };
 const token = (env: object) => (env as TgEnv).TELEGRAM_BOT_TOKEN;
@@ -39,11 +45,28 @@ export async function tgConfig(env: object): Promise<TgConfig> {
   return c;
 }
 
+/**
+ * Đọc–sửa–ghi có điều kiện (so giá trị cũ) để hai thao tác đồng thời không ghi đè nhau;
+ * fn nhận cấu hình mới nhất và trả về phần cần đổi.
+ */
+export async function mutateTg(env: object, fn: (c: TgConfig) => Partial<TgConfig> | null) {
+  const DB = (env as TgEnv).DB;
+  for (let i = 0; i < 5; i++) {
+    const row = await DB.prepare("SELECT value FROM settings WHERE key = 'telegram'").first<{ value: string }>();
+    const cur = await tgConfig(env);
+    const patch = fn(cur);
+    if (!patch) return cur;
+    const next = { ...cur, ...patch };
+    const r = row
+      ? await DB.prepare("UPDATE settings SET value = ? WHERE key = 'telegram' AND value = ?").bind(JSON.stringify(next), row.value).run()
+      : await DB.prepare("INSERT OR IGNORE INTO settings (key, value) VALUES ('telegram', ?)").bind(JSON.stringify(next)).run();
+    if (r.meta.changes) return next;
+  }
+  throw new Error("telegram settings busy");
+}
+
 export async function saveTg(env: object, patch: Partial<TgConfig>) {
-  const next = { ...(await tgConfig(env)), ...patch };
-  await (env as TgEnv).DB.prepare("INSERT INTO settings (key, value) VALUES ('telegram', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value")
-    .bind(JSON.stringify(next)).run();
-  return next;
+  return mutateTg(env, () => patch);
 }
 
 export async function tgApi<T = unknown>(env: object, method: string, body: unknown): Promise<{ ok: boolean; result?: T; description?: string }> {
@@ -67,10 +90,9 @@ export async function tgNotify(env: object, event: TgEvent, html: string, button
   if (!token(env)) return false;
   const c = await tgConfig(env);
   if (!c.chatId || !c.events[event]) return false; // thông báo về chat của chủ
-  const r = await tgApi(env, "sendMessage", {
-    chat_id: c.chatId, text: html.slice(0, 4000), parse_mode: "HTML", link_preview_options: { is_disabled: true },
-    ...(button ? { reply_markup: { inline_keyboard: [[button]] } } : {}),
-  });
+  const markup = button ? { reply_markup: { inline_keyboard: [[button]] } } : {};
+  let r = await tgApi(env, "sendMessage", { chat_id: c.chatId, text: html.length > 4000 ? html.replace(/<[^>]+>/g, "").slice(0, 4000) : html, ...(html.length > 4000 ? {} : { parse_mode: "HTML" }), link_preview_options: { is_disabled: true }, ...markup });
+  if (!r.ok) r = await tgApi(env, "sendMessage", { chat_id: c.chatId, text: html.replace(/<[^>]+>/g, "").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&").slice(0, 4000), link_preview_options: { is_disabled: true }, ...markup });
   return r.ok;
 }
 
@@ -86,7 +108,7 @@ export async function tgSetup(env: object, origin: string) {
   await tgApi(env, "setMyCommands", { commands: COMMANDS });
   await tgApi(env, "setMyDescription", { description: "Bot riêng của baocuongutm.dev: báo lời nhắn từ form liên hệ, thư mới và các yêu cầu khác." });
   const linkCode = crypto.randomUUID().replace(/-/g, "").slice(0, 20);
-  const c = await saveTg(env, { bot: me.result.username, linkCode, hookVer: HOOK_VER });
+  const c = await saveTg(env, { bot: me.result.username, linkCode, hookVer: HOOK_VER, hookSig: (await webhookSecret(env)).slice(0, 8) });
   return { bot: c.bot!, link: `https://t.me/${c.bot}?start=${linkCode}` };
 }
 
@@ -104,6 +126,7 @@ export const COMMANDS = [
   { command: "invite", description: "Mời thêm người quản trị" },
   { command: "help", description: "Hướng dẫn" },
   { command: "cancel", description: "Huỷ thao tác đang chờ" },
+  { command: "forget", description: "Bỏ tài liệu đang dùng làm ngữ cảnh" },
 ];
 
 /** Nút menu mở Mini App quản trị — chỉ đặt riêng cho chat của người quản trị (người khác chỉ thấy nút lệnh) */
@@ -116,13 +139,14 @@ export function tgMenuButton(env: object, chatId: number, on: boolean) {
 export async function tgEnsureWebhook(env: object) {
   if (!token(env)) return;
   const c = await tgConfig(env);
-  if (!c.bot || (c.hookVer ?? 1) >= HOOK_VER) return;
+  const sig = (await webhookSecret(env)).slice(0, 8);
+  if (!c.bot || ((c.hookVer ?? 1) >= HOOK_VER && (!c.hookSig || c.hookSig === sig))) return;
   const site = (env as TgEnv).SITE_URL ?? "https://baocuongutm.dev";
   const r = await tgApi(env, "setWebhook", { url: `${site}/api/telegram`, secret_token: await webhookSecret(env), allowed_updates: UPDATES, max_connections: 5 });
   if (!r.ok) return;
   await tgApi(env, "setMyCommands", { commands: COMMANDS });
   for (const a of c.admins ?? []) await tgMenuButton(env, a.id, true);
-  await saveTg(env, { hookVer: HOOK_VER });
+  await saveTg(env, { hookVer: HOOK_VER, hookSig: sig });
 }
 
 /** Tải tệp người dùng gửi cho bot (ảnh…) — Bot API giới hạn 20 MB */

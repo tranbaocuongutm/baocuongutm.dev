@@ -3,10 +3,11 @@ import type { RouterContextProvider } from "react-router";
 import { env } from "./db.server";
 import { moduleSettings } from "./site.server";
 import { anchorSlug, slugify, uniqueSlug } from "./slug";
+import { ASR_MODELS, DEFAULT_ASR, DEFAULT_MODEL, DEFAULT_VISION, LONG_MODEL, modelInfo, VISION_MODELS } from "./ai-models";
 import { keepLinks } from "./note";
 import { localePath, type Lang } from "./i18n";
 
-export type AiTask = "draft" | "rewrite" | "translate" | "excerpt" | "seo" | "seo_full" | "author_note" | "translate_short" | "tags" | "outline" | "crm_summary" | "crm_reply" | "chat" | "post_idea" | "tg_agent";
+export type AiTask = "draft" | "rewrite" | "translate" | "excerpt" | "seo" | "seo_full" | "author_note" | "translate_short" | "tags" | "outline" | "crm_summary" | "crm_reply" | "chat" | "post_idea" | "tg_agent" | "tg_answer";
 
 const SYSTEM = `Bạn là trợ lý biên tập cho CMS của Trần Bảo Cường (baocuongutm.dev) — lập trình viên web, phần mềm đa nền tảng, game, và chủ quán True Cafe.
 Giọng văn: thân thiện, ngắn gọn, hài hước nhẹ, rõ ràng. Viết Markdown sạch. Không bịa số liệu, không bịa trích dẫn.
@@ -67,12 +68,18 @@ ${input.context}
 Tin nhắn của chủ site:
 """${input.text}"""
 
-Hãy chọn MỘT hành động và trả về DUY NHẤT một JSON:
+Hãy chọn MỘT hành động và trả về DUY NHẤT một JSON (ngắn, không giải thích):
 {"action": "task" | "post" | "answer", "text": "...", "reply": "..."}
 - "task": tin nhắn là việc cần làm/nhắc lịch → "text" là câu việc giữ nguyên mốc thời gian người dùng viết (vd "mai 9h gọi anh Vinh").
 - "post": người dùng muốn viết/đăng một bài blog → "text" là ý tưởng bài đã làm rõ.
-- "answer": câu hỏi, xin ý tưởng, nhờ tư vấn, trò chuyện → "reply" là câu trả lời tiếng Việt ngắn gọn (≤ 120 chữ), thân thiện, thực tế, dựa trên bối cảnh; không bịa số liệu.
+- "answer": câu hỏi, xin ý tưởng, nhờ tư vấn, trò chuyện → "text" và "reply" để trống (câu trả lời sẽ được viết riêng).
 Với "task"/"post", "reply" là một câu xác nhận ngắn.`;
+    case "tg_answer": return `Bạn là trợ lý quản trị website baocuongutm.dev, trò chuyện với chủ site (Trần Bảo Cường) qua Telegram. Hôm nay ${input.today} (giờ VN).
+Bối cảnh site:
+${input.context}
+${input.doc ? `\nTài liệu người dùng đã gửi ("${input.docName}"), dùng để trả lời nếu câu hỏi liên quan:\n<<<\n${input.doc}\n>>>\n` : ""}
+Trả lời tin nhắn sau bằng tiếng Việt, thân thiện, thực tế, tối đa 180 chữ (nếu hỏi về tài liệu: tối đa 350 chữ, trích đúng nội dung); được dùng **in đậm** và gạch đầu dòng "- " khi cần; không tiêu đề #, không bịa số liệu ngoài bối cảnh:
+"""${input.text}"""`;
     case "post_idea": return `Viết một bài blog bằng ${lang} cho baocuongutm.dev từ ý tưởng/ghi chú dưới đây.
 Yêu cầu: dòng ĐẦU TIÊN là tiêu đề bài (hấp dẫn, ≤ 70 ký tự, không có dấu #), dòng thứ hai để trống, sau đó là nội dung Markdown 500–800 chữ: mở bài cuốn hút, 3–5 mục có tiêu đề cấp 2 (##), kết bài gợi mở. Giữ giọng thân thiện, thực tế; không bịa số liệu hay trích dẫn.${input.image ? `\nBài có ảnh bìa: ${input.image}` : ""}
 Ý tưởng/ghi chú:
@@ -80,20 +87,61 @@ ${input.topic}`;
   }
 }
 
-export async function runAi(context: Readonly<RouterContextProvider>, task: AiTask, input: Record<string, string>) {
-  const cfg = await moduleSettings(context, "ai", { model: "@cf/google/gemma-4-26b-a4b-it", maxTokens: 1800 });
-  const res = (await env(context).AI.run(cfg.model as keyof AiModels, {
-    messages: [{ role: "system", content: SYSTEM }, { role: "user", content: prompt(task, input) }],
-    // Tác vụ ngắn không cần "suy nghĩ" (nhanh gấp nhiều lần); SEO toàn diện được nghĩ và có nhiều token hơn
-    max_tokens: task === "seo_full" ? Math.max(4096, Number(cfg.maxTokens)) : task === "translate" ? Math.max(6144, Number(cfg.maxTokens)) : task === "post_idea" ? Math.max(4096, Number(cfg.maxTokens)) : cfg.maxTokens,
-    ...(["seo", "tags", "excerpt", "crm_summary", "author_note", "translate", "translate_short", "post_idea", "tg_agent"].includes(task) ? { chat_template_kwargs: { enable_thinking: false } } : {}),
-  } as never)) as { response?: string; choices?: { message?: { content?: string } }[] };
+const NO_THINK = ["seo", "tags", "excerpt", "crm_summary", "author_note", "translate", "translate_short", "post_idea", "tg_agent", "tg_answer"];
+
+export type AiOpts = { model?: string; maxTokens?: number };
+
+async function aiParams(context: Readonly<RouterContextProvider>, task: AiTask, input: Record<string, string>, opts: AiOpts = {}) {
+  const cfg = await moduleSettings(context, "ai", { model: DEFAULT_MODEL, maxTokens: 1800 });
+  if (opts.maxTokens) cfg.maxTokens = opts.maxTokens;
+  return {
+    model: (opts.model || modelInfo(cfg.model)?.id || DEFAULT_MODEL) as keyof AiModels,
+    params: {
+      messages: [{ role: "system", content: SYSTEM }, { role: "user", content: prompt(task, input) }],
+      // Tác vụ ngắn không cần "suy nghĩ" (nhanh gấp nhiều lần); SEO toàn diện được nghĩ và có nhiều token hơn
+      max_tokens: task === "seo_full" ? Math.max(4096, Number(cfg.maxTokens)) : task === "translate" ? Math.max(6144, Number(cfg.maxTokens)) : task === "post_idea" ? Math.max(4096, Number(cfg.maxTokens)) : cfg.maxTokens,
+      ...(NO_THINK.includes(task) ? { chat_template_kwargs: { enable_thinking: false } } : {}),
+    },
+  };
+}
+
+export async function runAi(context: Readonly<RouterContextProvider>, task: AiTask, input: Record<string, string>, opts?: AiOpts) {
+  const { model, params } = await aiParams(context, task, input, opts);
+  const res = (await env(context).AI.run(model, params as never)) as { response?: string; choices?: { message?: { content?: string } }[] };
   const text = (res.response ?? res.choices?.[0]?.message?.content ?? "").trim();
   if (task === "seo" || task === "tags" || task === "seo_full" || task === "tg_agent") {
     const m = text.match(/[\[{][\s\S]*[\]}]/);
     try { return { text, data: m ? JSON.parse(m[0]) : null }; } catch { return { text, data: null }; }
   }
   return { text, data: null };
+}
+
+/** Chạy AI dạng luồng: trả từng mẩu chữ ngay khi mô hình viết ra (SSE của Workers AI, cả kiểu cũ lẫn kiểu OpenAI) */
+export async function* streamAi(context: Readonly<RouterContextProvider>, task: AiTask, input: Record<string, string>, opts?: AiOpts): AsyncGenerator<string> {
+  const { model, params } = await aiParams(context, task, input, opts);
+  const stream = (await env(context).AI.run(model, { ...params, stream: true } as never)) as unknown as ReadableStream<Uint8Array>;
+  const reader = stream.pipeThrough(new TextDecoderStream()).getReader();
+  let buf = "";
+  try {
+    for (;;) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buf += value;
+      let i: number;
+      while ((i = buf.indexOf("\n")) >= 0) {
+        const line = buf.slice(0, i).trim();
+        buf = buf.slice(i + 1);
+        if (!line.startsWith("data:")) continue;
+        const data = line.slice(5).trim();
+        if (data === "[DONE]") return;
+        try {
+          const j = JSON.parse(data) as { response?: string; choices?: { delta?: { content?: string } }[] };
+          const d = j.response ?? j.choices?.[0]?.delta?.content;
+          if (d) yield d;
+        } catch { /* dòng lỗi → bỏ */ }
+      }
+    }
+  } finally { reader.releaseLock(); }
 }
 
 // ───────── Hậu kiểm kết quả SEO của AI: không tin AI 100%, chuẩn hoá theo luật của hệ thống ─────────
@@ -138,8 +186,9 @@ export const VISION_MAX = 5 * 1024 * 1024;
 export async function describeImage(context: Readonly<RouterContextProvider>, bytes: Uint8Array, mime: string, hint = ""): Promise<{ alt: string; name: string } | null> {
   if (bytes.length > VISION_MAX || !/^image\/(jpeg|png|webp|gif)$/.test(mime)) return null;
   try {
-    const cfg = await moduleSettings(context, "ai", { model: "@cf/google/gemma-4-26b-a4b-it" });
-    const res = (await env(context).AI.run(cfg.model as keyof AiModels, {
+    const cfg = await moduleSettings(context, "ai", { model: DEFAULT_MODEL, visionModel: DEFAULT_VISION });
+    const vm = VISION_MODELS.find((m) => m.id === cfg.visionModel)?.id ?? VISION_MODELS.find((m) => m.id === cfg.model)?.id ?? DEFAULT_VISION;
+    const res = (await env(context).AI.run(vm as keyof AiModels, {
       messages: [{ role: "user", content: [
         { type: "text", text: `Bạn viết alt text SEO cho ảnh trên blog tiếng Việt (làm game, đồ hoạ, kinh doanh cà phê).${hint ? ` Ngữ cảnh: ${hint}.` : ""}
 Trả về DUY NHẤT JSON {"alt": "mô tả cụ thể nội dung ảnh bằng tiếng Việt, 1 câu ≤ 120 ký tự, không mở đầu bằng 'Hình ảnh'/'Ảnh'", "name": "tên tệp 3–6 từ tiếng Việt nêu chủ thể chính"}` },
@@ -216,4 +265,44 @@ export async function translatePost(context: Readonly<RouterContextProvider>, po
       sd.title?.slice(0, 120) || null, sd.description?.slice(0, 300) || null,
       noteText, noteText ? src.author_note_by : null, noteText ? src.author_note_at : null).run();
   return true;
+}
+
+// ───────── Ảnh, ghi âm, tài liệu dài ─────────
+/** Hỏi AI về một ảnh (mô hình đọc ảnh trong cài đặt) */
+export async function askImage(context: Readonly<RouterContextProvider>, bytes: Uint8Array, mime: string, question: string) {
+  if (bytes.length > VISION_MAX) return null;
+  const cfg = await moduleSettings(context, "ai", { model: DEFAULT_MODEL, visionModel: DEFAULT_VISION });
+  const vm = VISION_MODELS.find((m) => m.id === cfg.visionModel)?.id ?? DEFAULT_VISION;
+  const res = (await env(context).AI.run(vm as keyof AiModels, {
+    messages: [{ role: "system", content: SYSTEM }, { role: "user", content: [
+      { type: "text", text: question },
+      { type: "image_url", image_url: { url: `data:${mime};base64,${b64(bytes)}` } },
+    ] }],
+    max_tokens: 900, chat_template_kwargs: { enable_thinking: false },
+  } as never)) as { response?: string; choices?: { message?: { content?: string } }[] };
+  return (res.response ?? res.choices?.[0]?.message?.content ?? "").trim() || null;
+}
+
+/** Ghi âm (ogg/opus của Telegram, mp3, m4a, wav…) → chữ */
+export async function transcribe(context: Readonly<RouterContextProvider>, bytes: Uint8Array) {
+  const cfg = await moduleSettings(context, "ai", { asrModel: DEFAULT_ASR });
+  const m = ASR_MODELS.find((x) => x.id === cfg.asrModel)?.id ?? DEFAULT_ASR;
+  const input = m.includes("large-v3-turbo") ? { audio: b64(bytes), language: "vi" } : { audio: Array.from(bytes) };
+  const r = (await env(context).AI.run(m as keyof AiModels, input as never)) as { text?: string };
+  return (r.text ?? "").trim();
+}
+
+/** PDF, Word, Excel, HTML, ảnh… → Markdown (Workers AI toMarkdown) */
+export async function docToMarkdown(context: Readonly<RouterContextProvider>, name: string, bytes: Uint8Array, mime: string) {
+  if (/^text\/|json|csv|xml|markdown/.test(mime) || /\.(txt|md|csv|json|log)$/i.test(name)) return new TextDecoder().decode(bytes);
+  const ai = env(context).AI as unknown as { toMarkdown(files: { name: string; blob: Blob }[]): Promise<{ data?: string; error?: string }[]> };
+  const [r] = await ai.toMarkdown([{ name, blob: new Blob([bytes], { type: mime }) }]);
+  return r?.data ?? "";
+}
+
+/** Chọn mô hình đủ sức đọc ngữ cảnh dài (ước ~3 ký tự/token tiếng Việt) */
+export async function modelForContext(context: Readonly<RouterContextProvider>, chars: number) {
+  const cfg = await moduleSettings(context, "ai", { model: DEFAULT_MODEL });
+  const cur = modelInfo(cfg.model) ?? modelInfo(DEFAULT_MODEL)!;
+  return chars / 3 > cur.ctx * 0.7 ? LONG_MODEL : cur.id;
 }
