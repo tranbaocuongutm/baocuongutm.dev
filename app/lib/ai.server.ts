@@ -4,7 +4,7 @@ import { env } from "./db.server";
 import { moduleSettings } from "./site.server";
 import { slugify } from "./slug";
 
-export type AiTask = "draft" | "rewrite" | "translate" | "excerpt" | "seo" | "seo_full" | "tags" | "outline" | "crm_summary" | "crm_reply" | "chat";
+export type AiTask = "draft" | "rewrite" | "translate" | "excerpt" | "seo" | "seo_full" | "author_note" | "tags" | "outline" | "crm_summary" | "crm_reply" | "chat";
 
 const SYSTEM = `Bạn là trợ lý biên tập cho CMS của Trần Bảo Cường (baocuongutm.dev) — lập trình viên web, phần mềm đa nền tảng, game, và chủ quán True Cafe.
 Giọng văn: thân thiện, ngắn gọn, hài hước nhẹ, rõ ràng. Viết Markdown sạch. Không bịa số liệu, không bịa trích dẫn.
@@ -40,6 +40,17 @@ ${input.current}
 TIÊU ĐỀ: ${input.title}
 
 ${input.text}`;
+    case "author_note": return `Viết phần "Lời bình của tác giả" đặt cuối bài viết dưới đây, bằng ${lang}, ở ngôi thứ nhất ("mình"${input.lang === "en" ? ' → dùng "I"' : ""}) như chính Trần Bảo Cường đang trò chuyện với người đọc.
+Hôm nay là ${input.today || "cuối năm 2026"} (giờ Việt Nam).
+Yêu cầu:
+- 100–140 chữ (tuyệt đối không quá 160), 2 đoạn ngắn, không tiêu đề, không gạch đầu dòng, không lặp lại tóm tắt bài.
+- Đoạn 1: ngẫm nghĩ, cảm xúc thật khi làm/viết về chủ đề này — một khoảnh khắc, một nỗi lo hay niềm vui cụ thể mà người đọc nhóm này hay gặp.
+- Đoạn 2: góc nhìn chuyên môn + một lời khuyên hành động được ngay; gắn với bối cảnh hiện tại (mùa, cuối năm, xu hướng chung của ngành) một cách gần gũi.
+- Không bịa sự kiện, con số, tên người hay trích dẫn cụ thể. Không sáo rỗng ("trong thời đại 4.0", "hy vọng bài viết hữu ích"). Không nhắc mình là AI.
+${input.existing ? `\nGhi chú/ý của tác giả để triển khai:\n${input.existing}\n` : ""}
+TIÊU ĐỀ: ${input.title}
+
+${input.text}`;
     case "tags": return `Gợi ý 3–6 tag ngắn (chữ thường) cho bài viết sau. Trả về JSON mảng chuỗi, chỉ JSON.\n\n${input.text}`;
     case "crm_summary": return `Tóm tắt khách hàng này cho nhân viên bán hàng (bằng tiếng Việt, 3–5 gạch đầu dòng: họ là ai, họ cần gì, mức độ tiềm năng, bước tiếp theo nên làm):\n\n${input.text}`;
     case "crm_reply": return `Soạn tin nhắn trả lời khách bằng ${lang}, lịch sự, ngắn gọn, đề xuất bước tiếp theo cụ thể. Thông tin khách và lịch sử:\n\n${input.text}`;
@@ -53,7 +64,7 @@ export async function runAi(context: Readonly<RouterContextProvider>, task: AiTa
     messages: [{ role: "system", content: SYSTEM }, { role: "user", content: prompt(task, input) }],
     // Tác vụ ngắn không cần "suy nghĩ" (nhanh gấp nhiều lần); SEO toàn diện được nghĩ và có nhiều token hơn
     max_tokens: task === "seo_full" ? Math.max(4096, Number(cfg.maxTokens)) : cfg.maxTokens,
-    ...(["seo", "tags", "excerpt", "crm_summary"].includes(task) ? { chat_template_kwargs: { enable_thinking: false } } : {}),
+    ...(["seo", "tags", "excerpt", "crm_summary", "author_note"].includes(task) ? { chat_template_kwargs: { enable_thinking: false } } : {}),
   } as never)) as { response?: string; choices?: { message?: { content?: string } }[] };
   const text = (res.response ?? res.choices?.[0]?.message?.content ?? "").trim();
   if (task === "seo" || task === "tags" || task === "seo_full") {
@@ -121,4 +132,23 @@ Trả về DUY NHẤT JSON {"alt": "mô tả cụ thể nội dung ảnh bằng 
     if (!alt) return null;
     return { alt, name: slugify(j?.name || alt, { max: 60, fallback: "anh" }) };
   } catch { return null; }
+}
+
+/** Làm sạch lời bình AI: bỏ tiêu đề/ngoặc kép bao ngoài, giữ tối đa 2 đoạn */
+export function cleanNote(text: string) {
+  return text.replace(/^\s*(#+\s*)?(lời bình[^\n]*|author'?s note[^\n]*)\n+/i, "").replace(/^["“]|["”]$/g, "")
+    .split(/\n{2,}/).map((p) => p.replace(/\s+/g, " ").trim()).filter(Boolean).slice(0, 3).join("\n\n").slice(0, 1500);
+}
+
+/** Bài đã đăng mà chưa có lời bình → AI soạn (chạy ngầm sau khi lưu, không chặn người dùng) */
+export async function fillAuthorNotes(context: Readonly<RouterContextProvider>, postId: string, today: string) {
+  const d = env(context).DB;
+  const rows = (await d.prepare("SELECT lang, title, body FROM post_translations WHERE post_id = ? AND (author_note IS NULL OR trim(author_note) = '') AND length(body) > 200").bind(postId).all<{ lang: string; title: string; body: string }>()).results;
+  for (const r of rows) {
+    try {
+      const out = await runAi(context, "author_note", { lang: r.lang, title: r.title, text: r.body.slice(0, 20_000), today });
+      const note = cleanNote(out.text);
+      if (note.length > 80) await d.prepare("UPDATE post_translations SET author_note = ?, author_note_by = 'ai', author_note_at = unixepoch() WHERE post_id = ? AND lang = ? AND (author_note IS NULL OR trim(author_note) = '')").bind(note, postId, r.lang).run();
+    } catch { /* lần lưu sau sẽ thử lại */ }
+  }
 }

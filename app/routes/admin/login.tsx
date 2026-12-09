@@ -40,7 +40,7 @@ export default function Login() {
     <main className="admin min-h-dvh grid place-items-center p-3.5 sm:p-5">
       <div className="w-full max-w-sm">
         <div className="text-center mb-4 sm:mb-6">
-          <span className="inline-grid place-items-center w-14 h-14 rounded-2xl text-white text-lg font-bold mb-3 sm:mb-4" style={{ background: "linear-gradient(135deg,#ff6a3d,#7b5cff)" }}>BC</span>
+          <img src="/logo.svg" alt="baocuongutm" width={56} height={56} className="inline-block size-14 rounded-2xl mb-3 sm:mb-4" />
           <h1 className="text-2xl font-semibold">Đăng nhập</h1>
           <p className="text-muted">baocuongutm CMS</p>
         </div>

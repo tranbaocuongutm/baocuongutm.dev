@@ -9,6 +9,7 @@ export type PostRow = {
 export type PostTr = {
   post_id: string; lang: string; slug: string; title: string; excerpt: string | null; body: string;
   seo_title: string | null; seo_desc: string | null; updated_at: number;
+  author_note: string | null; author_note_by: "author" | "ai" | null; author_note_at: number | null;
 };
 
 /** Tự đăng bài hẹn giờ đã tới giờ (gọi nhẹ trong loader công khai) */

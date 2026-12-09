@@ -1,5 +1,8 @@
 import { createRequestHandler, RouterContextProvider } from "react-router";
 import { cfContext } from "../app/lib/context";
+import { fillAuthorNotes } from "../app/lib/ai.server";
+import { moduleOn } from "../app/lib/site.server";
+import { fmtDay } from "../app/lib/time";
 import { serveMedia } from "../app/lib/media.server";
 import { handleInbound } from "../app/lib/email.server";
 import { cachedPage, isCacheable } from "./cache";
@@ -44,7 +47,7 @@ export default {
   },
 
   // Cron mỗi 5 phút: đăng bài hẹn giờ (→ phiên bản cache tăng), dọn dữ liệu tạm, tối ưu chỉ mục mỗi ngày
-  async scheduled(event, env) {
+  async scheduled(event, env, ctx) {
     const t = Math.floor(Date.now() / 1000);
     const jobs = [
       env.DB.prepare("UPDATE posts SET status = 'published' WHERE status = 'scheduled' AND published_at <= ?").bind(t),
@@ -54,6 +57,15 @@ export default {
     await env.DB.batch(jobs);
     if (new Date(event.scheduledTime).getUTCHours() === 20 && new Date(event.scheduledTime).getUTCMinutes() < 5) {
       await env.DB.prepare("PRAGMA optimize").run(); // 03:00 giờ VN
+    }
+    // Lời bình của tác giả: bài đã đăng mà chưa có → AI soạn dần (tối đa 2 bài/lượt để nhẹ tải)
+    const context = new RouterContextProvider();
+    context.set(cfContext, { env, ctx });
+    if (await moduleOn(context, "ai")) {
+      const due = (await env.DB.prepare(`SELECT DISTINCT p.id FROM posts p JOIN post_translations t ON t.post_id = p.id
+        WHERE p.type = 'post' AND p.status = 'published' AND (t.author_note IS NULL OR trim(t.author_note) = '') AND length(t.body) > 200
+        ORDER BY p.published_at DESC LIMIT 2`).all<{ id: string }>()).results;
+      for (const r of due) await fillAuthorNotes(context, r.id, fmtDay(t));
     }
   },
 

@@ -5,7 +5,7 @@ import { uniqueSlug } from "~/lib/slug";
 import { audit, db, now, one, run } from "~/lib/db.server";
 import { requireModule, moduleSettings } from "~/lib/site.server";
 
-const TASKS: AiTask[] = ["draft", "rewrite", "translate", "excerpt", "seo", "seo_full", "tags", "outline", "crm_summary", "crm_reply", "chat"];
+const TASKS: AiTask[] = ["draft", "rewrite", "translate", "excerpt", "seo", "seo_full", "author_note", "tags", "outline", "crm_summary", "crm_reply", "chat"];
 
 export async function action({ request, params, context }: Route.ActionArgs) {
   await requireModule(context, "ai");

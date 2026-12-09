@@ -49,10 +49,12 @@ export function seo(o: {
 /** Người viết — thực thể chính của trang (E-E-A-T) */
 export const personLd = (name: string, sameAs: string[] = []) => ({
   "@type": "Person", "@id": `${SITE}/#person`, name, url: SITE, sameAs,
+  image: { "@type": "ImageObject", url: `${SITE}/avatar-256.png`, width: 256, height: 256 },
   knowsAbout: ["Phát triển game", "Đồ hoạ máy tính", "Pixel art", "Ứng dụng web", "Kinh doanh cà phê", "Vận hành quán cà phê"],
 });
 export const websiteLd = (lang: Lang) => ({
   "@type": "WebSite", "@id": `${SITE}/#website`, url: SITE, name: SITE_NAME, inLanguage: lang, publisher: { "@id": `${SITE}/#person` },
+  image: { "@type": "ImageObject", url: `${SITE}/logo-512.png`, width: 512, height: 512 },
 });
 export const breadcrumbLd = (items: { name: string; path: string }[]) => ({
   "@type": "BreadcrumbList",

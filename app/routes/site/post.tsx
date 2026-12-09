@@ -1,4 +1,4 @@
-import { fmtDateTime, isoVN } from "~/lib/time";
+import { fmtDateTime, fmtDay, isoVN } from "~/lib/time";
 import { Link, useLoaderData } from "react-router";
 import type { Route } from "./+types/post";
 import { localePath, pick, resolveLang, t, type Lang } from "~/lib/i18n";
@@ -97,11 +97,26 @@ export default function Post() {
         </details>
       )}
       <div className="prose-cms" dangerouslySetInnerHTML={{ __html: post.html }} />
+      {post.author_note && (
+        <section className="mt-6 rounded-2xl border border-accent/20 bg-accent/5 p-4 sm:mt-10 sm:p-6" aria-labelledby="loi-binh">
+          <div className="mb-3 flex items-center gap-3">
+            <img src="/avatar.svg" alt="" width={40} height={40} className="size-10 shrink-0 rounded-full" loading="lazy" />
+            <div className="min-w-0">
+              <h2 id="loi-binh" className="text-base font-semibold tracking-tight sm:text-lg">{t(lang, "blog.note")}</h2>
+              <div className="text-xs text-muted">{post.author ?? "Trần Bảo Cường"}{post.author_note_at ? <> · <time dateTime={isoVN(post.author_note_at)}>{fmtDay(post.author_note_at)}</time></> : null}</div>
+            </div>
+          </div>
+          <div className="grid gap-3 text-[15px] leading-relaxed text-ink/90 sm:text-base">
+            {post.author_note.split(/\n{2,}/).map((para, i) => <p key={i}>{para}</p>)}
+          </div>
+          {post.author_note_by === "ai" && <p className="mt-3 text-xs text-muted">{t(lang, "blog.noteAi")}</p>}
+        </section>
+      )}
       {tags.length > 0 && (
         <div className="mt-6 flex flex-wrap gap-2 border-t border-line pt-4 sm:mt-12 sm:pt-6">{tags.map((g) => <span key={g.slug} className="badge">#{g.name}</span>)}</div>
       )}
       <aside className="card mt-6 flex items-start gap-3 p-4 sm:mt-10 sm:p-5" aria-label={t(lang, "blog.author")}>
-        <div className="grid size-11 shrink-0 place-items-center rounded-2xl bg-gradient-to-br from-accent to-accent2 font-semibold text-white">BC</div>
+        <img src="/avatar.svg" alt="" width={44} height={44} className="size-11 shrink-0 rounded-full" loading="lazy" />
         <div>
           <div className="text-xs text-muted">{t(lang, "blog.author")}</div>
           <div className="font-semibold">{post.author ?? "Trần Bảo Cường"}</div>

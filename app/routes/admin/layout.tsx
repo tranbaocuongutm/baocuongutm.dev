@@ -53,7 +53,7 @@ export default function AdminLayout() {
     <div className="admin min-h-dvh lg:grid lg:grid-cols-[248px_1fr]">
       <aside className={`glass fixed lg:sticky top-0 z-40 h-dvh w-[248px] border-r border-line px-3 py-3 sm:py-4 flex flex-col transition-transform ${open ? "translate-x-0" : "-translate-x-full lg:translate-x-0"}`}>
         <Link to="/admin" className="flex items-center gap-2 px-2 mb-3">
-          <span className="w-7 h-7 rounded-lg grid place-items-center text-white text-xs font-bold" style={{ background: "linear-gradient(135deg,#ff6a3d,#7b5cff)" }}>BC</span>
+          <img src="/logo.svg" alt="" width={28} height={28} className="size-7 rounded-lg" />
           <span className="font-semibold">baocuongutm</span>
         </Link>
         <nav className="nav-list grid gap-0.5 overflow-y-auto">

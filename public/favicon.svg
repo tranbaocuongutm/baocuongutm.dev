@@ -1,1 +1,22 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff6a3d"/><stop offset=".55" stop-color="#7b5cff"/><stop offset="1" stop-color="#18c3a4"/></linearGradient></defs><rect width="64" height="64" rx="18" fill="url(#g)"/><text x="32" y="42" font-family="Arial,Helvetica,sans-serif" font-size="27" font-weight="800" text-anchor="middle" fill="#fff">BC</text></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ff6a3d"/><stop offset=".55" stop-color="#7b5cff"/><stop offset="1" stop-color="#18c3a4"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="18" fill="url(#g)"/>
+  <g fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round">
+    <!-- b -->
+    <path d="M14 13v31" stroke-width="5.5"/>
+    <circle cx="21.5" cy="36.5" r="7.5" stroke-width="5.5"/>
+    <!-- cốc cà phê -->
+    <path d="M33.5 29.5h15.5v8.5a7.75 7.75 0 0 1-15.5 0z" stroke-width="5"/>
+    <path d="M49.5 31.5h1a3.75 3.75 0 0 1 0 7.5h-1.5" stroke-width="3.5"/>
+  </g>
+  <!-- hơi nước pixel (dấu ấn game) -->
+  <g fill="#fff">
+    <rect x="35" y="19" width="4" height="4" rx=".6"/>
+    <rect x="40" y="14" width="4" height="4" rx=".6" opacity=".85"/>
+    <rect x="45" y="19" width="4" height="4" rx=".6" opacity=".7"/>
+  </g>
+</svg>

@@ -1,4 +1,6 @@
-import { parseVN } from "~/lib/time";
+import { fmtDay, parseVN } from "~/lib/time";
+import { cfContext } from "~/lib/context";
+import { fillAuthorNotes } from "~/lib/ai.server";
 import { DateTimeInput } from "~/components/ui";
 import { slugify as slugText } from "~/lib/slug";
 import { Form, Link, redirect, useLoaderData, useNavigation, data, useBeforeUnload } from "react-router";
@@ -12,7 +14,7 @@ import { LANGS, LANG_NAMES, localePath, type Lang } from "~/lib/i18n";
 import { renderMarkdown } from "~/lib/markdown";
 import { mediaUrl } from "~/lib/media.server";
 import { PageHead, Status, fmtDate, useActionToast } from "~/components/admin/ui";
-import { AiPanel } from "~/components/admin/AiPanel";
+import { AiPanel, useAi } from "~/components/admin/AiPanel";
 import { MediaPicker } from "~/components/admin/MediaPicker";
 import { actions, useAppDispatch, useAppSelector } from "~/store";
 import type { PostRow, PostTr } from "~/lib/posts.server";
@@ -21,8 +23,8 @@ import { Icon } from "~/components/admin/icons";
 import { pingLater } from "~/lib/indexnow.server";
 import { SeoCheck } from "~/components/admin/SeoCheck";
 
-type Tr = Pick<PostTr, "title" | "slug" | "excerpt" | "body" | "seo_title" | "seo_desc">;
-const EMPTY: Tr = { title: "", slug: "", excerpt: "", body: "", seo_title: "", seo_desc: "" };
+type Tr = Pick<PostTr, "title" | "slug" | "excerpt" | "body" | "seo_title" | "seo_desc" | "author_note" | "author_note_by">;
+const EMPTY: Tr = { title: "", slug: "", excerpt: "", body: "", seo_title: "", seo_desc: "", author_note: "", author_note_by: null };
 
 export async function loader({ params, request, context }: Route.LoaderArgs) {
   const u = requirePerm(context, "posts.read");
@@ -47,6 +49,7 @@ export async function loader({ params, request, context }: Route.LoaderArgs) {
 const TrSchema = z.object({
   title: z.string().trim().max(200), slug: z.string().trim().max(100), excerpt: z.string().trim().max(500),
   body: z.string().max(200_000), seo_title: z.string().trim().max(120), seo_desc: z.string().trim().max(300),
+  author_note: z.string().trim().max(2000), author_note_by: z.enum(["author", "ai", ""]),
 });
 
 export async function action({ params, request, context }: Route.ActionArgs) {
@@ -86,7 +89,7 @@ export async function action({ params, request, context }: Route.ActionArgs) {
 
   const trs: { lang: Lang; tr: z.infer<typeof TrSchema> }[] = [];
   for (const lang of LANGS) {
-    const parsed = TrSchema.safeParse(Object.fromEntries(["title", "slug", "excerpt", "body", "seo_title", "seo_desc"].map((k) => [k, String(f.get(`${lang}.${k}`) ?? "")])));
+    const parsed = TrSchema.safeParse(Object.fromEntries(["title", "slug", "excerpt", "body", "seo_title", "seo_desc", "author_note", "author_note_by"].map((k) => [k, String(f.get(`${lang}.${k}`) ?? "")])));
     if (!parsed.success) return data({ error: `Dữ liệu ${lang} không hợp lệ.` }, { status: 400 });
     if (parsed.data.title) trs.push({ lang, tr: { ...parsed.data, slug: slugify(parsed.data.slug || parsed.data.title) } });
   }
@@ -104,9 +107,13 @@ export async function action({ params, request, context }: Route.ActionArgs) {
   const keep = trs.map((t) => t.lang);
   stmts.push(d.prepare(`DELETE FROM post_translations WHERE post_id = ? AND lang NOT IN (${keep.map(() => "?").join(",")})`).bind(id, ...keep));
   for (const { lang, tr } of trs) {
-    stmts.push(d.prepare(`INSERT INTO post_translations (post_id, lang, slug, title, excerpt, body, seo_title, seo_desc, updated_at) VALUES (?,?,?,?,?,?,?,?,?)
-      ON CONFLICT(post_id, lang) DO UPDATE SET slug=excluded.slug, title=excluded.title, excerpt=excluded.excerpt, body=excluded.body, seo_title=excluded.seo_title, seo_desc=excluded.seo_desc, updated_at=excluded.updated_at`)
-      .bind(id, lang, tr.slug, tr.title, tr.excerpt || null, tr.body, tr.seo_title || null, tr.seo_desc || null, now()));
+    const note = tr.author_note || null;
+    const noteBy = note ? (tr.author_note_by === "ai" ? "ai" : "author") : null;
+    const noteAt = note && note !== old[lang]?.author_note ? now() : old[lang]?.author_note_at ?? null;
+    stmts.push(d.prepare(`INSERT INTO post_translations (post_id, lang, slug, title, excerpt, body, seo_title, seo_desc, author_note, author_note_by, author_note_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)
+      ON CONFLICT(post_id, lang) DO UPDATE SET slug=excluded.slug, title=excluded.title, excerpt=excluded.excerpt, body=excluded.body, seo_title=excluded.seo_title, seo_desc=excluded.seo_desc,
+        author_note=excluded.author_note, author_note_by=excluded.author_note_by, author_note_at=excluded.author_note_at, updated_at=excluded.updated_at`)
+      .bind(id, lang, tr.slug, tr.title, tr.excerpt || null, tr.body, tr.seo_title || null, tr.seo_desc || null, note, noteBy, noteAt, now()));
     if (old[lang] && (old[lang].body !== tr.body || old[lang].title !== tr.title))
       stmts.push(d.prepare("INSERT INTO post_revisions (post_id, lang, title, body, user_id) VALUES (?,?,?,?,?)").bind(id, lang, old[lang].title, old[lang].body, u.id));
   }
@@ -121,6 +128,8 @@ export async function action({ params, request, context }: Route.ActionArgs) {
   await d.batch(stmts);
   await audit(context, request, u.id, existing ? "post.update" : "post.create", "post", id, { status });
   // báo công cụ tìm kiếm (IndexNow) ngay khi bài công khai thay đổi
+  // Bài đã đăng mà tác giả chưa viết lời bình → AI soạn ngầm (không chặn việc lưu)
+  if (status === "published" && type === "post") context.get(cfContext).ctx.waitUntil(fillAuthorNotes(context, id, fmtDay(now())).catch(() => undefined));
   if (status === "published") pingLater(context, trs.map(({ lang, tr }) => localePath(lang, `/${type === "page" ? "p" : "blog"}/${tr.slug}`)));
   if (!existing) throw redirect(`/admin/posts/${id}`);
   return { ok: true, message: status === "published" ? "Đã lưu & đăng" : status === "scheduled" ? "Đã hẹn giờ đăng" : "Đã lưu" };
@@ -182,6 +191,7 @@ export default function PostEdit() {
                 <textarea className="input font-mono text-[15px] !min-h-[55dvh]" name={`${l}.body`} value={trs[l].body} onChange={(e) => set(l, { body: e.target.value })} />
               </div>
               {preview && l === activeLang && <div className="card p-4 sm:p-6 prose-cms" dangerouslySetInnerHTML={{ __html: html }} />}
+              {type === "post" && <AuthorNoteField lang={l} tr={trs[l]} onChange={(p) => set(l, p)} />}
               <details className="card p-3 sm:p-4">
                 <summary className="font-bold cursor-pointer">SEO</summary>
                 <div className="grid gap-3 mt-3">
@@ -253,5 +263,31 @@ export default function PostEdit() {
       </div>
       {picking && <MediaPicker onClose={() => setPicking(false)} onPick={(m) => { setCover({ id: m.id, url: m.url }); setPicking(false); dispatch(actions.setDirty(true)); }} />}
     </Form>
+  );
+}
+
+/** Lời bình của tác giả: tự viết, hoặc để trống → AI soạn khi đăng; có thể nhờ AI viết nháp rồi sửa */
+function AuthorNoteField({ lang, tr, onChange }: { lang: Lang; tr: Tr; onChange: (p: Partial<Tr>) => void }) {
+  const ai = useAi();
+  const write = async () => {
+    const r = await ai.mutateAsync({ task: "author_note", input: { lang, title: tr.title, text: tr.body, existing: tr.author_note ?? "", today: fmtDay(Math.floor(Date.now() / 1000)) } });
+    onChange({ author_note: r.text.trim(), author_note_by: "ai" });
+  };
+  return (
+    <div className="card grid gap-2 p-3 sm:p-4">
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="font-semibold">Lời bình của tác giả</span>
+        {tr.author_note && <span className={`badge ${tr.author_note_by === "ai" ? "text-accent" : "text-success"}`}>{tr.author_note_by === "ai" ? "AI soạn" : "Tác giả viết"}</span>}
+        <button type="button" className="btn btn-sm ml-auto" disabled={ai.isPending || tr.body.trim().length < 200} onClick={write}>
+          <Icon name="ai" size={14} /> {ai.isPending ? "AI đang viết…" : tr.author_note ? "AI viết lại từ ý của bạn" : "AI viết nháp"}
+        </button>
+      </div>
+      <textarea className="input !min-h-28" name={`${lang}.author_note`} maxLength={2000} value={tr.author_note ?? ""}
+        placeholder="Ngẫm nghĩ, cảm xúc, góc nhìn chuyên môn của bạn về chủ đề này… Để trống: AI sẽ soạn khi bài được đăng."
+        onChange={(e) => onChange({ author_note: e.target.value, author_note_by: "author" })} />
+      <input type="hidden" name={`${lang}.author_note_by`} value={tr.author_note ? tr.author_note_by ?? "author" : ""} />
+      {ai.error && <p className="text-sm text-danger">{ai.error.message}</p>}
+      <p className="text-xs text-muted">Sửa lại lời AI viết → tính là của tác giả. Lời do AI soạn sẽ ghi rõ trên trang để minh bạch với người đọc.</p>
+    </div>
   );
 }
