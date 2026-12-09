@@ -7,3 +7,4 @@ build/
 !.dev.vars.example
 worker-configuration.d.ts
 .local/
+*.tsbuildinfo
