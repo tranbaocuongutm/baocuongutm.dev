@@ -8,6 +8,7 @@ import { nextRepeat, parseWhen, type Repeat } from "~/lib/vn-when";
 import { DEFAULT_REPLY, mutateTg, saveTg, tgConfig, tgVerifyInit, type TgAuto } from "~/lib/telegram.server";
 import { ASR_MODELS, DEFAULT_ASR, DEFAULT_MODEL, DEFAULT_VISION, TEXT_MODELS, VISION_MODELS } from "~/lib/ai-models";
 import { moduleSettings } from "~/lib/site.server";
+import { sendPwLink } from "~/lib/pw-link.server";
 import { createPostFromIdea, insertTask, publishPost } from "~/lib/telegram-bot.server";
 
 const J = (data: unknown, status = 200) => Response.json(data, { status, headers: { "Cache-Control": "private, no-store" } });
@@ -27,6 +28,13 @@ export async function action({ request, context }: Route.ActionArgs) {
   const site = env.SITE_URL ?? "https://baocuongutm.dev";
 
   switch (body.op) {
+    case "pwLink": {
+      if (!me.userId && !owner) return J({ error: "Tài khoản Telegram này chưa liên kết tài khoản web. Nhờ chủ site tạo tài khoản trước." }, 400);
+      const r = await sendPwLink(env, site, me, !!me.userId);
+      if (r === "cooldown") return J({ error: "Vừa gửi link xong, đợi 1 phút rồi thử lại." }, 429);
+      if (r === "fail") return J({ error: "Không gửi được tin Telegram, thử lại sau." }, 502);
+      return J({ ok: true });
+    }
     case "boot": {
       const [posts, leads, mail, tasks, en] = await Promise.all([
         all<{ status: string; n: number }>(d, "SELECT status, COUNT(*) n FROM posts WHERE type = 'post' GROUP BY status"),

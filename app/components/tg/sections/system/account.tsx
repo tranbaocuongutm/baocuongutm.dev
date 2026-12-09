@@ -6,6 +6,18 @@ import { fmtDateTime } from "~/lib/time";
 import { ErrorState, Head, Primary, Sheet, SkRows, confirmTg, haptic, useApp, useLoad, useMainButton } from "../../kit";
 import { Css, Lbl, SecretBox, useRun } from "./shared";
 
+/** Quên mật khẩu cũ: bot gửi link đặt lại vào chat riêng (dùng một lần, 15 phút) */
+export function PwLinkRow({ text = "Quên mật khẩu? Đặt lại qua Telegram", sub = "Bot gửi link một lần vào chat riêng, hết hạn 15 phút" }: { text?: string; sub?: string }) {
+  const { api, say } = useApp();
+  const [busy, setBusy] = useState(false);
+  const go = async () => {
+    setBusy(true);
+    try { await api("pwLink"); haptic("ok"); say("Đã gửi link vào chat với bot. Đóng app để mở link.", "success"); }
+    catch (e) { haptic("err"); say((e as Error).message, "error"); } finally { setBusy(false); }
+  };
+  return <button className="px-sec" disabled={busy} onClick={() => void go()}><KeyRound size={20} className="lead" /><span className="grow"><b>{busy ? "Đang gửi…" : text}</b><small className="hint" style={{ display: "block" }}>{sub}</small></span></button>;
+}
+
 type Acc = { u: { id: string; email: string; name: string; role: string; locale: string }; sessions: { ip: string | null; user_agent: string | null; created_at: number }[] };
 type Tok = { id: string; name: string; prefix: string; scopes: string; last_used_at: number | null; expires_at: number | null; created_at: number; owner: string };
 const SCOPE_LABEL: Record<string, string> = { "content:read": "Đọc nội dung", "content:write": "Ghi nội dung", "crm:read": "Đọc CRM", "crm:write": "Ghi CRM", "media:write": "Tải media", "ai:use": "Dùng AI" };
@@ -31,6 +43,7 @@ export function AccountSection({ close }: { close: () => void }) {
           <h2>Bảo mật</h2>
           <div className="list">
             <button className="px-sec" onClick={() => setSheet("pw")}><Lock size={20} className="lead" /><span className="grow"><b>Đổi mật khẩu</b><small className="hint" style={{ display: "block" }}>Các thiết bị khác sẽ bị đăng xuất</small></span></button>
+            <PwLinkRow />
           </div>
           {t.data && (
             <>

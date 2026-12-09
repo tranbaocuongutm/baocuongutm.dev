@@ -4,6 +4,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AlertTriangle, BarChart3, Check, FileText, Inbox, Info, LayoutGrid, RefreshCw, WifiOff } from "lucide-react";
 import { type Adm, admCall, ApiError, App, type AppCtx, type Boot, CSS, ErrorState, setInit, Locked, useApp, type Say, type Tab, type ToastItem, Toaster, call, haptic, tg } from "~/components/tg/kit";
 import type { Route } from "./+types/tg-app";
+import { PwLinkRow } from "~/components/tg/sections/system/account";
+import { Css } from "~/components/tg/sections/system/shared";
 import { SECTIONS } from "~/components/tg/sections";
 import { can } from "~/lib/perms";
 import { Home } from "~/components/tg/sections/home";
@@ -133,7 +135,10 @@ function More({ section, setSection }: { section: string | null; setSection: (k:
     <>
       <h1 className="title">Quản trị</h1>
       {!role && (
-        <p className="note"><Info size={16} /> Tài khoản Telegram này chưa liên kết tài khoản web nên chỉ dùng được Bot &amp; AI. Gõ <b>/matkhau</b> trong bot để tạo tài khoản và mở khoá toàn bộ chức năng.</p>
+        <>
+          <p className="note"><Info size={16} /> Tài khoản Telegram này chưa liên kết tài khoản web nên chỉ dùng được Bot &amp; AI. Đặt mật khẩu web để mở khoá toàn bộ chức năng.</p>
+          {boot.me.role === "owner" && <div className="list"><Css /><PwLinkRow text="Đặt mật khẩu web qua Telegram" sub="Bot gửi link một lần vào chat riêng, hết hạn 15 phút" /></div>}
+        </>
       )}
       {groups.map((g) => (
         <section key={g}>

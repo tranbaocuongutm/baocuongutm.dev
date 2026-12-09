@@ -1,5 +1,6 @@
 // Bot Telegram làm bảng điều khiển: đăng bài, hẹn giờ, việc cần làm, nhắc lịch, xem khách/thư, bật tắt việc tự động.
 // Chỉ người quản trị (chat đã kết nối) mới dùng được; người lạ được mời gửi lời nhắn qua form.
+import { sendPwLink } from "~/lib/pw-link.server";
 import type { RouterContextProvider } from "react-router";
 import { cfContext } from "./context";
 import { all, db, now, one, run, uid } from "./db.server";
@@ -153,11 +154,12 @@ async function onMessage(c: Ctx, m: Msg) {
     case "/help": return send(c, m.chat.id, HELP, menu(c));
     case "/ping": return send(c, m.chat.id, "Bot vẫn chạy.");
     case "/matkhau": case "/password": {
-      if (me.role !== "owner") return send(c, m.chat.id, "Chỉ chủ site được dùng lệnh này.");
-      const nonce = randomToken(24);
-      await mutateTg(envOf(c), () => ({ setup: { nonce, exp: now() + 900, chat: m.chat.id } }));
-      return send(c, m.chat.id, "<b>Đặt mật khẩu đăng nhập web</b>\nBấm nút bên dưới, nhập email và mật khẩu <b>do bạn tự chọn</b>. Link chỉ dùng được <b>một lần</b>, hết hạn sau 15 phút. Đừng chuyển tiếp tin này cho ai.",
-        [[{ text: "Mở trang đặt mật khẩu", url: `${SITE(c)}/admin/setup?t=${nonce}` }]]);
+      if (m.chat.type && m.chat.type !== "private") return send(c, m.chat.id, "Lệnh này chỉ dùng trong chat riêng với bot.");
+      if (!me.userId && me.role !== "owner") return send(c, m.chat.id, "Tài khoản Telegram này chưa liên kết tài khoản web. Nhờ chủ site tạo tài khoản cho bạn trước.");
+      const r = await sendPwLink(envOf(c), SITE(c), me, !!me.userId);
+      if (r === "cooldown") return send(c, m.chat.id, "Vừa gửi link xong, đợi 1 phút rồi thử lại nhé.");
+      if (r === "fail") return send(c, m.chat.id, "Không gửi được link, thử lại sau.");
+      return;
     }
     case "/cancel": await setPending(c, m.chat.id, null); return send(c, m.chat.id, "Đã huỷ.");
     case "/forget": await run(db(c), "DELETE FROM tg_context WHERE chat_id = ?", m.chat.id); return send(c, m.chat.id, "Đã bỏ tài liệu đang dùng làm ngữ cảnh.");

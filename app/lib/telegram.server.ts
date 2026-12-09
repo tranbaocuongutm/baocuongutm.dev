@@ -26,11 +26,13 @@ export type TgConfig = {
   seoQueue?: ("owner" | "gamer")[];
   /** Link một lần để chủ site tự đặt mật khẩu web (tạo qua /matkhau, hết hạn 15 phút) */
   setup?: { nonce: string; exp: number; chat: number };
+  /** Link một lần đặt/đặt lại mật khẩu web, gửi qua Telegram (xem pw-link.server.ts) */
+  pwLinks?: { nonce: string; exp: number; chat: number; at: number }[];
 };
 export const DEFAULT_REPLY = "Chào bạn! Đây là bot riêng của baocuongutm.dev nên mình không nhận tin nhắn ở đây.\nMuốn trao đổi công việc, bạn để lại lời nhắn tại {site}/#contact — mình thường phản hồi trong 24 giờ.";
 const DEFAULTS: TgConfig = { events: { contact: true, email: true, login: true }, auto: { translate: true, notes: true, digest: true, remind: true, seo: true }, strangerReply: true };
 /** Tăng khi đổi cấu hình webhook (allowed_updates…) → cron tự cài lại, không cần token thủ công */
-export const HOOK_VER = 5;
+export const HOOK_VER = 6;
 const UPDATES = ["message", "callback_query", "stopped_message_generation", "my_chat_member"];
 
 type TgEnv = { DB: D1Database; SITE_URL?: string; TELEGRAM_BOT_TOKEN?: string };
@@ -131,7 +133,7 @@ export const COMMANDS = [
   { command: "help", description: "Hướng dẫn" },
   { command: "cancel", description: "Huỷ thao tác đang chờ" },
   { command: "forget", description: "Bỏ tài liệu đang dùng làm ngữ cảnh" },
-  { command: "matkhau", description: "Tạo/đặt lại mật khẩu đăng nhập web (chủ site)" },
+  { command: "matkhau", description: "Đặt hoặc đặt lại mật khẩu đăng nhập web" },
 ];
 
 /** Nút menu mở Mini App quản trị — chỉ đặt riêng cho chat của người quản trị (người khác chỉ thấy nút lệnh) */
