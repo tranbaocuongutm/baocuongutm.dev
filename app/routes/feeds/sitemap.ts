@@ -1,3 +1,4 @@
+import { mediaAbs, mediaSrcAbs } from "~/lib/media-url";
 import type { Route } from "./+types/sitemap";
 import { all, db } from "~/lib/db.server";
 import { LANGS, localePath, type Lang } from "~/lib/i18n";
@@ -27,7 +28,7 @@ export async function loader({ context }: Route.LoaderArgs) {
   const byPost = new Map<string, { paths: Partial<Record<Lang, string>>; at: number; imgs: Partial<Record<Lang, { loc: string; title: string }[]>> }>();
   for (const p of posts) {
     const e = byPost.get(p.post_id) ?? { paths: {}, at: 0, imgs: {} };
-    e.imgs[p.lang] = [...(p.cover ? [{ loc: `${SITE}/media/${p.cover}`, title: p.title }] : []), ...images(p.body).map((im) => ({ loc: im.src.startsWith("http") ? im.src : SITE + im.src, title: im.alt || p.title }))];
+    e.imgs[p.lang] = [...(p.cover ? [{ loc: mediaAbs(p.cover), title: p.title }] : []), ...images(p.body).map((im) => ({ loc: mediaSrcAbs(im.src), title: im.alt || p.title }))];
     e.paths[p.lang] = localePath(p.lang, `/${p.type === "page" ? "p" : "blog"}/${p.slug}`);
     e.at = Math.max(e.at, p.updated_at);
     byPost.set(p.post_id, e);

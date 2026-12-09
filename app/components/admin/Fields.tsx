@@ -4,6 +4,7 @@ import type { Field } from "~/blocks/defs";
 import { defaultData } from "~/blocks/defs";
 import { MediaPicker } from "./MediaPicker";
 import { Icon } from "./icons";
+import { mediaUrl } from "~/lib/media-url";
 import { Select } from "~/components/ui";
 
 type L10n = { vi?: string; en?: string };
@@ -29,7 +30,7 @@ function MediaInput({ value, onChange }: { value: string; onChange: (v: string) 
   const [open, setOpen] = useState(false);
   return (
     <div className="flex items-center gap-3">
-      {value ? <img src={`/media/${value}`} alt="" className="w-16 h-16 object-cover rounded-lg border border-line" /> : <div className="w-16 h-16 rounded-lg bg-fill grid place-items-center text-muted"><Icon name="image" /></div>}
+      {value ? <img src={mediaUrl(value)!} alt="" className="w-16 h-16 object-cover rounded-lg border border-line" /> : <div className="w-16 h-16 rounded-lg bg-fill grid place-items-center text-muted"><Icon name="image" /></div>}
       <div className="flex gap-2">
         <button type="button" className="btn" onClick={() => setOpen(true)}>{value ? "Đổi ảnh" : "Chọn ảnh"}</button>
         {value && <button type="button" className="btn btn-plain" onClick={() => onChange("")}>Bỏ</button>}

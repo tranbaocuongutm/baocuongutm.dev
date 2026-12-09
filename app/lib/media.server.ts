@@ -1,3 +1,5 @@
+import { seoFileName, type ImageMeta } from "./image-meta";
+import { SITE } from "./seo";
 // Phục vụ & tải lên tệp trên R2
 export async function serveMedia(request: Request, env: Env, ctx: ExecutionContext) {
   if (request.method !== "GET" && request.method !== "HEAD") return new Response("Method not allowed", { status: 405 });
@@ -28,12 +30,23 @@ export const ALLOWED_MIME = new Set([
 ]);
 export const MAX_UPLOAD = 25 * 1024 * 1024;
 
-export function mediaKey(filename: string) {
+/** Khoá R2 thân thiện SEO: 2026/12/<mo-ta-anh>.jpg — lấy từ alt (ưu tiên) hoặc tên tệp, không chuỗi ngẫu nhiên */
+export function mediaKey(filename: string, label?: string | null) {
   const d = new Date();
-  const ext = (filename.match(/\.[a-z0-9]{2,5}$/i)?.[0] ?? "").toLowerCase();
-  const base = filename.replace(/\.[^.]+$/, "").normalize("NFD").replace(/[̀-ͯ]/g, "")
-    .toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 50) || "file";
-  return `${d.getUTCFullYear()}/${String(d.getUTCMonth() + 1).padStart(2, "0")}/${base}-${crypto.randomUUID().slice(0, 8)}${ext}`;
+  const ext = ((filename.match(/\.[a-z0-9]{2,5}$/i)?.[0] ?? "").toLowerCase()).replace(".jpeg", ".jpg");
+  const base = seoFileName(label || filename.replace(/\.[^.]+$/, ""));
+  return `${d.getUTCFullYear()}/${String(d.getUTCMonth() + 1).padStart(2, "0")}/${base}${ext}`;
 }
 
-export const mediaUrl = (key: string | null | undefined) => (key ? `/media/${key.split("/").map(encodeURIComponent).join("/")}` : null);
+/** Tên tệp → tiêu đề đọc được ("anh-quan-cafe_01" → "Anh quan cafe 01") khi người dùng chưa nhập alt */
+export const titleFromFile = (filename: string) => {
+  const t = filename.replace(/\.[^.]+$/, "").replace(/[-_]+/g, " ").replace(/\s+/g, " ").trim();
+  return t ? t[0].toUpperCase() + t.slice(1) : "Ảnh";
+};
+
+/** Thuộc tính ghi vào ảnh: tiêu đề/alt + tác giả, bản quyền, trang tác giả */
+export function imageMeta(author: string, title: string, alt?: string | null, keywords: string[] = []): ImageMeta {
+  return { title, alt: alt || title, description: alt || title, creator: author, credit: `${author} — baocuongutm.dev`, keywords, url: SITE };
+}
+
+export { mediaUrl } from "./media-url";

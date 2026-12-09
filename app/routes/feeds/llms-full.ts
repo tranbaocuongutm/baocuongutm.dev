@@ -1,3 +1,4 @@
+import { mediaSrcAbs } from "~/lib/media-url";
 // llms-full.txt — toàn văn mọi bài đã đăng (Markdown) để trợ lý AI đọc & trích dẫn chính xác.
 import type { Route } from "./+types/llms-full";
 import { all, db } from "~/lib/db.server";
@@ -13,7 +14,7 @@ export async function loader({ context }: Route.LoaderArgs) {
       `URL: https://baocuongutm.dev${localePath(r.lang, `/blog/${r.slug}`)}`,
       `Ngôn ngữ: ${r.lang} · Đăng: ${new Date(r.published_at * 1000).toISOString().slice(0, 10)} · Cập nhật: ${new Date(r.updated_at * 1000).toISOString().slice(0, 10)}`, "");
     if (r.excerpt) out.push(`> ${r.excerpt}`, "");
-    out.push(r.body.replace(/\]\(\/media\//g, "](https://baocuongutm.dev/media/"), "");
+    out.push(r.body.replace(/\]\((\/media\/[^)\s]+)/g, (_, s: string) => "](" + mediaSrcAbs(s)), "");
   }
   return new Response(out.join("\n"), { headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "public, max-age=3600" } });
 }

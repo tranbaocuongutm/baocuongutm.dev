@@ -1,3 +1,4 @@
+import { mediaSrc } from "./media-url";
 import { Marked } from "marked";
 
 // Markdown → HTML an toàn: không cho HTML thô, chặn javascript: trong link/ảnh.
@@ -24,7 +25,7 @@ const md = new Marked({
       return `<a href="${esc(safeUrl(href))}"${title ? ` title="${esc(title)}"` : ""}${ext}>${inner}</a>`;
     },
     image: ({ href, title, text }) =>
-      `<figure><img src="${esc(safeUrl(href))}" alt="${esc(text)}" loading="lazy" decoding="async">${title ? `<figcaption>${esc(title)}</figcaption>` : ""}</figure>`,
+      `<figure><img src="${esc(safeUrl(mediaSrc(href)))}" alt="${esc(text)}" loading="lazy" decoding="async">${title ? `<figcaption>${esc(title)}</figcaption>` : ""}</figure>`,
   },
 });
 

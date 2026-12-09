@@ -9,6 +9,11 @@ import { execFileSync } from "node:child_process";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { q, r2Put, runSql, target } from "./_lib.mjs";
+import { seoFileName, stampImage } from "../app/lib/image-meta.ts";
+import { renameSync } from "node:fs";
+import { tmpdir } from "node:os";
+
+const AUTHOR = "Trần Bảo Cường";
 
 const DIR = "content/posts", IMG = "content/images";
 const ACCOUNT = process.env.CLOUDFLARE_ACCOUNT_ID ?? "992bee08cd30f08fddd80b5a0cb4c34f";
@@ -54,14 +59,30 @@ let sql = Object.values(CATS).map((c) => `INSERT INTO categories (id, slug, name
 
 for (const p of posts) {
   process.stdout.write(`• ${p.slug} `);
-  const imgs = [["cover", p.cover], ...Object.keys(p).filter((k) => /^img\d+$/.test(k)).map((k) => [k, p[k]])];
+  // Tên tệp SEO: ảnh bìa = slug bài; ảnh trong bài = mô tả (alt) không dấu
+  const imgs = [["cover", p.cover, p.slug, p.title, p.excerpt],
+    ...Object.keys(p).filter((k) => /^img\d+$/.test(k)).map((k) => {
+      const m = p.body.match(new RegExp(`!\\[([^\\]]*)\\]\\(${k.toUpperCase()}(?:\\s+"([^"]*)")?\\)`));
+      return [k, p[k], seoFileName(m?.[1] || `${p.slug} ${k}`), m?.[1] || p.title, m?.[2] || m?.[1] || p.title];
+    })];
   const keys = {};
-  for (const [name, prompt] of imgs) {
-    const file = join(IMG, `${p.slug}-${name}.jpg`);
+  const tags = p.tags.split(",").map((s) => s.trim()).filter(Boolean);
+  for (const [name, prompt, base, alt, desc] of imgs) {
+    const file = join(IMG, `${base}.jpg`);
+    const old = join(IMG, `${p.slug}-${name}.jpg`); // tên cũ trước khi đổi
+    if (!existsSync(file) && existsSync(old)) renameSync(old, file);
     await genImage(prompt, file);
-    const key = `blog/${p.slug}-${name}.jpg`;
-    r2Put(key, file, "image/jpeg");
-    keys[name] = { key, size: statSync(file).size, id: `md_${p.slug.slice(0, 40)}_${name}` };
+    // Bỏ siêu dữ liệu cũ, gắn tiêu đề/alt/tác giả/bản quyền rồi mới đẩy lên R2
+    const out = stampImage(new Uint8Array(readFileSync(file)), "image/jpeg", {
+      title: name === "cover" ? p.title : alt, alt, description: desc, creator: AUTHOR,
+      credit: `${AUTHOR} — baocuongutm.dev`, keywords: tags, url: "https://baocuongutm.dev",
+    });
+    const tmp = join(tmpdir(), `seed-${base}.jpg`);
+    writeFileSync(tmp, out);
+    const key = `blog/${base}.jpg`;
+    r2Put(key, tmp, "image/jpeg");
+    execFileSync("rm", [tmp]);
+    keys[name] = { key, size: out.length, alt, id: `md_${p.slug.slice(0, 40)}_${name}` };
     process.stdout.write(".");
   }
   let body = p.body;
@@ -69,7 +90,7 @@ for (const p of posts) {
   const id = `p_${p.slug.slice(0, 40)}`;
   const at = now - Number(p.order) * 3 * 3600; // bài 1 mới nhất
   for (const [name, k] of Object.entries(keys))
-    sql += `INSERT INTO media (id, key, filename, mime, size, width, height, alt) VALUES (${q(k.id)}, ${q(k.key)}, ${q(k.key.split("/").pop())}, 'image/jpeg', ${k.size}, 1200, 630, ${q(name === "cover" ? p.title : p.title + " — minh hoạ")}) ON CONFLICT(key) DO UPDATE SET size=excluded.size;\n`;
+    sql += `INSERT INTO media (id, key, filename, mime, size, width, height, alt) VALUES (${q(k.id)}, ${q(k.key)}, ${q(k.key.split("/").pop())}, 'image/jpeg', ${k.size}, 1200, 630, ${q(k.alt)}) ON CONFLICT(id) DO UPDATE SET key=excluded.key, filename=excluded.filename, size=excluded.size, alt=excluded.alt;\n`;
   sql += `INSERT INTO posts (id, type, status, cover_media, category_id, published_at, updated_at) VALUES (${q(id)}, 'post', 'published', ${q(keys.cover.id)}, ${q(CATS[p.category].id)}, ${at}, ${now})
     ON CONFLICT(id) DO UPDATE SET status='published', cover_media=excluded.cover_media, category_id=excluded.category_id, updated_at=excluded.updated_at;\n`;
   sql += `INSERT INTO post_translations (post_id, lang, slug, title, excerpt, body, seo_title, seo_desc, updated_at) VALUES (${q(id)}, 'vi', ${q(p.slug)}, ${q(p.title)}, ${q(p.excerpt)}, ${q(body)}, ${q(p.seo_title)}, ${q(p.seo_desc)}, ${now})

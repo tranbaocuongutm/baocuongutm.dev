@@ -5,6 +5,7 @@ import { getPublishedBySlug, listPublished } from "~/lib/posts.server";
 import { requireModule } from "~/lib/site.server";
 import { faqs, images, plainText, readingMinutes, renderMarkdown, toc, wordCount } from "~/lib/markdown";
 import { mediaUrl } from "~/lib/media.server";
+import { mediaSrcAbs } from "~/lib/media-url";
 import { json } from "~/lib/db.server";
 import { abs, breadcrumbLd, personLd, seo, SITE, websiteLd } from "~/lib/seo";
 import type { loader as rootLoader } from "~/root";
@@ -26,7 +27,7 @@ export async function loader({ params, context }: Route.LoaderArgs) {
     post: {
       ...post, html: renderMarkdown(post.body), minutes: readingMinutes(post.body), words: wordCount(post.body),
       cover: mediaUrl(post.cover_key), category, toc: toc(post.body), faqs: faqs(post.body),
-      images: images(post.body).map((i) => abs(i.src)), summary: plainText(post.body).slice(0, 300),
+      images: images(post.body).map((i) => mediaSrcAbs(i.src)), summary: plainText(post.body).slice(0, 300),
     },
     alternates: Object.fromEntries(alternates.map((a) => [a.lang, localePath(a.lang as Lang, `/blog/${a.slug}`)])) as Partial<Record<Lang, string>>,
   };

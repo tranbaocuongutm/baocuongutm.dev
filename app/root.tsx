@@ -1,3 +1,4 @@
+import { MEDIA_CDN } from "~/lib/media-url";
 import { isRouteErrorResponse, Links, Meta, Outlet, Scripts, ScrollRestoration, useLoaderData, useRouteLoaderData } from "react-router";
 import { Provider } from "react-redux";
 import { useState } from "react";
@@ -21,6 +22,7 @@ export async function loader({ request, context }: Route.LoaderArgs) {
 
 export const links: Route.LinksFunction = () => [
   { rel: "icon", href: "/favicon.svg", type: "image/svg+xml" },
+  ...(import.meta.env.PROD ? [{ rel: "preconnect", href: MEDIA_CDN }] : []),
   { rel: "preconnect", href: "https://fonts.googleapis.com" },
   { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
   { rel: "stylesheet", href: "https://fonts.googleapis.com/css2?family=Inter:wght@400..700&family=Baloo+2:wght@600;700;800&display=swap" },
