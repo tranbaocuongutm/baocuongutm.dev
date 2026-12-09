@@ -1,10 +1,11 @@
 import type { Route } from "./+types/ai";
 import { requireScope } from "~/lib/auth.server";
-import { runAi, type AiTask } from "~/lib/ai.server";
+import { normalizeSeo, runAi, type AiTask } from "~/lib/ai.server";
+import { uniqueSlug } from "~/lib/slug";
 import { audit, db, now, one, run } from "~/lib/db.server";
 import { requireModule, moduleSettings } from "~/lib/site.server";
 
-const TASKS: AiTask[] = ["draft", "rewrite", "translate", "excerpt", "seo", "tags", "outline", "crm_summary", "crm_reply", "chat"];
+const TASKS: AiTask[] = ["draft", "rewrite", "translate", "excerpt", "seo", "seo_full", "tags", "outline", "crm_summary", "crm_reply", "chat"];
 
 export async function action({ request, params, context }: Route.ActionArgs) {
   await requireModule(context, "ai");
@@ -23,6 +24,14 @@ export async function action({ request, params, context }: Route.ActionArgs) {
 
   try {
     const out = await runAi(context, task, clean);
+    if (task === "seo_full") {
+      const s = normalizeSeo(out.data, clean.text ?? "", clean.title ?? "");
+      if (!s) return Response.json({ error: "AI trả về sai định dạng, thử lại." }, { status: 502 });
+      // Slug không được trùng bài khác cùng ngôn ngữ
+      const lang = clean.lang === "en" ? "en" : "vi";
+      s.slug = await uniqueSlug(s.slug, async (x) => !!(await one(db(context), "SELECT 1 FROM post_translations WHERE lang = ? AND slug = ? AND post_id != ?", lang, x, clean.postId || "")), 60);
+      out.data = s;
+    }
     await audit(context, request, p.user.id, `ai.${task}`, undefined, undefined, { via: p.via, chars: out.text.length });
     return Response.json(out);
   } catch (e) {

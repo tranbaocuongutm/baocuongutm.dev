@@ -1,3 +1,4 @@
+import { slugify as slugifyBase } from "./slug";
 import type { RouterContextProvider } from "react-router";
 import { cfContext } from "./context";
 
@@ -22,12 +23,8 @@ export function json<T>(s: string | null | undefined, fallback: T): T {
   try { return JSON.parse(s) as T; } catch { return fallback; }
 }
 
-export function slugify(s: string) {
-  return s
-    .normalize("NFD").replace(/[̀-ͯ]/g, "")
-    .replace(/đ/g, "d").replace(/Đ/g, "D")
-    .toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 80) || "bai-viet";
-}
+/** Slug dùng chung — xem app/lib/slug.ts */
+export const slugify = (s: string) => slugifyBase(s, { fallback: "bai-viet" });
 
 export async function audit(
   context: Readonly<RouterContextProvider>, request: Request, userId: string | null,

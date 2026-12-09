@@ -2,8 +2,9 @@
 import type { RouterContextProvider } from "react-router";
 import { env } from "./db.server";
 import { moduleSettings } from "./site.server";
+import { slugify } from "./slug";
 
-export type AiTask = "draft" | "rewrite" | "translate" | "excerpt" | "seo" | "tags" | "outline" | "crm_summary" | "crm_reply" | "chat";
+export type AiTask = "draft" | "rewrite" | "translate" | "excerpt" | "seo" | "seo_full" | "tags" | "outline" | "crm_summary" | "crm_reply" | "chat";
 
 const SYSTEM = `Bạn là trợ lý biên tập cho CMS của Trần Bảo Cường (baocuongutm.dev) — lập trình viên web, phần mềm đa nền tảng, game, và chủ quán True Cafe.
 Giọng văn: thân thiện, ngắn gọn, hài hước nhẹ, rõ ràng. Viết Markdown sạch. Không bịa số liệu, không bịa trích dẫn.
@@ -18,6 +19,27 @@ function prompt(task: AiTask, input: Record<string, string>) {
     case "translate": return `Dịch bài Markdown sau sang ${input.to === "en" ? "English" : "tiếng Việt"} tự nhiên, giữ nguyên cấu trúc Markdown, link và code. Dòng đầu là tiêu đề đã dịch, dòng thứ hai để trống, sau đó là nội dung.\n\nTIÊU ĐỀ: ${input.title}\n\n${input.text}`;
     case "excerpt": return `Viết đoạn tóm tắt 1–2 câu (tối đa 200 ký tự) bằng ${lang} cho bài sau:\n\n${input.text}`;
     case "seo": return `Trả về JSON {"title": "...", "description": "..."} cho SEO bằng ${lang}: title ≤ 60 ký tự, description ≤ 155 ký tự. Chỉ JSON.\n\nBài viết:\n${input.text}`;
+    case "seo_full": return `Bạn là chuyên gia SEO tiếng Việt. Phân tích bài viết dưới đây (ngôn ngữ: ${lang}) và trả về DUY NHẤT một JSON:
+{
+  "keyword": "từ khoá chính — cụm người dùng thật sự gõ trên Google, 2–5 từ",
+  "intent": "informational | commercial | transactional | navigational",
+  "slug": "duong-dan-khong-dau, 3–7 từ, chứa từ khoá chính, bỏ từ thừa (của, và, là, những, các, một, thì, mà), không năm tháng",
+  "title": "tiêu đề bài (H1) hấp dẫn, có từ khoá, ≤ 70 ký tự",
+  "seo_title": "thẻ title: từ khoá đứng đầu, 45–60 ký tự, gợi lợi ích hoặc con số",
+  "seo_desc": "meta description 120–155 ký tự: trả lời ngay ý định tìm kiếm, có từ khoá, kết bằng lời mời đọc",
+  "excerpt": "tóm tắt 1–2 câu ≤ 200 ký tự",
+  "tags": ["3–6 tag chữ thường, cụm người dùng hay tìm"],
+  "alts": [{"src": "đường dẫn ảnh y nguyên trong bài", "alt": "mô tả ảnh cụ thể ≤ 125 ký tự, tự nhiên, có ngữ cảnh bài"}],
+  "issues": ["tối đa 5 góp ý ngắn để bài dễ lên top hơn"]
+}
+Không bịa số liệu. Không nhồi từ khoá. Giữ đúng ngôn ngữ của bài.
+${input.current ? `
+Thông tin hiện có (cải thiện nếu chưa tốt):
+${input.current}
+` : ""}
+TIÊU ĐỀ: ${input.title}
+
+${input.text}`;
     case "tags": return `Gợi ý 3–6 tag ngắn (chữ thường) cho bài viết sau. Trả về JSON mảng chuỗi, chỉ JSON.\n\n${input.text}`;
     case "crm_summary": return `Tóm tắt khách hàng này cho nhân viên bán hàng (bằng tiếng Việt, 3–5 gạch đầu dòng: họ là ai, họ cần gì, mức độ tiềm năng, bước tiếp theo nên làm):\n\n${input.text}`;
     case "crm_reply": return `Soạn tin nhắn trả lời khách bằng ${lang}, lịch sự, ngắn gọn, đề xuất bước tiếp theo cụ thể. Thông tin khách và lịch sử:\n\n${input.text}`;
@@ -29,12 +51,74 @@ export async function runAi(context: Readonly<RouterContextProvider>, task: AiTa
   const cfg = await moduleSettings(context, "ai", { model: "@cf/google/gemma-4-26b-a4b-it", maxTokens: 1800 });
   const res = (await env(context).AI.run(cfg.model as keyof AiModels, {
     messages: [{ role: "system", content: SYSTEM }, { role: "user", content: prompt(task, input) }],
-    max_tokens: cfg.maxTokens,
+    // Tác vụ ngắn không cần "suy nghĩ" (nhanh gấp nhiều lần); SEO toàn diện được nghĩ và có nhiều token hơn
+    max_tokens: task === "seo_full" ? Math.max(4096, Number(cfg.maxTokens)) : cfg.maxTokens,
+    ...(["seo", "tags", "excerpt", "crm_summary"].includes(task) ? { chat_template_kwargs: { enable_thinking: false } } : {}),
   } as never)) as { response?: string; choices?: { message?: { content?: string } }[] };
   const text = (res.response ?? res.choices?.[0]?.message?.content ?? "").trim();
-  if (task === "seo" || task === "tags") {
+  if (task === "seo" || task === "tags" || task === "seo_full") {
     const m = text.match(/[\[{][\s\S]*[\]}]/);
     try { return { text, data: m ? JSON.parse(m[0]) : null }; } catch { return { text, data: null }; }
   }
   return { text, data: null };
+}
+
+// ───────── Hậu kiểm kết quả SEO của AI: không tin AI 100%, chuẩn hoá theo luật của hệ thống ─────────
+export type SeoSuggestion = {
+  keyword: string; intent: string; slug: string; title: string; seo_title: string; seo_desc: string; excerpt: string;
+  tags: string[]; alts: { src: string; alt: string }[]; issues: string[];
+};
+
+const cutWords = (s: unknown, max: number) => {
+  const t = String(s ?? "").replace(/\s+/g, " ").trim();
+  if (t.length <= max) return t;
+  const c = t.slice(0, max + 1);
+  return c.slice(0, Math.max(c.lastIndexOf(" "), max * 0.6)).replace(/[\s,;:–-]+$/, "").trim();
+};
+
+export function normalizeSeo(raw: unknown, body: string, title: string): SeoSuggestion | null {
+  if (!raw || typeof raw !== "object") return null;
+  const r = raw as Record<string, unknown>;
+  const imgs = new Set([...body.matchAll(/!\[[^\]]*\]\(([^)\s]+)/g)].map((m) => m[1]));
+  const kw = cutWords(r.keyword, 80);
+  return {
+    keyword: kw,
+    intent: ["informational", "commercial", "transactional", "navigational"].includes(String(r.intent)) ? String(r.intent) : "informational",
+    slug: slugify(String(r.slug || kw || title), { max: 60, fallback: slugify(title, { max: 60, fallback: "bai-viet" }) }),
+    title: cutWords(r.title || title, 70),
+    seo_title: cutWords(r.seo_title, 60),
+    seo_desc: cutWords(r.seo_desc, 160),
+    excerpt: cutWords(r.excerpt, 200),
+    tags: [...new Set((Array.isArray(r.tags) ? r.tags : []).map((t) => cutWords(t, 40).toLowerCase()).filter(Boolean))].slice(0, 6),
+    alts: (Array.isArray(r.alts) ? r.alts : [])
+      .map((a) => ({ src: String((a as { src?: unknown })?.src ?? ""), alt: cutWords((a as { alt?: unknown })?.alt, 125).replace(/[\[\]]/g, "") }))
+      .filter((a) => imgs.has(a.src) && a.alt),
+    issues: (Array.isArray(r.issues) ? r.issues : []).map((i) => cutWords(i, 200)).filter(Boolean).slice(0, 5),
+  };
+}
+
+// ───────── Ảnh: AI nhìn ảnh để viết alt + đặt tên tệp ─────────
+const b64 = (u8: Uint8Array) => { let s = ""; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode(...u8.subarray(i, i + 0x8000)); return btoa(s); };
+export const VISION_MAX = 5 * 1024 * 1024;
+
+/** Trả về { alt, name } hoặc null nếu ảnh quá lớn / AI lỗi — không bao giờ chặn việc tải lên */
+export async function describeImage(context: Readonly<RouterContextProvider>, bytes: Uint8Array, mime: string, hint = ""): Promise<{ alt: string; name: string } | null> {
+  if (bytes.length > VISION_MAX || !/^image\/(jpeg|png|webp|gif)$/.test(mime)) return null;
+  try {
+    const cfg = await moduleSettings(context, "ai", { model: "@cf/google/gemma-4-26b-a4b-it" });
+    const res = (await env(context).AI.run(cfg.model as keyof AiModels, {
+      messages: [{ role: "user", content: [
+        { type: "text", text: `Bạn viết alt text SEO cho ảnh trên blog tiếng Việt (làm game, đồ hoạ, kinh doanh cà phê).${hint ? ` Ngữ cảnh: ${hint}.` : ""}
+Trả về DUY NHẤT JSON {"alt": "mô tả cụ thể nội dung ảnh bằng tiếng Việt, 1 câu ≤ 120 ký tự, không mở đầu bằng 'Hình ảnh'/'Ảnh'", "name": "tên tệp 3–6 từ tiếng Việt nêu chủ thể chính"}` },
+        { type: "image_url", image_url: { url: `data:${mime};base64,${b64(bytes)}` } },
+      ] }],
+      max_tokens: 300,
+      chat_template_kwargs: { enable_thinking: false },
+    } as never)) as { response?: string; choices?: { message?: { content?: string } }[] };
+    const text = (res.response ?? res.choices?.[0]?.message?.content ?? "").trim();
+    const j = JSON.parse(text.match(/\{[\s\S]*\}/)?.[0] ?? "null") as { alt?: string; name?: string } | null;
+    const alt = cutWords(j?.alt, 125).replace(/[\[\]"]/g, "");
+    if (!alt) return null;
+    return { alt, name: slugify(j?.name || alt, { max: 60, fallback: "anh" }) };
+  } catch { return null; }
 }

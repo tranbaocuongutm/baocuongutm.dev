@@ -2,6 +2,7 @@ import { createRequestHandler, RouterContextProvider } from "react-router";
 import { cfContext } from "../app/lib/context";
 import { serveMedia } from "../app/lib/media.server";
 import { handleInbound } from "../app/lib/email.server";
+import { cachedPage, isCacheable } from "./cache";
 
 const requestHandler = createRequestHandler(
   () => import("virtual:react-router/server-build"),
@@ -32,10 +33,28 @@ export default {
       if (!sameOrigin) return new Response("Forbidden (cross-origin)", { status: 403 });
     }
 
-    const context = new RouterContextProvider();
-    context.set(cfContext, { env, ctx });
-    const res = await requestHandler(request, context);
+    const render = () => {
+      const context = new RouterContextProvider();
+      context.set(cfContext, { env, ctx });
+      return requestHandler(request, context);
+    };
+    // Trang công khai: qua cache edge có phiên bản (xem workers/cache.ts); còn lại dựng trực tiếp
+    const res = isCacheable(request, url) ? await cachedPage(request, url, env, ctx, render) : await render();
     return withSecurityHeaders(res, url);
+  },
+
+  // Cron mỗi 5 phút: đăng bài hẹn giờ (→ phiên bản cache tăng), dọn dữ liệu tạm, tối ưu chỉ mục mỗi ngày
+  async scheduled(event, env) {
+    const t = Math.floor(Date.now() / 1000);
+    const jobs = [
+      env.DB.prepare("UPDATE posts SET status = 'published' WHERE status = 'scheduled' AND published_at <= ?").bind(t),
+      env.DB.prepare("DELETE FROM sessions WHERE expires_at < ?").bind(t),
+      env.DB.prepare("DELETE FROM login_attempts WHERE at < ?").bind(t - 7 * 86400),
+    ];
+    await env.DB.batch(jobs);
+    if (new Date(event.scheduledTime).getUTCHours() === 20 && new Date(event.scheduledTime).getUTCMinutes() < 5) {
+      await env.DB.prepare("PRAGMA optimize").run(); // 03:00 giờ VN
+    }
   },
 
   // Email Routing → Worker: thư gửi tới hello@baocuongutm.dev (theo quy tắc định tuyến) vào CRM/Hộp thư

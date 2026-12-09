@@ -51,6 +51,6 @@ export const STATUS_COLORS: Record<string, string> = {
 };
 export const Status = ({ s }: { s: string }) => <span className={`badge ${STATUS_COLORS[s] ?? ""}`}>{s}</span>;
 
-export const fmtDate = (ts: number | null | undefined) =>
-  ts ? new Intl.DateTimeFormat("vi-VN", { dateStyle: "short", timeStyle: "short", timeZone: "Asia/Ho_Chi_Minh" }).format(ts * 1000) : "—";
+/** dd/mm/yyyy hh:mm, giờ Việt Nam — xem app/lib/time.ts */
+export { fmtDateTime as fmtDate } from "~/lib/time";
 export const fmtVnd = (n: number) => new Intl.NumberFormat("vi-VN", { style: "currency", currency: "VND", maximumFractionDigits: 0 }).format(n);

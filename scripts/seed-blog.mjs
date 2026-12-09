@@ -10,6 +10,7 @@ import { homedir } from "node:os";
 import { join } from "node:path";
 import { q, r2Put, runSql, target } from "./_lib.mjs";
 import { seoFileName, stampImage } from "../app/lib/image-meta.ts";
+import { slugify } from "../app/lib/slug.ts";
 import { renameSync } from "node:fs";
 import { tmpdir } from "node:os";
 
@@ -97,7 +98,7 @@ for (const p of posts) {
     ON CONFLICT(post_id, lang) DO UPDATE SET slug=excluded.slug, title=excluded.title, excerpt=excluded.excerpt, body=excluded.body, seo_title=excluded.seo_title, seo_desc=excluded.seo_desc, updated_at=excluded.updated_at;\n`;
   sql += `DELETE FROM post_tags WHERE post_id = ${q(id)};\n`;
   for (const name of p.tags.split(",").map((s) => s.trim().toLowerCase()).filter(Boolean)) {
-    const slug = name.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/đ/g, "d").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+    const slug = slugify(name);
     sql += `INSERT OR IGNORE INTO tags (id, slug, name) VALUES (${q("tg_" + slug.slice(0, 30))}, ${q(slug)}, ${q(name)});\n`;
     sql += `INSERT OR IGNORE INTO post_tags (post_id, tag_id) SELECT ${q(id)}, id FROM tags WHERE slug = ${q(slug)};\n`;
   }

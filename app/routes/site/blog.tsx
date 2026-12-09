@@ -1,3 +1,4 @@
+import { fmtDateTime, isoVN } from "~/lib/time";
 import { Link, useLoaderData } from "react-router";
 import type { Route } from "./+types/blog";
 import { localePath, pick, resolveLang, t } from "~/lib/i18n";
@@ -33,7 +34,6 @@ export const meta: Route.MetaFunction = ({ loaderData }) =>
 
 export default function Blog() {
   const { lang, posts, page, hasNext } = useLoaderData<typeof loader>();
-  const fmt = new Intl.DateTimeFormat(lang === "vi" ? "vi-VN" : "en-US", { dateStyle: "long", timeZone: "Asia/Ho_Chi_Minh" });
   return (
     <div className="mx-auto max-w-[1100px] px-4 py-5 sm:px-6 sm:py-20">
       <header className="mb-6 max-w-2xl sm:mb-12">
@@ -54,7 +54,7 @@ export default function Blog() {
               : <div className={`aspect-[16/9] w-full bg-linear-to-br from-accent/15 to-accent2/15 ${i === 0 && page === 1 ? "lg:aspect-auto lg:w-3/5" : ""}`} />}
             <div className="flex flex-1 flex-col p-4 sm:p-6">
               <div className="flex items-center gap-2 text-xs text-muted">
-                <time>{fmt.format(p.published_at * 1000)}</time>{p.category && <span className="badge">{p.category}</span>}
+                <time className="tabular-nums" dateTime={isoVN(p.published_at)}>{fmtDateTime(p.published_at)}</time>{p.category && <span className="badge">{p.category}</span>}
               </div>
               <h2 className={`mt-2 font-semibold leading-snug tracking-tight group-hover:text-accent ${i === 0 && page === 1 ? "text-2xl sm:text-3xl" : "text-lg"}`}>{p.title}</h2>
               {p.excerpt && <p className="mt-2 line-clamp-3 text-muted">{p.excerpt}</p>}

@@ -11,6 +11,8 @@
     { "pattern": "www.baocuongutm.dev", "custom_domain": true }
   ],
   "workers_dev": true,
+  // Cron: đăng bài hẹn giờ, dọn phiên/nhật ký đăng nhập cũ, PRAGMA optimize lúc 03:00 giờ VN
+  "triggers": { "crons": ["*/5 * * * *"] },
   "d1_databases": [
     { "binding": "DB", "database_name": "baocuongutm_cms", "database_id": "e5c57a13-1195-4fad-b25b-49c9a755943e", "migrations_dir": "migrations" }
   ],

@@ -1,3 +1,6 @@
+import { parseVN } from "~/lib/time";
+import { DateTimeInput } from "~/components/ui";
+import { slugify as slugText } from "~/lib/slug";
 import { Form, Link, redirect, useLoaderData, useNavigation, data, useBeforeUnload } from "react-router";
 import { useMemo, useState } from "react";
 import { z } from "zod";
@@ -69,7 +72,9 @@ export async function action({ params, request, context }: Route.ActionArgs) {
   if (!["draft", "review", "scheduled", "published", "archived"].includes(status)) status = "draft";
   if (!can(u.role, "posts.publish") && !["draft", "review"].includes(status)) status = existing && ["draft", "review"].includes(existing.status) ? "review" : existing?.status ?? "draft";
   const when = String(f.get("published_at") ?? "");
-  let publishedAt = when ? Math.floor(new Date(when + ":00+07:00").getTime() / 1000) : existing?.published_at ?? null;
+  const parsedWhen = parseVN(when);
+  if (when && parsedWhen === null) return data({ error: "Thời điểm đăng phải theo dạng dd/mm/yyyy hh:mm." }, { status: 400 });
+  let publishedAt = parsedWhen ?? existing?.published_at ?? null;
   if (status === "published" && (!publishedAt || publishedAt > now())) publishedAt = publishedAt && publishedAt > now() ? publishedAt : now();
   if (status === "scheduled" && (!publishedAt || publishedAt <= now())) return data({ error: "Hẹn giờ cần thời điểm trong tương lai." }, { status: 400 });
   if (status === "published" && publishedAt! > now()) status = "scheduled";
@@ -123,8 +128,6 @@ export async function action({ params, request, context }: Route.ActionArgs) {
 
 export const meta = () => [{ title: "Soạn bài — CMS" }];
 
-const toLocalInput = (ts: number | null | undefined) =>
-  ts ? new Date((ts + 7 * 3600) * 1000).toISOString().slice(0, 16) : "";
 
 export default function PostEdit() {
   const { post, type, trs: initial, tags, cats, cover: initialCover, revisions, canPublish } = useLoaderData<typeof loader>();
@@ -139,6 +142,7 @@ export default function PostEdit() {
   const [cover, setCover] = useState(initialCover);
   const [picking, setPicking] = useState(false);
   const cur = trs[activeLang];
+  const [tagText, setTagText] = useState(tags);
   const set = (lang: Lang, patch: Partial<Tr>) => { setTrs((s) => ({ ...s, [lang]: { ...s[lang], ...patch } })); dispatch(actions.setDirty(true)); };
   const html = useMemo(() => (preview ? renderMarkdown(cur.body) : ""), [preview, cur.body]);
   useBeforeUnload((e) => { if (dirty) e.preventDefault(); });
@@ -168,7 +172,7 @@ export default function PostEdit() {
             <div key={l} className={l === activeLang ? "grid gap-4" : "hidden"}>
               <input className="input !text-2xl !font-semibold" name={`${l}.title`} placeholder="Tiêu đề" value={trs[l].title} onChange={(e) => set(l, { title: e.target.value })} />
               <label className="field">Slug (đường dẫn)
-                <input className="input font-mono text-sm" name={`${l}.slug`} placeholder={trs[l].title ? `tự tạo: ${trs[l].title.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/đ/g, "d").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")}` : "tự tạo từ tiêu đề"} value={trs[l].slug ?? ""} onChange={(e) => set(l, { slug: e.target.value })} />
+                <input className="input font-mono text-sm" name={`${l}.slug`} placeholder={trs[l].title ? `tự tạo: ${slugText(trs[l].title)}` : "tự tạo từ tiêu đề"} value={trs[l].slug ?? ""} onChange={(e) => set(l, { slug: e.target.value })} />
               </label>
               <label className="field">Tóm tắt
                 <textarea className="input !min-h-16" name={`${l}.excerpt`} value={trs[l].excerpt ?? ""} onChange={(e) => set(l, { excerpt: e.target.value })} />
@@ -191,7 +195,16 @@ export default function PostEdit() {
 
         <aside className="grid gap-3 sm:gap-4 content-start">
           {aiOpen && (
-            <AiPanel ctx={{ lang: activeLang, title: cur.title, body: cur.body }} onApply={(a) => {
+            <AiPanel ctx={{ lang: activeLang, title: cur.title, body: cur.body, postId: post?.id, slug: cur.slug ?? "", seoTitle: cur.seo_title ?? "", seoDesc: cur.seo_desc ?? "", excerpt: cur.excerpt ?? "", tags: tagText }} onApply={(a) => {
+              if (a.seoFull) {
+                const s = a.seoFull;
+                let body = cur.body;
+                // Thay alt của đúng ảnh AI đã xem, giữ nguyên đường dẫn và chú thích
+                for (const x of s.alts) body = body.replace(new RegExp(`!\\[[^\\]]*\\]\\(${x.src.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`, "g"), `![${x.alt}](${x.src}`);
+                set(activeLang, { slug: s.slug, seo_title: s.seo_title, seo_desc: s.seo_desc, excerpt: s.excerpt || cur.excerpt, body, ...(cur.title ? {} : { title: s.title }) });
+                if (s.tags.length && type === "post") setTagText(s.tags.join(", "));
+                dispatch(actions.toast("ok", "Đã áp dụng gợi ý SEO — kiểm tra lại rồi lưu"));
+              }
               if (a.body !== undefined) set(activeLang, { body: a.body });
               if (a.append) set(activeLang, { body: `${cur.body}\n\n${a.append}`.trim() });
               if (a.excerpt) set(activeLang, { excerpt: a.excerpt });
@@ -206,13 +219,13 @@ export default function PostEdit() {
                 ...(canPublish ? [{ value: "scheduled", label: "Hẹn giờ" }, { value: "published", label: "Đăng" }, { value: "archived", label: "Lưu trữ" }] : []),
               ]} />
             </label>
-            {canPublish && <label className="field">Thời điểm đăng (giờ VN)<input className="input" type="datetime-local" name="published_at" defaultValue={toLocalInput(post?.published_at)} /></label>}
+            {canPublish && <label className="field">Thời điểm đăng (giờ VN)<DateTimeInput name="published_at" defaultValue={post?.published_at} /></label>}
             {type === "post" && (
               <label className="field">Chuyên mục
                 <Select label="Chuyên mục" name="category_id" defaultValue={post?.category_id ?? ""} options={[{ value: "", label: "— Không —" }, ...cats.map((c) => ({ value: c.id, label: c.name }))]} />
               </label>
             )}
-            {type === "post" && <label className="field">Tag (phẩy để ngăn cách)<input className="input" name="tags" defaultValue={tags} /></label>}
+            {type === "post" && <label className="field">Tag (phẩy để ngăn cách)<input className="input" name="tags" value={tagText} onChange={(e) => { setTagText(e.target.value); dispatch(actions.setDirty(true)); }} /></label>}
           </div>
           <div className="card p-3 sm:p-4 grid gap-2">
             <span className="font-bold text-sm">Ảnh bìa</span>

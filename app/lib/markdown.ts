@@ -1,3 +1,4 @@
+import { anchorSlug } from "./slug";
 import { mediaSrc } from "./media-url";
 import { Marked } from "marked";
 
@@ -5,9 +6,7 @@ import { Marked } from "marked";
 // Tiêu đề có id (neo #) để làm mục lục và để Google/AI trích dẫn đúng đoạn.
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 const safeUrl = (u: string) => (/^(https?:|mailto:|\/|#)/i.test(u.trim()) ? u : "#");
-export const anchor = (s: string) =>
-  s.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/đ/gi, "d").toLowerCase()
-    .replace(/<[^>]+>|[*_`]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 80);
+export const anchor = anchorSlug;
 
 const md = new Marked({
   gfm: true,

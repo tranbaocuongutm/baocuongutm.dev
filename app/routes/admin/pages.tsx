@@ -1,8 +1,9 @@
+import { pageSlug } from "~/lib/slug";
 import { Form, Link, redirect, useLoaderData, data, useFetcher } from "react-router";
 import { useState } from "react";
 import type { Route } from "./+types/pages";
 import { requirePerm } from "~/lib/auth.server";
-import { audit, db, json, now, one, run, slugify, uid } from "~/lib/db.server";
+import { audit, db, json, now, one, run, uid } from "~/lib/db.server";
 import { allPages, buildPaths, homePageId, EMPTY_CONTENT, type PageContent } from "~/lib/pages.server";
 import { PageHead, fmtDate, useActionToast } from "~/components/admin/ui";
 import { Icon } from "~/components/admin/icons";
@@ -35,7 +36,7 @@ export async function action({ request, context }: Route.ActionArgs) {
       const title = String(f.get("title") ?? "").trim().slice(0, 120);
       if (!title) return data({ error: "Cần tên trang" }, { status: 400 });
       const parent = String(f.get("parent_id") ?? "") || null;
-      let slug = slugify(title) || "trang";
+      let slug = pageSlug(title);
       if (["admin", "api", "media", "en", "vi", "contact", "set-mode", "blog", "posters", "p"].includes(slug)) slug = `${slug}-trang`;
       while (await one(d, "SELECT 1 FROM pages WHERE slug = ? AND parent_id IS ?", slug, parent)) slug = `${slug}-${Math.random().toString(36).slice(2, 5)}`;
       const pid = uid("pg_");

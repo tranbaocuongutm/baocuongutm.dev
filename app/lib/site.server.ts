@@ -47,6 +47,10 @@ export async function moduleSettings<T>(context: Readonly<RouterContextProvider>
   return { ...fallback, ...json<Partial<T>>(m?.settings, {}) } as T;
 }
 
+export async function moduleOn(context: Readonly<RouterContextProvider>, key: ModuleKey) {
+  return !!(await one<{ enabled: number }>(db(context), "SELECT enabled FROM extensions WHERE key = ?", key))?.enabled;
+}
+
 export async function enabledExtensions(context: Readonly<RouterContextProvider>) {
   const rows = await all<{ key: string }>(db(context), "SELECT key FROM extensions WHERE enabled = 1");
   return new Set(rows.map((r) => r.key));

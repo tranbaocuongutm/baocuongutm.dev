@@ -1,3 +1,4 @@
+import { isoVN } from "~/lib/time";
 import { mediaAbs, mediaSrcAbs } from "~/lib/media-url";
 import type { Route } from "./+types/sitemap";
 import { all, db } from "~/lib/db.server";
@@ -16,7 +17,7 @@ export async function loader({ context }: Route.LoaderArgs) {
   const urls: string[] = [];
   const group = (paths: Partial<Record<Lang, string>>, lastmod?: number, imgs: Partial<Record<Lang, { loc: string; title: string }[]>> = {}) => {
     for (const [l, p] of Object.entries(paths)) {
-      urls.push(`<url><loc>${esc(SITE + p)}</loc>${lastmod ? `<lastmod>${new Date(lastmod * 1000).toISOString()}</lastmod>` : ""}${
+      urls.push(`<url><loc>${esc(SITE + p)}</loc>${lastmod ? `<lastmod>${isoVN(lastmod)}</lastmod>` : ""}${
         Object.entries(paths).map(([al, ap]) => `<xhtml:link rel="alternate" hreflang="${al}" href="${esc(SITE + ap)}"/>`).join("")}${
         (imgs[l as Lang] ?? []).map((im) => `<image:image><image:loc>${esc(im.loc)}</image:loc><image:title>${esc(im.title)}</image:title></image:image>`).join("")}</url>`);
       void l;

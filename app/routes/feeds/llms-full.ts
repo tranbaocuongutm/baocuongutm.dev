@@ -1,3 +1,4 @@
+import { fmtDateTime } from "~/lib/time";
 import { mediaSrcAbs } from "~/lib/media-url";
 // llms-full.txt — toàn văn mọi bài đã đăng (Markdown) để trợ lý AI đọc & trích dẫn chính xác.
 import type { Route } from "./+types/llms-full";
@@ -12,7 +13,7 @@ export async function loader({ context }: Route.LoaderArgs) {
   for (const r of rows) {
     out.push("---", "", `# ${r.title}`, "",
       `URL: https://baocuongutm.dev${localePath(r.lang, `/blog/${r.slug}`)}`,
-      `Ngôn ngữ: ${r.lang} · Đăng: ${new Date(r.published_at * 1000).toISOString().slice(0, 10)} · Cập nhật: ${new Date(r.updated_at * 1000).toISOString().slice(0, 10)}`, "");
+      `Ngôn ngữ: ${r.lang} · Đăng: ${fmtDateTime(r.published_at)} · Cập nhật: ${fmtDateTime(r.updated_at)} (giờ Việt Nam, UTC+07:00)`, "");
     if (r.excerpt) out.push(`> ${r.excerpt}`, "");
     out.push(r.body.replace(/\]\((\/media\/[^)\s]+)/g, (_, s: string) => "](" + mediaSrcAbs(s)), "");
   }

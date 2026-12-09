@@ -1,3 +1,4 @@
+import { isoVN } from "./time";
 // SEO + AI-SEO: thẻ meta đầy đủ cho Google/Bing/Cốc Cốc/Yandex/Naver và cho trình thu thập AI
 // (GPTBot, ClaudeBot, PerplexityBot…). JSON-LD gộp thành @graph.
 import { LANGS, localePath, type Lang } from "./i18n";
@@ -32,8 +33,8 @@ export function seo(o: {
     { property: "og:locale", content: o.lang === "vi" ? "vi_VN" : "en_US" },
     ...Object.keys(alts).filter((l) => l !== o.lang).map((l) => ({ property: "og:locale:alternate", content: l === "vi" ? "vi_VN" : "en_US" })),
     ...(a ? [
-      { property: "article:published_time", content: new Date(a.published * 1000).toISOString() },
-      { property: "article:modified_time", content: new Date(a.modified * 1000).toISOString() },
+      { property: "article:published_time", content: isoVN(a.published) },
+      { property: "article:modified_time", content: isoVN(a.modified) },
       { property: "article:author", content: a.author ?? "Trần Bảo Cường" },
       ...(a.section ? [{ property: "article:section", content: a.section }] : []),
       ...(a.tags ?? []).map((t) => ({ property: "article:tag", content: t })),

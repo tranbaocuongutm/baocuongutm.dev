@@ -1,3 +1,4 @@
+import { fmtDateTime, isoVN } from "~/lib/time";
 import { Link, useLoaderData } from "react-router";
 import type { Route } from "./+types/post";
 import { localePath, pick, resolveLang, t, type Lang } from "~/lib/i18n";
@@ -50,7 +51,7 @@ export const meta: Route.MetaFunction = ({ loaderData: d, matches }) => {
         "@type": "BlogPosting", "@id": `${url}#article`, mainEntityOfPage: url, url,
         headline: post.title.slice(0, 110), alternativeHeadline: post.seo_title || undefined, description: desc,
         image: imgs.length ? imgs : undefined, inLanguage: lang,
-        datePublished: new Date(post.published_at * 1000).toISOString(), dateModified: new Date(post.updated_at * 1000).toISOString(),
+        datePublished: isoVN(post.published_at), dateModified: isoVN(post.updated_at),
         author: { "@id": `${SITE}/#person`, name }, publisher: { "@id": `${SITE}/#person` }, isPartOf: { "@id": `${SITE}/#website` },
         articleSection: post.category ?? undefined, keywords: d.tags.map((g) => g.name).join(", ") || undefined,
         wordCount: post.words, timeRequired: `PT${post.minutes}M`, abstract: post.excerpt || undefined,
@@ -68,7 +69,6 @@ export const meta: Route.MetaFunction = ({ loaderData: d, matches }) => {
 export default function Post() {
   const { lang, post, alternates, tags, related } = useLoaderData<typeof loader>();
   const other = (Object.keys(alternates) as Lang[]).find((l) => l !== lang);
-  const fmt = new Intl.DateTimeFormat(lang === "vi" ? "vi-VN" : "en-US", { dateStyle: "long", timeZone: "Asia/Ho_Chi_Minh" });
   const updated = post.updated_at - post.published_at > 86400;
   return (
     <article className="mx-auto max-w-[720px] px-4 py-5 sm:px-5 sm:py-20">
@@ -81,8 +81,8 @@ export default function Post() {
         {post.excerpt && <p className="post-lead mt-3 text-lg text-muted text-pretty sm:mt-5 sm:text-xl">{post.excerpt}</p>}
         <div className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted sm:mt-5">
           <span className="font-medium text-ink">{post.author ?? "Trần Bảo Cường"}</span><span aria-hidden>·</span>
-          <time dateTime={new Date(post.published_at * 1000).toISOString()}>{fmt.format(post.published_at * 1000)}</time>
-          {updated && <><span aria-hidden>·</span><span>{t(lang, "blog.updated")} <time dateTime={new Date(post.updated_at * 1000).toISOString()}>{fmt.format(post.updated_at * 1000)}</time></span></>}
+          <time className="tabular-nums" dateTime={isoVN(post.published_at)}>{fmtDateTime(post.published_at)}</time>
+          {updated && <><span aria-hidden>·</span><span>{t(lang, "blog.updated")} <time className="tabular-nums" dateTime={isoVN(post.updated_at)}>{fmtDateTime(post.updated_at)}</time></span></>}
           <span aria-hidden>·</span><span>{post.minutes} {t(lang, "blog.minutes")}</span>
         </div>
         {other && <Link to={alternates[other]!} hrefLang={other} className="mt-2 inline-block text-sm font-medium text-accent hover:underline">{t(lang, "blog.otherLang")}</Link>}

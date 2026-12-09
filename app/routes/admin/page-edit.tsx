@@ -1,9 +1,11 @@
+import { fmtClock } from "~/lib/time";
+import { pageSlug } from "~/lib/slug";
 import { Link, useFetcher, useLoaderData, data, useBeforeUnload, type ShouldRevalidateFunctionArgs } from "react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { z } from "zod";
 import type { Route } from "./+types/page-edit";
 import { requirePerm } from "~/lib/auth.server";
-import { all, audit, db, json, now, one, run, slugify, uid } from "~/lib/db.server";
+import { all, audit, db, json, now, one, run, uid } from "~/lib/db.server";
 import { can } from "~/lib/perms";
 import { allPages, buildPaths, homePageId, EMPTY_CONTENT, type PageContent } from "~/lib/pages.server";
 import { LANGS, localePath } from "~/lib/i18n";
@@ -66,7 +68,7 @@ export async function action({ params, request, context }: Route.ActionArgs) {
       if (rev !== page.rev) return data({ ok: false, conflict: true, error: "Trang vừa được sửa ở nơi khác. Tải lại để lấy bản mới nhất.", rev: page.rev, skip: true }, { status: 409 });
       const v = validateBlocks(doc.blocks, await enabledExtensions(context));
       if (!v.ok) return data({ ok: false, error: v.error, skip: true }, { status: 400 });
-      const slug = slugify(meta.slug || doc.title.vi || "trang");
+      const slug = pageSlug(meta.slug || doc.title.vi || "trang");
       const home = await homePageId(context);
       if (meta.parent_id) {
         // chặn vòng lặp cha-con
@@ -181,7 +183,7 @@ function SaveState() {
   if (error) return <span className="text-xs sm:text-[13px] text-danger max-w-[120px] sm:max-w-[340px] truncate" title={error}><Icon name="alert" size={14} className="inline -mt-0.5 mr-1" />{error}</span>;
   if (saving) return <span className="text-xs sm:text-[13px] text-muted">Đang lưu…</span>;
   if (dirty) return <span className="text-xs sm:text-[13px] text-warning">Chưa lưu</span>;
-  return <span className="text-xs sm:text-[13px] text-muted max-sm:hidden">{savedAt ? `Đã lưu ${new Date(savedAt * 1000).toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit", second: "2-digit", timeZone: "Asia/Ho_Chi_Minh" })}` : "Đã lưu"}</span>;
+  return <span className="text-xs sm:text-[13px] text-muted max-sm:hidden">{savedAt ? `Đã lưu ${fmtClock(savedAt, true)}` : "Đã lưu"}</span>;
 }
 
 function Palette({ enabled, library, onClose }: { enabled: string[]; library: Lib[]; onClose: () => void }) {

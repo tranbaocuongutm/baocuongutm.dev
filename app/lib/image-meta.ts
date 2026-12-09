@@ -3,6 +3,7 @@
 //  • Gắn lại thuộc tính chuẩn IPTC/XMP mà Google Hình ảnh đọc: tiêu đề, mô tả, alt, tác giả, Credit, bản quyền,
 //    trang điều khoản (Web Statement), Licensor URL, từ khoá. JPEG có thêm EXIF tối thiểu (giữ Orientation).
 //  • Không giải mã lại ảnh → không giảm chất lượng, chỉ thay phần đầu tệp.
+import { slugify } from "./slug.ts";
 // Không dùng cú pháp TS cần biên dịch (enum, …) để Node chạy thẳng tệp này trong scripts/.
 
 export type ImageMeta = {
@@ -213,10 +214,5 @@ export function stampImage(src: Uint8Array, mime: string, m: ImageMeta): Uint8Ar
   return src;
 }
 
-/** Tên tệp thân thiện SEO: tiếng Việt không dấu, gạch nối, ≤ 70 ký tự, cắt ở ranh giới từ. */
-export function seoFileName(text: string, max = 70) {
-  const s = text.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/đ/g, "d").replace(/Đ/g, "D")
-    .toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
-  if (s.length <= max) return s || "anh";
-  return s.slice(0, max).replace(/-[^-]*$/, "") || "anh";
-}
+/** Tên tệp thân thiện SEO (không phần mở rộng) — dùng thư viện slug chung */
+export const seoFileName = (text: string, max = 70) => slugify(text, { max, fallback: "anh" });

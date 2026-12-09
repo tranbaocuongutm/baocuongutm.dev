@@ -1,3 +1,4 @@
+import { fmtDateTime, isoVN } from "~/lib/time";
 // Hiển thị khối trên trang công khai (và trong khung xem trước của trình dựng).
 import { Link, useRouteLoaderData } from "react-router";
 import { useState, type CSSProperties, type ReactNode } from "react";
@@ -174,7 +175,6 @@ function PosterBlock({ b, lang }: P) {
 function LatestPosts({ b, lang }: P) {
   const posts = (b.$?.posts as { id: string; slug: string; title: string; excerpt: string | null; published_at: number; cover: string | null }[]) ?? [];
   if (!posts.length) return null;
-  const fmt = new Intl.DateTimeFormat(lang === "vi" ? "vi-VN" : "en-US", { dateStyle: "medium", timeZone: "Asia/Ho_Chi_Minh" });
   const title = L(b.data.title, lang);
   return (
     <section>
@@ -187,7 +187,7 @@ function LatestPosts({ b, lang }: P) {
           <Link key={p.id} to={localePath(lang, `/blog/${p.slug}`)} className="card card-hover group block overflow-hidden">
             {p.cover && b.data.layout !== "list" && <img src={p.cover} alt="" className="aspect-[16/9] w-full object-cover" loading="lazy" />}
             <div className="p-4 sm:p-6">
-              <time className="text-xs text-muted">{fmt.format(p.published_at * 1000)}</time>
+              <time className="text-xs text-muted tabular-nums" dateTime={isoVN(p.published_at)}>{fmtDateTime(p.published_at)}</time>
               <h3 className="mt-1 text-lg font-semibold leading-snug tracking-tight group-hover:text-accent">{p.title}</h3>
               {p.excerpt && <p className="mt-2 line-clamp-2 text-muted">{p.excerpt}</p>}
             </div>

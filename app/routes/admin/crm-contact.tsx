@@ -1,3 +1,5 @@
+import { parseVN } from "~/lib/time";
+import { DateTimeInput } from "~/components/ui";
 import { Form, Link, redirect, useLoaderData, data, useFetcher } from "react-router";
 import { useState } from "react";
 import type { Route } from "./+types/crm-contact";
@@ -52,7 +54,7 @@ export async function action({ params, request, context }: Route.ActionArgs) {
       if (!["note", "call", "email", "meeting", "task"].includes(kind) || !s("content")) return data({ error: "Thiếu nội dung" }, { status: 400 });
       const due = s("due_at");
       await run(d, "INSERT INTO crm_activities (id, contact_id, kind, content, due_at, user_id) VALUES (?,?,?,?,?,?)", uid("ac_"), id, kind, s("content", 5000),
-        due ? Math.floor(new Date(due + ":00+07:00").getTime() / 1000) : null, u.id);
+        parseVN(due), u.id);
       await run(d, "UPDATE crm_contacts SET updated_at = ?, stage = CASE WHEN stage = 'lead' AND ? IN ('call','email','meeting') THEN 'contacted' ELSE stage END WHERE id = ?", now(), kind, id);
       break;
     }
@@ -169,7 +171,7 @@ export default function ContactPage() {
                 <input type="hidden" name="intent" value="activity" />
                 <Select label="Loại hoạt động" name="kind" defaultValue="note" wrapClassName="w-full sm:w-36" options={[{ value: "note", label: "Ghi chú" }, { value: "call", label: "Gọi điện" }, { value: "email", label: "Email" }, { value: "meeting", label: "Gặp mặt" }, { value: "task", label: "Việc cần làm" }]} />
                 <input className="input flex-1 min-w-60" name="content" placeholder="Nội dung…" required />
-                <input className="input !w-auto" type="datetime-local" name="due_at" title="Hạn (cho task)" />
+                <DateTimeInput name="due_at" className="!w-auto" title="Hạn (cho task): dd/mm/yyyy hh:mm" />
                 <button className="btn">Thêm</button>
               </Form>
             )}

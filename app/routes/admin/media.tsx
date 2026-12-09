@@ -19,8 +19,12 @@ export default function Media() {
   const dispatch = useAppDispatch();
   const del = useMutation({ mutationFn: (id: string) => api(`/api/admin/media?id=${id}`, { method: "DELETE" }), onSuccess: () => qc.invalidateQueries({ queryKey: ["media"] }) });
   const alt = useMutation({
-    mutationFn: (v: { id: string; alt: string }) => api(`/api/admin/media`, { method: "PATCH", json: v }),
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ["media"] }); dispatch(actions.toast("ok", "Đã lưu mô tả ảnh")); },
+    mutationFn: (v: { id: string; alt?: string; ai?: boolean }) => api<{ alt: string | null; renamed: boolean; key: string }>(`/api/admin/media`, { method: "PATCH", json: v }),
+    onSuccess: (r, v) => {
+      qc.invalidateQueries({ queryKey: ["media"] });
+      dispatch(actions.toast("ok", v.ai ? `AI: “${r.alt}”${r.renamed ? ` → ${r.key.split("/").pop()}` : ""}` : "Đã lưu mô tả ảnh"));
+    },
+    onError: (e) => dispatch(actions.toast("error", (e as Error).message)),
   });
   const editAlt = (m: { id: string; alt: string | null }) => {
     const v = prompt("Mô tả ảnh (alt) — dùng cho Google Hình ảnh và người khiếm thị:", m.alt ?? "");
@@ -58,6 +62,7 @@ export default function Media() {
               <div className="flex gap-1">
                 <button className="btn btn-sm btn-ghost !px-2" onClick={() => { navigator.clipboard.writeText(abs(m.url)); dispatch(actions.toast("info", "Đã chép link")); }}>Link</button>
                 {m.mime.startsWith("image/") && <button className="btn btn-sm btn-ghost !px-2" onClick={() => editAlt(m)}>Alt</button>}
+                {m.mime.startsWith("image/") && <button className="btn btn-sm btn-ghost !px-2" title="AI nhìn ảnh, viết alt và đặt lại tên tệp" aria-label="AI đặt tên" disabled={alt.isPending} onClick={() => alt.mutate({ id: m.id, ai: true })}><Icon name="ai" size={15} /></button>}
                 <button className="btn btn-sm btn-ghost !px-2" onClick={() => { navigator.clipboard.writeText(`![${m.alt ?? ""}](${m.url})`); dispatch(actions.toast("info", "Đã chép Markdown")); }}>MD</button>
                 <button className="btn btn-sm btn-ghost !px-2 text-danger ml-auto" aria-label="Xoá tệp" onClick={() => confirm("Xoá tệp này khỏi R2?") && del.mutate(m.id)}><Icon name="trash" size={15} /></button>
               </div>
