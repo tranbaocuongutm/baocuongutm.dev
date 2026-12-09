@@ -10,6 +10,7 @@ import { PageHead, useActionToast } from "~/components/admin/ui";
 import { MediaPicker } from "~/components/admin/MediaPicker";
 import { LANGS, type Lang } from "~/lib/i18n";
 import { Select } from "~/components/ui";
+import { Icon } from "~/components/admin/icons";
 
 export async function loader({ params, context }: Route.LoaderArgs) {
   requirePerm(context, "posters.write");
@@ -113,9 +114,9 @@ function PosterEditor({ p, index, total }: { p: Raw; index: number; total: numbe
         </label>
         {f.data?.error && <p className="text-danger font-bold text-sm">{f.data.error}</p>}
         <div className="flex gap-2">
-          <button className="btn btn-primary btn-sm" name="intent" value="poster" disabled={!preview || f.state !== "idle"}>{f.state !== "idle" ? "Đang lưu…" : f.data?.ok ? "Đã lưu ✓" : "Lưu poster"}</button>
-          <button className="btn btn-sm" name="intent" value="move" onClick={(e) => { (e.currentTarget.form!.elements.namedItem("dir") as HTMLInputElement).value = "-1"; }}>↑</button>
-          <button className="btn btn-sm" name="intent" value="move" onClick={(e) => { (e.currentTarget.form!.elements.namedItem("dir") as HTMLInputElement).value = "1"; }}>↓</button>
+          <button className="btn btn-primary btn-sm" name="intent" value="poster" disabled={!preview || f.state !== "idle"}>{f.state !== "idle" ? "Đang lưu…" : f.data?.ok ? <><Icon name="check" size={15} /> Đã lưu</> : "Lưu poster"}</button>
+          <button className="btn btn-sm" name="intent" value="move" onClick={(e) => { (e.currentTarget.form!.elements.namedItem("dir") as HTMLInputElement).value = "-1"; }} aria-label="Lên"><Icon name="up" size={15} /></button>
+          <button className="btn btn-sm" name="intent" value="move" onClick={(e) => { (e.currentTarget.form!.elements.namedItem("dir") as HTMLInputElement).value = "1"; }} aria-label="Xuống"><Icon name="down" size={15} /></button>
           <input type="hidden" name="dir" defaultValue="0" />
           <button className="btn btn-sm btn-danger ml-auto" name="intent" value="delete-poster" onClick={(e) => { if (!confirm("Xoá poster này?")) e.preventDefault(); }}>Xoá</button>
         </div>
@@ -131,7 +132,7 @@ export default function PosterEdit() {
   return (
     <>
       <PageHead title={c.title.vi || c.slug}>
-        {c.status === "published" && <a className="btn btn-ghost btn-sm" href={`/posters/${c.slug}`} target="_blank">↗ Xem</a>}
+        {c.status === "published" && <a className="btn btn-ghost btn-sm" href={`/posters/${c.slug}`} target="_blank"><Icon name="external" size={15} /> Xem</a>}
         <Form method="post"><button className="btn btn-sm btn-danger" name="intent" value="delete" onClick={(e) => { if (!confirm("Xoá cả bộ poster?")) e.preventDefault(); }}>Xoá bộ</button></Form>
       </PageHead>
       <Form method="post" className="card p-4 grid gap-3 sm:grid-cols-2 mb-6">
@@ -149,7 +150,7 @@ export default function PosterEdit() {
       <div className="grid gap-5">
         {posters.map((p, i) => <PosterEditor key={p.id + p.layers + p.status} p={p} index={i} total={posters.length} />)}
       </div>
-      <Form method="post" className="mt-5 flex gap-3"><button className="btn" name="intent" value="add">+ Thêm poster</button><Link to="/admin/posters" className="btn btn-ghost">← Tất cả bộ</Link></Form>
+      <Form method="post" className="mt-5 flex gap-3"><button className="btn" name="intent" value="add"><Icon name="plus" size={16} /> Thêm poster</button><Link to="/admin/posters" className="btn btn-ghost"><Icon name="back" size={15} /> Tất cả bộ</Link></Form>
     </>
   );
 }

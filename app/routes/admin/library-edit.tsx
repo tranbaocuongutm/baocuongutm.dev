@@ -7,6 +7,7 @@ import { enabledExtensions } from "~/lib/site.server";
 import { BLOCK_MAP, validateBlocks } from "~/blocks/defs";
 import { FieldRow } from "~/components/admin/Fields";
 import { PageHead, fmtDate, useActionToast } from "~/components/admin/ui";
+import { Icon } from "~/components/admin/icons";
 
 export async function loader({ params, context }: Route.LoaderArgs) {
   requirePerm(context, "pages.write");
@@ -91,7 +92,7 @@ export default function LibraryEdit() {
             </ol>
           </div>
           <Form method="post" onSubmit={(e) => { e.preventDefault(); if (confirm("Xoá khối khỏi thư viện?")) submit({ intent: "delete" }); }}><button className="btn btn-danger">Xoá khối</button></Form>
-          <Link to="/admin/library" className="text-sm text-accent">← Thư viện khối</Link>
+          <Link to="/admin/library" className="text-sm text-accent inline-flex items-center gap-1"><Icon name="back" size={15} /> Thư viện khối</Link>
         </div>
       </div>
     </div>

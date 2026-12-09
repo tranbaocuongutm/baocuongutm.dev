@@ -6,6 +6,7 @@ import { isLang } from "~/lib/i18n";
 import { LANGS, LANG_NAMES, localePath, t, DEFAULT_LANG, type Lang } from "~/lib/i18n";
 import { actions, useAppDispatch, useAppSelector, type Mode } from "~/store";
 import type { loader as rootLoader } from "~/root";
+import { Menu, Moon, Sun, SunMoon, X } from "lucide-react";
 
 /** Đổi URL hiện tại sang ngôn ngữ khác (blog có slug riêng → về trang blog) */
 function switchPath(pathname: string, from: Lang, to: Lang) {
@@ -20,11 +21,7 @@ function ModeToggle() {
   const dispatch = useAppDispatch();
   const fetcher = useFetcher();
   const next: Record<Mode, Mode> = { system: "light", light: "dark", dark: "system" };
-  const path = {
-    system: "M12 3v18M12 3a9 9 0 1 0 0 18",
-    light: "M12 17a5 5 0 1 0 0-10 5 5 0 0 0 0 10M12 1v2M12 21v2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M1 12h2M21 12h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4",
-    dark: "M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z",
-  }[mode];
+  const ModeIcon = { system: SunMoon, light: Sun, dark: Moon }[mode];
   return (
     <button className="icon-btn size-9" title={`Chế độ: ${mode}`} aria-label="Đổi sáng/tối"
       onClick={() => {
@@ -34,7 +31,7 @@ function ModeToggle() {
         else document.documentElement.setAttribute("data-mode", m);
         fetcher.submit({ mode: m }, { method: "post", action: "/set-mode" });
       }}>
-      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d={path} /></svg>
+      <ModeIcon size={18} strokeWidth={1.75} aria-hidden />
     </button>
   );
 }
@@ -78,7 +75,7 @@ export default function SiteLayout() {
             ))}
             <ModeToggle />
             <button className="icon-btn size-9 md:hidden" aria-label="Menu" aria-expanded={open} onClick={() => setOpen(!open)}>
-              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d={open ? "M6 6l12 12M18 6L6 18" : "M4 7h16M4 12h16M4 17h16"} /></svg>
+              {open ? <X size={20} aria-hidden /> : <Menu size={20} aria-hidden />}
             </button>
           </div>
         </div>

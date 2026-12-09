@@ -3,6 +3,7 @@ import type { Route } from "./+types/posters";
 import { requirePerm } from "~/lib/auth.server";
 import { all, audit, db, json, run, slugify, uid } from "~/lib/db.server";
 import { PageHead, Status } from "~/components/admin/ui";
+import { Icon } from "~/components/admin/icons";
 
 export async function loader({ context }: Route.LoaderArgs) {
   requirePerm(context, "posters.write");
@@ -27,7 +28,7 @@ export default function PosterCollections() {
   return (
     <>
       <PageHead title="Bộ poster">
-        <Form method="post" className="flex gap-2"><input className="input" name="title" placeholder="Tên bộ mới" /><button className="btn btn-primary">+ Tạo</button></Form>
+        <Form method="post" className="flex gap-2"><input className="input" name="title" placeholder="Tên bộ mới" /><button className="btn btn-primary"><Icon name="plus" size={16} /> Tạo</button></Form>
       </PageHead>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {rows.map((r) => (

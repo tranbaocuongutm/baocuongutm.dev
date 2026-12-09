@@ -7,6 +7,7 @@ import { mediaUrl } from "~/lib/media.server";
 import { json } from "~/lib/db.server";
 import { Illustration } from "~/components/rough/rough";
 import { seo } from "~/lib/seo";
+import { ArrowLeft, ArrowRight } from "lucide-react";
 
 export async function loader({ params, request, context }: Route.LoaderArgs) {
   const lang = resolveLang(params.lang);
@@ -56,8 +57,8 @@ export default function Blog() {
         ))}
       </div>
       <nav className="mt-12 flex justify-between">
-        {page > 1 ? <Link className="btn btn-outline" to={`?page=${page - 1}`}>← {page - 1}</Link> : <span />}
-        {hasNext && <Link className="btn btn-outline" to={`?page=${page + 1}`}>{page + 1} →</Link>}
+        {page > 1 ? <Link className="btn btn-outline" to={`?page=${page - 1}`}><ArrowLeft size={16} aria-hidden />{page - 1}</Link> : <span />}
+        {hasNext && <Link className="btn btn-outline" to={`?page=${page + 1}`}>{page + 1}<ArrowRight size={16} aria-hidden /></Link>}
       </nav>
     </div>
   );

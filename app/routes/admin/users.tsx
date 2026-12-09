@@ -5,6 +5,7 @@ import { audit, db, now, one, run, uid } from "~/lib/db.server";
 import { ROLES } from "~/lib/perms";
 import { PageHead, fmtDate, useActionToast } from "~/components/admin/ui";
 import { Select } from "~/components/ui";
+import { Icon } from "~/components/admin/icons";
 
 export async function loader({ context }: Route.LoaderArgs) {
   const me = requirePerm(context, "users.manage");
@@ -106,7 +107,7 @@ export default function Users() {
         <label className="field">Email<input className="input" name="email" type="email" required /></label>
         <label className="field">Mật khẩu tạm<input className="input" name="password" type="password" autoComplete="new-password" required minLength={10} /></label>
         <label className="field">Vai trò<Select label="Vai trò" name="role" defaultValue="author" options={ROLES.filter((r) => r !== "owner" || me.role === "owner")} /></label>
-        <button className="btn btn-primary">+ Thêm người</button>
+        <button className="btn btn-primary"><Icon name="plus" size={16} /> Thêm người</button>
       </Form>
       <div className="mt-6 text-sm text-muted grid gap-1">
         <p><b>owner/admin</b>: toàn quyền · <b>editor</b>: nội dung, poster, media, xem CRM · <b>author</b>: viết bài của mình (gửi duyệt) · <b>sales</b>: CRM · <b>viewer</b>: chỉ xem.</p>

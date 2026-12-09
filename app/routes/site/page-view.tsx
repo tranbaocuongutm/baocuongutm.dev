@@ -5,6 +5,7 @@ import { DEFAULT_LANG, isLang, localePath } from "~/lib/i18n";
 import { loadPublicPage } from "~/lib/page-route.server";
 import { PageBlocks } from "~/blocks/render";
 import { seo } from "~/lib/seo";
+import { ArrowLeft } from "lucide-react";
 
 export async function loader({ params, context }: Route.LoaderArgs) {
   const segs = (params["*"] ?? "").split("/").filter(Boolean);
@@ -28,7 +29,7 @@ export default function PageView() {
   return (
     <div className="pt-10 sm:pt-14">
       <div className="mx-auto max-w-[1100px] px-5 sm:px-6">
-        {d.parent && <Link to={localePath(d.lang, d.parent.path)} className="text-sm font-medium text-muted hover:text-ink">← {d.parent.title}</Link>}
+        {d.parent && <Link to={localePath(d.lang, d.parent.path)} className="text-sm font-medium text-muted hover:text-ink inline-flex items-center gap-1"><ArrowLeft size={15} aria-hidden />{d.parent.title}</Link>}
         {!startsWithHeading && <h1 className="mt-3 text-4xl font-semibold tracking-tight text-balance sm:text-5xl">{d.title}</h1>}
       </div>
       <PageBlocks blocks={d.blocks} lang={d.lang} />

@@ -14,6 +14,7 @@ import { MediaPicker } from "~/components/admin/MediaPicker";
 import { actions, useAppDispatch, useAppSelector } from "~/store";
 import type { PostRow, PostTr } from "~/lib/posts.server";
 import { Select } from "~/components/ui";
+import { Icon } from "~/components/admin/icons";
 
 type Tr = Pick<PostTr, "title" | "slug" | "excerpt" | "body" | "seo_title" | "seo_desc">;
 const EMPTY: Tr = { title: "", slug: "", excerpt: "", body: "", seo_title: "", seo_desc: "" };
@@ -145,9 +146,9 @@ export default function PostEdit() {
       <input type="hidden" name="type" value={type} />
       <PageHead title={post ? (cur.title || "Sửa bài") : type === "page" ? "Trang mới" : "Bài viết mới"}>
         {post && <Status s={post.status} />}
-        {live && <a className="btn btn-ghost btn-sm" href={live} target="_blank">↗ Xem</a>}
+        {live && <a className="btn btn-ghost btn-sm" href={live} target="_blank"><Icon name="external" size={15} /> Xem</a>}
         <button type="button" className="btn btn-sm" onClick={() => dispatch(actions.togglePreview())}>{preview ? "Soạn" : "Xem trước"}</button>
-        <button type="button" className="btn btn-sm" onClick={() => dispatch(actions.toggleAi())}>✦ AI</button>
+        <button type="button" className="btn btn-sm" onClick={() => dispatch(actions.toggleAi())}><Icon name="ai" size={15} /> AI</button>
         <button className="btn btn-primary" name="intent" value="save" disabled={nav.state !== "idle"}>{nav.state !== "idle" ? "Đang lưu…" : "Lưu"}</button>
       </PageHead>
 
@@ -229,7 +230,7 @@ export default function PostEdit() {
           {post && (
             <button className="btn btn-sm btn-danger justify-self-start" name="intent" value="delete" onClick={(e) => { if (!confirm("Xoá vĩnh viễn bài này?")) e.preventDefault(); }}>Xoá bài</button>
           )}
-          <Link to="/admin/posts" className="text-sm font-medium text-muted">← Danh sách</Link>
+          <Link to="/admin/posts" className="text-sm font-medium text-muted inline-flex items-center gap-1"><Icon name="back" size={15} /> Danh sách</Link>
         </aside>
       </div>
       {picking && <MediaPicker onClose={() => setPicking(false)} onPick={(m) => { setCover({ id: m.id, url: m.url }); setPicking(false); dispatch(actions.setDirty(true)); }} />}

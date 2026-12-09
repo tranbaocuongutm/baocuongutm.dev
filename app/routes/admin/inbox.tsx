@@ -91,7 +91,7 @@ export default function Inbox() {
             <Link key={m.id} to={link({ id: m.id })} className={`block border-t border-line px-4 py-3 first:border-t-0 ${sel?.id === m.id ? "bg-accent/10" : "hover:bg-fill/50"}`}>
               <div className="flex items-center gap-2">
                 {m.direction === "in" && !m.is_read && <span className="size-2 shrink-0 rounded-full bg-accent" />}
-                <span className={`flex-1 truncate text-sm ${m.is_read ? "" : "font-semibold"}`}>{m.direction === "in" ? (m.contact ?? m.from_addr) : `→ ${m.to_addr}`}</span>
+                <span className={`flex-1 truncate text-sm ${m.is_read ? "" : "font-semibold"}`}>{m.direction === "in" ? (m.contact ?? m.from_addr) : <><Icon name="send" size={13} className="inline -mt-0.5 mr-1 text-muted" />{m.to_addr}</>}</span>
                 <span className="shrink-0 text-xs text-muted">{fmtDate(m.created_at)}</span>
               </div>
               <div className="truncate text-sm">{m.subject}</div>
@@ -101,7 +101,7 @@ export default function Inbox() {
           {!msgs.length && <div className="grid place-items-center gap-2 p-12 text-center text-muted"><Icon name="mail" size={28} />Chưa có thư.</div>}
         </div>
         <div className={`card p-4 sm:p-6 lg:min-h-[50dvh] ${sel ? "" : "max-lg:hidden"}`}>
-          {sel && <Link to={link({ id: null })} className="mb-3 inline-flex items-center gap-1 text-sm font-medium text-accent lg:hidden">‹ Hộp thư</Link>}
+          {sel && <Link to={link({ id: null })} className="mb-3 inline-flex items-center gap-1 text-sm font-medium text-accent lg:hidden"><Icon name="chevronLeft" size={16} /> Hộp thư</Link>}
           {!sel ? <p className="py-20 text-center text-muted">Chọn một thư để đọc.</p> : (
             <article className="grid gap-4">
               <header>

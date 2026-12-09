@@ -4,6 +4,7 @@ import { api } from "~/lib/api-client";
 import { Bars } from "~/components/admin/Bars";
 import { PageHead, fmtDate, fmtVnd } from "~/components/admin/ui";
 import type { loader as layoutLoader } from "./layout";
+import { Icon } from "~/components/admin/icons";
 
 type Stats = {
   posts: { status: string; n: number }[]; contacts: { stage: string; n: number }[];
@@ -31,7 +32,7 @@ export default function Dashboard() {
     <>
       <PageHead title={`Chào ${user.name.split(" ").pop()} 👋`}>
         <Link to="/admin/pages" className="btn">Quản lý trang</Link>
-        <Link to="/admin/posts/new" className="btn btn-primary">+ Bài viết mới</Link>
+        <Link to="/admin/posts/new" className="btn btn-primary"><Icon name="plus" size={16} /> Bài viết mới</Link>
       </PageHead>
       <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         {tiles.map((t, i) => (

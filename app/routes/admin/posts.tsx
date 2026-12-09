@@ -5,6 +5,7 @@ import { all, db } from "~/lib/db.server";
 import { can } from "~/lib/perms";
 import { PageHead, Status, fmtDate } from "~/components/admin/ui";
 import { Select } from "~/components/ui";
+import { Icon } from "~/components/admin/icons";
 
 export async function loader({ request, context }: Route.LoaderArgs) {
   const u = requirePerm(context, "posts.read");
@@ -36,7 +37,7 @@ export default function Posts() {
   return (
     <>
       <PageHead title={type === "page" ? "Trang tĩnh" : "Bài viết"}>
-        <Link to={`/admin/posts/new?type=${type}`} className="btn btn-primary">+ Tạo mới</Link>
+        <Link to={`/admin/posts/new?type=${type}`} className="btn btn-primary"><Icon name="plus" size={16} /> Tạo mới</Link>
       </PageHead>
       <Form className="flex flex-wrap gap-2 mb-4">
         <input type="hidden" name="type" value={type} />

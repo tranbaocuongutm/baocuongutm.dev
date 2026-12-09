@@ -7,6 +7,7 @@ import { renderMarkdown, readingMinutes } from "~/lib/markdown";
 import { mediaUrl } from "~/lib/media.server";
 import { json } from "~/lib/db.server";
 import { seo } from "~/lib/seo";
+import { ArrowLeft } from "lucide-react";
 
 export async function loader({ params, context }: Route.LoaderArgs) {
   const lang = resolveLang(params.lang);
@@ -37,7 +38,7 @@ export default function Post() {
   const fmt = new Intl.DateTimeFormat(lang === "vi" ? "vi-VN" : "en-US", { dateStyle: "long", timeZone: "Asia/Ho_Chi_Minh" });
   return (
     <article className="mx-auto max-w-[720px] px-4 py-8 sm:px-5 sm:py-20">
-      <Link to={localePath(lang, "/blog")} className="text-sm font-medium text-muted hover:text-ink">{t(lang, "blog.back")}</Link>
+      <Link to={localePath(lang, "/blog")} className="inline-flex items-center gap-1 text-sm font-medium text-muted hover:text-ink"><ArrowLeft size={15} aria-hidden />{t(lang, "blog.back")}</Link>
       <header className="mt-5 mb-8 sm:mt-8 sm:mb-10">
         <div className="flex flex-wrap items-center gap-2 text-sm text-muted">
           <time>{fmt.format(post.published_at * 1000)}</time><span>·</span><span>{post.minutes} {t(lang, "blog.minutes")}</span>

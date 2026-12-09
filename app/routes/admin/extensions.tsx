@@ -185,7 +185,7 @@ export default function Extensions() {
         </div>
         <div className="card p-5">
           <h2 className="font-semibold mb-3">Nhật ký extension</h2>
-          {log.map((l, i) => <div key={i} className="text-sm py-1 border-t first:border-t-0 border-line"><b>{EXT_MAP[l.key]?.name ?? l.key}</b> · {l.action}{l.to_version && ` → v${l.to_version}`}<div className="text-xs text-muted">{fmtDate(l.at)} · {l.user ?? "hệ thống"}</div></div>)}
+          {log.map((l, i) => <div key={i} className="text-sm py-1 border-t first:border-t-0 border-line"><b>{EXT_MAP[l.key]?.name ?? l.key}</b> · {l.action}{l.to_version && <> <Icon name="next" size={13} className="inline -mt-0.5" /> v{l.to_version}</>}<div className="text-xs text-muted">{fmtDate(l.at)} · {l.user ?? "hệ thống"}</div></div>)}
           {!log.length && <p className="text-sm text-muted">Chưa có thay đổi.</p>}
         </div>
       </div>

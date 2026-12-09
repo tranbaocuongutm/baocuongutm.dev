@@ -8,6 +8,7 @@ import { SocialIcon } from "~/components/site/Social";
 import { ContactForm } from "~/components/site/ContactForm";
 import type { ResolvedBlock } from "~/lib/pages.server";
 import type { loader as rootLoader } from "~/root";
+import { ArrowRight, ChevronRight, Plus } from "lucide-react";
 
 type P = { b: ResolvedBlock; lang: Lang };
 const L = (v: unknown, lang: Lang) => pick(v as L10n, lang);
@@ -45,7 +46,7 @@ function Profile({ b, lang }: P) {
       {b.data.showSocials !== false && (
         <nav className="mt-5 flex justify-center gap-2 sm:mt-7" aria-label="Social">
           {site.socials.map((s) => (
-            <a key={s.url} href={s.url} target="_blank" rel="noopener" aria-label={s.kind}
+            <a key={s.url} href={s.url} target="_blank" rel="noopener" aria-label={s.kind} title={s.kind}
               className="grid size-11 place-items-center rounded-2xl border border-line bg-paper text-ink/80 transition hover:-translate-y-0.5 hover:text-accent hover:shadow-md">
               <SocialIcon kind={s.kind} />
             </a>
@@ -106,7 +107,7 @@ function Cards({ b, lang }: P) {
           <div className={`card h-full overflow-hidden ${it.url ? "card-hover" : ""}`}>
             {srcs[i] && <img src={srcs[i]!} alt="" className="aspect-[16/10] w-full object-cover" loading="lazy" />}
             <div className="p-5 sm:p-6">
-              <h3 className="text-lg font-semibold tracking-tight">{pick(it.title, lang)}{it.url && <span className="ml-1 text-accent">→</span>}</h3>
+              <h3 className="text-lg font-semibold tracking-tight">{pick(it.title, lang)}{it.url && <ArrowRight size={18} className="ml-1 inline text-accent" aria-hidden />}</h3>
               {pick(it.text, lang) && <p className="mt-2 text-muted text-pretty">{pick(it.text, lang)}</p>}
             </div>
           </div>
@@ -125,7 +126,7 @@ function Faq({ b, lang }: P) {
         <details key={i} className="group px-6 py-5">
           <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-[17px] font-medium [&::-webkit-details-marker]:hidden">
             {pick(it.q, lang)}
-            <span className="grid size-7 shrink-0 place-items-center rounded-full bg-fill text-muted transition group-open:rotate-45">+</span>
+            <span className="grid size-7 shrink-0 place-items-center rounded-full bg-fill text-muted transition group-open:rotate-45"><Plus size={16} aria-hidden /></span>
           </summary>
           <div className="prose-cms mt-3 !text-base text-muted" dangerouslySetInnerHTML={{ __html: (b.$?.html as string[] | undefined)?.[i] ?? "" }} />
         </details>
@@ -137,12 +138,12 @@ function Faq({ b, lang }: P) {
 function ChildPages({ b, lang }: P) {
   const pages = (b.$?.pages as { path: string; title: string; desc: string }[]) ?? [];
   if (!pages.length) return null;
-  if (b.data.style === "list") return <ul className="card divide-y divide-line">{pages.map((p) => <li key={p.path}><Link className="flex items-center justify-between gap-4 px-6 py-4 hover:bg-fill/50" to={localePath(lang, p.path)}><span><span className="font-medium">{p.title}</span>{p.desc && <span className="block text-sm text-muted">{p.desc}</span>}</span><span className="text-muted">›</span></Link></li>)}</ul>;
+  if (b.data.style === "list") return <ul className="card divide-y divide-line">{pages.map((p) => <li key={p.path}><Link className="flex items-center justify-between gap-4 px-6 py-4 hover:bg-fill/50" to={localePath(lang, p.path)}><span><span className="font-medium">{p.title}</span>{p.desc && <span className="block text-sm text-muted">{p.desc}</span>}</span><ChevronRight size={18} className="shrink-0 text-muted" aria-hidden /></Link></li>)}</ul>;
   return (
     <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
       {pages.map((p) => (
         <Link key={p.path} to={localePath(lang, p.path)} className="card card-hover block p-6">
-          <h3 className="text-lg font-semibold tracking-tight">{p.title} <span className="text-accent">→</span></h3>
+          <h3 className="text-lg font-semibold tracking-tight">{p.title} <ArrowRight size={18} className="inline text-accent" aria-hidden /></h3>
           {p.desc && <p className="mt-2 text-muted">{p.desc}</p>}
         </Link>
       ))}
@@ -179,7 +180,7 @@ function LatestPosts({ b, lang }: P) {
     <section>
       <div className="mb-6 flex items-end justify-between gap-4">
         {title ? <h2 className="text-2xl font-semibold tracking-tight">{title}</h2> : <span />}
-        <Link className="text-sm font-medium text-accent hover:underline" to={localePath(lang, "/blog")}>{t(lang, "home.allPosts")} →</Link>
+        <Link className="text-sm font-medium text-accent hover:underline" to={localePath(lang, "/blog")}>{t(lang, "home.allPosts")} <ArrowRight size={15} className="inline" aria-hidden /></Link>
       </div>
       <div className={`grid gap-5 ${b.data.layout === "list" ? "" : "sm:grid-cols-2"}`}>
         {posts.map((p) => (

@@ -2,6 +2,7 @@ import { Fragment, useEffect, useRef, useState, type CSSProperties, type ReactNo
 import type { Layer, PosterData } from "~/lib/poster";
 import { assetUrl } from "~/lib/poster-asset";
 import { pick, type Lang } from "~/lib/i18n";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 
 /** *nhấn* → <em>, ~nhỏ~ → <small>, xuống dòng → <br>. Không dùng innerHTML. */
 export function RichLine({ text }: { text: string }) {
@@ -104,8 +105,8 @@ export function PosterRail({ posters, lang, label, labels, children }: {
           ))}
         </div>
         <div className="hidden gap-2 [@media(hover:hover)]:flex">
-          <button className="btn size-10 !px-0 text-xl" aria-label={labels.prev} onClick={() => go(cur - 1)}>‹</button>
-          <button className="btn size-10 !px-0 text-xl" aria-label={labels.next} onClick={() => go(cur + 1)}>›</button>
+          <button className="btn size-10 !px-0 text-xl" aria-label={labels.prev} onClick={() => go(cur - 1)}><ChevronLeft size={20} aria-hidden /></button>
+          <button className="btn size-10 !px-0 text-xl" aria-label={labels.next} onClick={() => go(cur + 1)}><ChevronRight size={20} aria-hidden /></button>
         </div>
       </nav>
     </>

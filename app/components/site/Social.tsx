@@ -1,12 +1,12 @@
-const P: Record<string, string> = {
-  github: "M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.87-1.37-3.87-1.37-.53-1.33-1.28-1.69-1.28-1.69-1.05-.71.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.7 0-1.26.45-2.29 1.19-3.1-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.84 1.19 3.1 0 4.43-2.7 5.4-5.26 5.69.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5Z",
-  facebook: "M13.5 21.9v-7.4h2.5l.4-2.9h-2.9V9.8c0-.84.24-1.4 1.44-1.4h1.54V5.8a20 20 0 0 0-2.24-.12c-2.22 0-3.74 1.36-3.74 3.85v2.1H8v2.9h2.5v7.4a10 10 0 1 1 3 0Z",
-  tiktok: "M16.6 5.82a4.28 4.28 0 0 1-1.04-2.82h-3.1v12.4a2.6 2.6 0 1 1-1.84-2.48V9.76a5.7 5.7 0 1 0 4.94 5.64V9.1a7.3 7.3 0 0 0 4.28 1.37V7.4a4.28 4.28 0 0 1-3.24-1.58Z",
-  youtube: "M23 7.2a3 3 0 0 0-2.1-2.1C19 4.6 12 4.6 12 4.6s-7 0-8.9.5A3 3 0 0 0 1 7.2 31 31 0 0 0 .5 12a31 31 0 0 0 .5 4.8 3 3 0 0 0 2.1 2.1c1.9.5 8.9.5 8.9.5s7 0 8.9-.5a3 3 0 0 0 2.1-2.1 31 31 0 0 0 .5-4.8 31 31 0 0 0-.5-4.8ZM9.7 15.1V8.9l5.8 3.1-5.8 3.1Z",
-  x: "M17.8 3h3.2l-7 8 8.2 10h-6.4l-5-6.5L5 21H1.8l7.5-8.6L1.4 3h6.6l4.5 6 5.3-6Z",
+// Icon mạng xã hội bằng Lucide. Lucide 1.x không còn logo thương hiệu,
+// nên mỗi mạng dùng một biểu tượng Lucide gần nghĩa (nhãn đọc màn hình đặt ở thẻ <a>).
+import { CodeXml, ThumbsUp, Music2, TvMinimalPlay, AtSign, MessageCircleMore, Globe, Mail, Phone, type LucideIcon } from "lucide-react";
+
+const MAP: Record<string, LucideIcon> = {
+  github: CodeXml, facebook: ThumbsUp, tiktok: Music2, youtube: TvMinimalPlay, x: AtSign, twitter: AtSign,
+  zalo: MessageCircleMore, email: Mail, phone: Phone, web: Globe,
 };
 export function SocialIcon({ kind }: { kind: string }) {
-  if (kind === "zalo")
-    return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" width="20" height="20"><path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 9 9 0 0 1-3.9-.9L3 20l1.3-3.9A8.4 8.4 0 1 1 21 11.5Z" /><path d="M8 9h4l-4 5h4M14.5 9v5M17 11v3" /></svg>;
-  return <svg viewBox="0 0 24 24" fill="currentColor" width="20" height="20"><path d={P[kind] ?? P.github} /></svg>;
+  const C = MAP[kind] ?? Globe;
+  return <C size={20} strokeWidth={1.75} aria-hidden />;
 }

@@ -1,6 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useRef, useState } from "react";
 import { api } from "~/lib/api-client";
+import { Icon } from "~/components/admin/icons";
 
 export type MediaItem = { id: string; key: string; filename: string; mime: string; size: number; alt: string | null; url: string; created_at: number };
 
@@ -33,7 +34,7 @@ export function MediaPicker({ onPick, onClose, accept = "image/" }: { onPick: (m
           <input className="input" placeholder="Tìm tệp…" value={q} onChange={(e) => setQ(e.target.value)} autoFocus />
           <input ref={file} type="file" hidden accept={`${accept}*`} onChange={async (e) => { const f = e.target.files?.[0]; if (f) onPick(await up.mutateAsync(f)); }} />
           <button className="btn" type="button" onClick={() => file.current?.click()} disabled={up.isPending}>{up.isPending ? "Đang tải…" : "Tải lên"}</button>
-          <button className="btn btn-ghost" type="button" onClick={onClose}>✕</button>
+          <button className="icon-btn" type="button" aria-label="Đóng" onClick={onClose}><Icon name="close" size={18} /></button>
         </div>
         {up.error && <p className="text-danger font-bold mb-2">{up.error.message}</p>}
         <div className="grid grid-cols-3 sm:grid-cols-5 gap-3 overflow-y-auto">

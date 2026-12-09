@@ -3,6 +3,7 @@ import type { Route } from "./+types/audit";
 import { requirePerm } from "~/lib/auth.server";
 import { all, db } from "~/lib/db.server";
 import { PageHead, fmtDate } from "~/components/admin/ui";
+import { Icon } from "~/components/admin/icons";
 
 export async function loader({ request, context }: Route.LoaderArgs) {
   requirePerm(context, "audit.read");
@@ -28,8 +29,8 @@ export default function Audit() {
         </table>
       </div>
       <div className="flex gap-2 mt-4">
-        {page > 1 && <button className="btn btn-sm" onClick={() => setSp({ page: String(page - 1) })}>← Mới hơn</button>}
-        {rows.length === 100 && <button className="btn btn-sm" onClick={() => setSp({ page: String(page + 1) })}>Cũ hơn →</button>}
+        {page > 1 && <button className="btn btn-sm" onClick={() => setSp({ page: String(page - 1) })}><Icon name="back" size={15} /> Mới hơn</button>}
+        {rows.length === 100 && <button className="btn btn-sm" onClick={() => setSp({ page: String(page + 1) })}>Cũ hơn <Icon name="next" size={15} /></button>}
       </div>
     </>
   );

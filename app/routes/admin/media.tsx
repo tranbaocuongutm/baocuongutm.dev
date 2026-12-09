@@ -6,6 +6,7 @@ import { requirePerm } from "~/lib/auth.server";
 import { PageHead } from "~/components/admin/ui";
 import { useMedia, useUpload } from "~/components/admin/MediaPicker";
 import { actions, useAppDispatch } from "~/store";
+import { Icon } from "~/components/admin/icons";
 
 export function loader({ context }: Route.LoaderArgs) { requirePerm(context, "media.write"); return null; }
 export const meta = () => [{ title: "Media — CMS" }];
@@ -45,7 +46,7 @@ export default function Media() {
               <div className="flex gap-1">
                 <button className="btn btn-sm btn-ghost !px-2" onClick={() => { navigator.clipboard.writeText(location.origin + m.url); dispatch(actions.toast("info", "Đã chép link")); }}>Link</button>
                 <button className="btn btn-sm btn-ghost !px-2" onClick={() => { navigator.clipboard.writeText(`![${m.alt ?? ""}](${m.url})`); dispatch(actions.toast("info", "Đã chép Markdown")); }}>MD</button>
-                <button className="btn btn-sm btn-ghost !px-2 text-danger ml-auto" onClick={() => confirm("Xoá tệp này khỏi R2?") && del.mutate(m.id)}>✕</button>
+                <button className="btn btn-sm btn-ghost !px-2 text-danger ml-auto" aria-label="Xoá tệp" onClick={() => confirm("Xoá tệp này khỏi R2?") && del.mutate(m.id)}><Icon name="trash" size={15} /></button>
               </div>
             </figure>
           ))}

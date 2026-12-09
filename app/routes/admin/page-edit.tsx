@@ -175,7 +175,7 @@ function useAutosave(pageId: string) {
 
 function SaveState() {
   const { dirty, saving, savedAt, error } = useAppSelector((s) => s.pageEditor);
-  if (error) return <span className="text-xs sm:text-[13px] text-danger max-w-[120px] sm:max-w-[340px] truncate" title={error}>⚠ {error}</span>;
+  if (error) return <span className="text-xs sm:text-[13px] text-danger max-w-[120px] sm:max-w-[340px] truncate" title={error}><Icon name="alert" size={14} className="inline -mt-0.5 mr-1" />{error}</span>;
   if (saving) return <span className="text-xs sm:text-[13px] text-muted">Đang lưu…</span>;
   if (dirty) return <span className="text-xs sm:text-[13px] text-warning">Chưa lưu</span>;
   return <span className="text-xs sm:text-[13px] text-muted max-sm:hidden">{savedAt ? `Đã lưu ${new Date(savedAt * 1000).toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit", second: "2-digit", timeZone: "Asia/Ho_Chi_Minh" })}` : "Đã lưu"}</span>;

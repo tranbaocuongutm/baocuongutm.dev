@@ -6,6 +6,7 @@ import { all, audit, db, now, run, uid } from "~/lib/db.server";
 import { can } from "~/lib/perms";
 import { PageHead, Status, fmtDate, fmtVnd, useActionToast } from "~/components/admin/ui";
 import { Select } from "~/components/ui";
+import { Icon } from "~/components/admin/icons";
 
 const STAGES = ["lead", "contacted", "qualified", "customer", "churned"] as const;
 const DEAL_STAGES = ["new", "proposal", "negotiation", "won", "lost"] as const;
@@ -106,7 +107,7 @@ export default function Crm() {
             <button key={v} className={`btn btn-sm ${view === v ? "!bg-ink !text-bg" : ""}`} onClick={() => { sp.set("view", v); setSp(sp); }}>{v === "contacts" ? "Danh bạ" : "Pipeline"}</button>
           ))}
         </div>
-        {canWrite && <button className="btn btn-primary" onClick={() => setAdding(!adding)}>+ Khách mới</button>}
+        {canWrite && <button className="btn btn-primary" onClick={() => setAdding(!adding)}><Icon name="plus" size={16} /> Khách mới</button>}
       </PageHead>
       {adding && (
         <Form method="post" className="card p-4 grid gap-3 sm:grid-cols-3 mb-5">

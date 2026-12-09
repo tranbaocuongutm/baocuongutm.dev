@@ -7,6 +7,7 @@ import { makeStore, type Mode } from "./store";
 import { RoughProvider } from "./components/rough/rough";
 import { isLang, DEFAULT_LANG } from "./lib/i18n";
 import "./app.css";
+import { ArrowLeft } from "lucide-react";
 
 export async function loader({ request, context }: Route.LoaderArgs) {
   const { site, theme, modules } = await getSite(context);
@@ -68,7 +69,7 @@ export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
         <p className="eyebrow">{title === "404" ? "Lỗi 404" : "Lỗi"}</p>
         <h1 className="mt-2 text-6xl font-semibold tracking-tight">{title}</h1>
         <p className="mt-4 text-muted">{details}</p>
-        <a href="/" className="btn btn-primary mt-8">← Về trang chủ</a>
+        <a href="/" className="btn btn-primary mt-8"><ArrowLeft size={16} aria-hidden /> Về trang chủ</a>
       </div>
     </main>
   );

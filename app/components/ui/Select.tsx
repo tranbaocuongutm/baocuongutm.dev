@@ -6,6 +6,7 @@
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Sheet } from "./Sheet";
 import { fold, useCompact } from "./hooks";
+import { Check, ChevronDown } from "lucide-react";
 
 export const SEARCH_THRESHOLD = 5;
 
@@ -130,7 +131,7 @@ export function Select({ options: raw, name, value, defaultValue = "", onChange,
                 <span className={`block truncate ${o.value === current ? "font-semibold" : ""}`}>{o.label}</span>
                 {o.hint && <span className="block truncate text-xs text-muted">{o.hint}</span>}
               </span>
-              {o.value === current && <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className="shrink-0 text-accent"><path d="M5 12l5 5 9-10" /></svg>}
+              {o.value === current && <Check size={18} strokeWidth={2.2} className="shrink-0 text-accent" aria-hidden />}
             </div>
           </li>
         );
@@ -158,7 +159,7 @@ export function Select({ options: raw, name, value, defaultValue = "", onChange,
         onKeyDown={(e) => { if (["ArrowDown", "ArrowUp", "Enter", " "].includes(e.key)) { e.preventDefault(); openList(); } }}
         className={`input flex items-center gap-2 text-left disabled:opacity-50 ${className}`}>
         <span className={`min-w-0 flex-1 truncate ${selected ? "" : "text-muted"}`}>{selected?.label ?? placeholder}</span>
-        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={`shrink-0 text-muted transition ${open && !compact ? "rotate-180" : ""}`}><path d="M6 9l6 6 6-6" /></svg>
+        <ChevronDown size={16} className={`shrink-0 text-muted transition ${open && !compact ? "rotate-180" : ""}`} aria-hidden />
       </button>
 
       {open && !compact && (

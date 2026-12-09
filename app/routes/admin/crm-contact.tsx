@@ -9,6 +9,7 @@ import { PageHead, Status, fmtDate, fmtVnd, useActionToast } from "~/components/
 import { useAi } from "~/components/admin/AiPanel";
 import { actions, useAppDispatch } from "~/store";
 import { Select } from "~/components/ui";
+import { Icon } from "~/components/admin/icons";
 
 type Contact = { id: string; name: string; email: string | null; phone: string | null; company: string | null; source: string; stage: string; tags: string; owner_id: string | null; notes: string | null; ai_summary: string | null; created_at: number; updated_at: number };
 
@@ -113,7 +114,7 @@ export default function ContactPage() {
     <>
       <PageHead title={c.name}>
         <Status s={c.stage} />
-        <Link to="/admin/crm" className="btn btn-ghost btn-sm">← Danh bạ</Link>
+        <Link to="/admin/crm" className="btn btn-ghost btn-sm"><Icon name="back" size={15} /> Danh bạ</Link>
       </PageHead>
       <div className="grid gap-6 xl:grid-cols-[1fr_380px]">
         <div className="grid gap-6 content-start">
@@ -178,7 +179,7 @@ export default function ContactPage() {
                   <span className="badge text-muted h-fit">{a.kind}</span>
                   <div className="flex-1 whitespace-pre-wrap">{a.content}{a.due_at && <div className="text-xs font-bold mt-1">Hạn: {fmtDate(a.due_at)}</div>}</div>
                   {a.kind === "task" && canWrite && (
-                    <Form method="post"><input type="hidden" name="aid" value={a.id} /><button className="btn btn-sm" name="intent" value="toggle-task">{a.done ? "✓ Xong" : "Đánh dấu xong"}</button></Form>
+                    <Form method="post"><input type="hidden" name="aid" value={a.id} /><button className="btn btn-sm" name="intent" value="toggle-task">{a.done ? <><Icon name="check" size={15} /> Xong</> : "Đánh dấu xong"}</button></Form>
                   )}
                   <div className="text-xs text-muted text-right shrink-0">{fmtDate(a.created_at)}<div>{a.user ?? "website"}</div></div>
                 </li>
@@ -198,13 +199,13 @@ export default function ContactPage() {
               <Form method="post" className="grid gap-2">
                 <input type="hidden" name="intent" value="deal" />
                 <input className="input" name="title" placeholder="Tên deal (vd: Xe cà phê mang đi)" />
-                <div className="flex gap-2"><input className="input" name="value" placeholder="Giá trị VND" inputMode="numeric" /><button className="btn">+</button></div>
+                <div className="flex gap-2"><input className="input" name="value" placeholder="Giá trị VND" inputMode="numeric" /><button className="btn" aria-label="Thêm deal"><Icon name="plus" size={16} /></button></div>
               </Form>
             )}
           </div>
           {canAi && (
             <div className="card p-4 grid gap-2">
-              <h3 className="font-semibold">✦ AI cho khách này</h3>
+              <h3 className="font-semibold flex items-center gap-1.5"><Icon name="ai" size={16} className="text-accent" /> AI cho khách này</h3>
               {c.ai_summary && <pre className="whitespace-pre-wrap text-sm bg-bg rounded-xl p-3 font-sans">{c.ai_summary}</pre>}
               <div className="flex flex-wrap gap-2">
                 <button className="btn btn-sm" disabled={ai.isPending} onClick={async () => {
