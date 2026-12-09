@@ -44,6 +44,8 @@ export function Layout({ children }: { children: React.ReactNode }) {
         {children}
         <ScrollRestoration />
         <Scripts />
+        {/* Cloudflare Web Analytics gắn thủ công (tắt tự chèn) để Cloudflare không sửa HTML → giữ được ETag/304 */}
+        {import.meta.env.PROD && <script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "2eed4eba007c475ba845d2058f5a2e77"}' />}
       </body>
     </html>
   );
