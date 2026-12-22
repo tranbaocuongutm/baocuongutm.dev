@@ -7,7 +7,7 @@ import { LANGS, LANG_NAMES, localePath, type Lang } from "~/lib/i18n";
 import { renderMarkdown, wordCount } from "~/lib/markdown";
 import { slugify } from "~/lib/slug";
 import { fmtDateTime, fmtDay, nowTs, parseVN } from "~/lib/time";
-import { seoChecks } from "~/components/admin/SeoCheck";
+import { seoChecks, seoScore } from "~/lib/seo-check";
 import { admKey, confirmTg, haptic, idFromRedirect, tg, to, useAdmAction, useAdmQuery, useTg } from "~/components/tg/core";
 import { MediaPick } from "~/components/tg/MediaPick";
 import { PostAi, type PostTr } from "~/components/tg/parts/post-ai";
@@ -185,7 +185,7 @@ function Editor({ id, data }: { id: string; data: EditData }) {
   const html = useMemo(() => (preview ? renderMarkdown(cur.body) : ""), [preview, cur.body]);
   const words = wordCount(cur.body);
   const checks = useMemo(() => (isPost ? seoChecks(cur, !!cover) : []), [isPost, cur, cover]);
-  const score = checks.length ? Math.round((checks.filter((c) => c.ok).length / checks.length) * 100) : 0;
+  const score = seoScore(checks);
 
   const tabs: { value: Tab; label: React.ReactNode }[] = [
     { value: "content", label: "Nội dung" }, { value: "settings", label: "Cài đặt" },
