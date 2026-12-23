@@ -1,8 +1,9 @@
-// Danh sách báo cáo (bài đã đăng) kèm chuyên ngành — nhẹ: không nạp thân bài.
+// Danh sách báo cáo (bài đã đăng) kèm chuyên ngành — thân bài chỉ dùng ở máy chủ để tính số phút đọc.
 import type { RouterContextProvider } from "react-router";
 import { all, db } from "./db.server";
 import { classify, SPECIALTIES } from "./fields";
 import type { Lang } from "./i18n";
+import { readingMinutes } from "./markdown";
 import { fold } from "./slug";
 
 export type Report = {
@@ -11,16 +12,16 @@ export type Report = {
 };
 
 export async function listReports(context: Readonly<RouterContextProvider>, lang: Lang): Promise<Report[]> {
-  const rows = await all<Omit<Report, "tags" | "field" | "minutes"> & { words: number; tags: string | null; vi_slug: string | null; category_id: string | null; campaign: string | null }>(db(context),
+  const rows = await all<Omit<Report, "tags" | "field" | "minutes"> & { body: string; tags: string | null; vi_slug: string | null; category_id: string | null; campaign: string | null }>(db(context),
     `SELECT p.id, t.slug, t.title, t.excerpt, p.published_at, t.updated_at, u.name author, p.category_id, p.campaign,
-       length(t.body) - length(replace(t.body, ' ', '')) + 1 words,
+       t.body,
        (SELECT v.slug FROM post_translations v WHERE v.post_id = p.id AND v.lang = 'vi') vi_slug,
        (SELECT group_concat(g.name, '|') FROM post_tags x JOIN tags g ON g.id = x.tag_id WHERE x.post_id = p.id) tags
      FROM posts p JOIN post_translations t ON t.post_id = p.id AND t.lang = ? LEFT JOIN users u ON u.id = p.author_id
      WHERE p.type = 'post' AND p.status = 'published' AND p.published_at <= unixepoch() ORDER BY p.published_at DESC`, lang);
-  return rows.map(({ words, vi_slug, category_id, campaign, tags, ...r }) => {
+  return rows.map(({ body, vi_slug, category_id, campaign, tags, ...r }) => {
     const list = tags ? tags.split("|") : [];
-    return { ...r, tags: list, minutes: Math.max(1, Math.round(words / 220)), field: classify({ slug: vi_slug ?? r.slug, tags: list, category: category_id, campaign }) };
+    return { ...r, tags: list, minutes: readingMinutes(body), field: classify({ slug: vi_slug ?? r.slug, tags: list, category: category_id, campaign }) };
   });
 }
 
