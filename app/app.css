@@ -283,7 +283,14 @@ a.poster:hover .cta { transform: translateX(-50%) translateY(-.6cqw); }
 .prose-cms .eq .katex-display { margin: .35em 0; }
 .prose-cms .eq-n { flex-shrink: 0; font-variant-numeric: tabular-nums; }
 .prose-cms .katex { font-size: 1.1em; }
-.prose-cms figure.sci { margin-block: 2rem; scroll-margin-top: 6rem; }
+.prose-cms figure.sci { margin-block: 2rem; scroll-margin-top: 6rem; container-type: inline-size; }
+.fig-zoom { min-height: 44px; font-size: 14px; font-weight: 600; color: var(--link, var(--accent)); cursor: pointer; }
+.fig-zoom[hidden] { display: none; }
+.fig-dialog { margin: auto; width: fit-content; max-width: calc(100vw - 16px); max-height: calc(100dvh - 16px); padding: 12px; border-radius: 16px; background: var(--bg); color: var(--ink); }
+.fig-dialog[open] { display: grid; gap: 12px; justify-items: center; }
+.fig-dialog::backdrop { background: rgb(0 0 0 / .6); }
+.fig-pan { overflow: auto; max-width: 100%; max-height: calc(100dvh - 110px); }
+.fig-pan svg { display: block; max-width: none; color: var(--ink); }
 .prose-cms figure.sci svg { display: block; width: 100%; height: auto; margin-inline: auto; color: var(--ink); }
 .prose-cms figure.sci figcaption, .prose-cms .tbl-cap { text-align: left; font-size: 14px; line-height: 1.5; color: var(--muted); }
 .prose-cms figure.sci figcaption b, .prose-cms .tbl-cap b { color: var(--ink); }
@@ -315,7 +322,7 @@ a.poster:hover .cta { transform: translateX(-50%) translateY(-.6cqw); }
 .sci svg .silk { fill: none; stroke: #f2f4ef; stroke-width: 1.1; } .sci svg .silk-t { fill: #f2f4ef; font-size: 10px; }
 .prose-cms .fig-data { font-size: 14px; } .prose-cms .fig-data summary { cursor: pointer; padding-block: .5rem; color: var(--muted); }
 .prose-cms .fig-data td, .prose-cms .fig-data th { font-variant-numeric: tabular-nums; }
-.prose-cms .seq { font: 13px/1.9 var(--font-mono); white-space: nowrap; } .prose-cms .seq .n { display: inline-block; width: 4.5ch; margin-right: 1.5ch; text-align: right; color: var(--muted); }
+.prose-cms .seq { font: clamp(7px, 2.2cqw, 13px)/1.9 var(--font-mono); white-space: nowrap; } .prose-cms .seq .n { display: inline-block; width: 4.5ch; margin-right: 1.5ch; text-align: right; color: var(--muted); }
 .prose-cms .seq mark, .prose-cms .seq-info mark { color: inherit; background: color-mix(in srgb, var(--m) 28%, transparent); }
 .prose-cms .seq-info { margin-top: .5rem; font-size: 14px; color: var(--muted); }
 .prose-cms .mol { text-align: center; } .prose-cms .mol svg { max-width: 360px; max-height: 260px; }

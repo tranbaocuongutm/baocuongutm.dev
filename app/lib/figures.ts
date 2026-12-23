@@ -9,8 +9,8 @@ const pt = (v: unknown, what: string): P => (Array.isArray(v) && v.length === 2 
 const list = <T,>(v: unknown, what: string, max = 400): T[] => (!Array.isArray(v) ? fail(`thiếu danh sách "${what}"`) : v.length > max ? fail(`"${what}" quá ${max} mục`) : (v as T[]));
 const color = (i: number) => `var(--c${(i % 6) + 1})`;
 const text = (x: number, y: number, s: unknown, a = "middle", extra = "") => `<text x="${r(x)}" y="${r(y)}" text-anchor="${a}"${extra}>${esc(s)}</text>`;
-const svg = (w: number, h: number, label: string, body: string, min = 0) =>
-  `<div class="fig-scroll"><svg viewBox="0 0 ${r(w)} ${r(h)}" role="img" aria-label="${esc(label)}" style="max-width:${r(w)}px${min ? `;min-width:${r(Math.min(min, w))}px` : ""}">${body}</svg></div>`;
+const svg = (w: number, h: number, label: string, body: string) =>
+  `<div class="fig-scroll"><svg viewBox="0 0 ${r(w)} ${r(h)}" role="img" aria-label="${esc(label)}" style="max-width:${r(w)}px">${body}</svg></div>`;
 const width = (s: string, size = 13) => s.length * size * 0.56;
 
 // ───────── Biểu đồ: đường, điểm, cột; sai số; trục log ─────────
@@ -77,7 +77,7 @@ export function chart(d: Record<string, unknown>, lang = "vi") {
   const keys = kind === "bar" ? cats.map((_, i) => i) : [...new Set(xs)].sort((a, b) => a - b);
   const table = keys.length > 60 ? "" : `<details class="fig-data"><summary>${lang === "vi" ? "Số liệu" : "Data"}</summary><table><thead><tr>${head.map((h) => `<th>${esc(h)}</th>`).join("")}</tr></thead><tbody>${keys.map((k) =>
     `<tr><td>${esc(kind === "bar" ? cats[k] : fmt(k, lang))}</td>${pts.map((p) => { const q = p.find((z) => z[0] === k); return `<td>${q ? fmt(q[1], lang) + (q[2] ? ` ± ${fmt(q[2], lang)}` : "") : ""}</td>`; }).join("")}</tr>`).join("")}</tbody></table></details>`;
-  return svg(W, H, String(d.caption ?? "Biểu đồ"), o, 480) + table;
+  return svg(W, H, String(d.caption ?? "Biểu đồ"), o) + table;
 }
 
 // ───────── Sơ đồ nguyên lý mạch điện (toạ độ lưới, 1 ô = 24 px) ─────────
@@ -161,7 +161,7 @@ export function circuit(d: Record<string, unknown>) {
     const mid = segs.filter(([s, e]) => (s[0] === e[0] && s[0] === a && b > Math.min(s[1], e[1]) && b < Math.max(s[1], e[1])) || (s[1] === e[1] && s[1] === b && a > Math.min(s[0], e[0]) && a < Math.max(s[0], e[0]))).length;
     if (c + mid * 2 >= 3) o += `<circle cx="${r(a * G)}" cy="${r(b * G)}" r="3.4" class="solid"/>`; }
   const pad = 12, [a, b, c, e] = box; if (!Number.isFinite(a)) fail("mạch chưa có linh kiện nào");
-  return svg(c - a + pad * 2, e - b + pad * 2, String(d.caption ?? "Sơ đồ mạch"), `<g class="sch" transform="translate(${r(pad - a)} ${r(pad - b)})">${o}<g class="lbl">${labels}</g></g>`, 640);
+  return svg(c - a + pad * 2, e - b + pad * 2, String(d.caption ?? "Sơ đồ mạch"), `<g class="sch" transform="translate(${r(pad - a)} ${r(pad - b)})">${o}<g class="lbl">${labels}</g></g>`);
 }
 
 // ───────── Sơ đồ nối dây giữa các mô-đun (ESP32 ↔ cảm biến…) ─────────
@@ -191,7 +191,7 @@ export function wiring(d: Record<string, unknown>) {
     const k = Math.max(46, Math.abs(b.x - a.x) * 0.5), pin = l[0].split(".").slice(1).join(".");
     wiresOut += `<path d="M${r(a.x)} ${r(a.y)}C${r(a.x + a.dir * k)} ${r(a.y)} ${r(b.x + b.dir * k)} ${r(b.y)} ${r(b.x)} ${r(b.y)}" fill="none" stroke="${NAMED[pin] ?? NAMED[l[1].split(".").pop()!] ?? [color(0), color(2), color(3), color(4), color(5)][i % 5]}" stroke-width="2.2"><title>${esc(`${l[0]} → ${l[1]}${l[2] ? `: ${l[2]}` : ""}`)}</title></path>`;
   });
-  return svg(x - GAP + 10, H + 12, String(d.caption ?? "Sơ đồ nối dây"), `<g class="wir">${wiresOut}${o}</g>`, 460);
+  return svg(x - GAP + 10, H + 12, String(d.caption ?? "Sơ đồ nối dây"), `<g class="wir">${wiresOut}${o}</g>`);
 }
 
 // ───────── Bo mạch in (đơn vị mm) ─────────
@@ -219,7 +219,7 @@ export function pcb(d: Record<string, unknown>) {
     else if (s.at) { const [a, b] = pt(s.at, "silk.at"); o += text(m + a * k, m + b * k, s.label, "start", ' class="silk-t"'); }
   }
   o += text(m + (w * k) / 2, m + h * k + 18, `${w} mm`, "middle", ' class="tick"') + text(0, 0, `${h} mm`, "middle", ` class="tick" transform="translate(14 ${r(m + (h * k) / 2)}) rotate(-90)"`);
-  return svg(w * k + m * 2, h * k + m * 2, String(d.caption ?? "Bo mạch"), `<g class="pcb">${o}</g>`, 420);
+  return svg(w * k + m * 2, h * k + m * 2, String(d.caption ?? "Bo mạch"), `<g class="pcb">${o}</g>`);
 }
 
 // ───────── Giản đồ xung. wave: 0 1 mức; p xung nhịp; = dữ liệu; x không xác định; z trở kháng cao; . giữ ─────────
@@ -240,7 +240,7 @@ export function timing(d: Record<string, unknown>) {
     o += `<path class="wave" d="${path || "M0 0"}"/>`;
   });
   if (d.unit) o += text(L + (n * cw) / 2, T + sig.length * R + 16, d.unit, "middle", ' class="tick"');
-  return svg(L + n * cw + 10, T + sig.length * R + 24, String(d.caption ?? "Giản đồ xung"), o, 460);
+  return svg(L + n * cw + 10, T + sig.length * R + 24, String(d.caption ?? "Giản đồ xung"), o);
 }
 
 // ───────── Sơ đồ khối / lưu đồ / con đường sinh hoá: tự xếp lớp ─────────
@@ -263,7 +263,7 @@ export function flow(d: Record<string, unknown>) {
     o += `<path d="${path}" class="edge" marker-end="url(#fa)"/>${lb ? text(tx, ty, lb, "middle", ' class="elab"') : ""}`;
   }
   nodes.forEach((n, i) => { const x = cx[i] - W[i] / 2, y = cy[i] - H[i] / 2; o += n.shape === "diamond" ? `<path class="ic" d="M${r(cx[i])} ${r(y)}L${r(x + W[i])} ${r(cy[i])}L${r(cx[i])} ${r(y + H[i])}L${r(x)} ${r(cy[i])}Z"/>` : `<rect class="ic" x="${r(x)}" y="${r(y)}" width="${r(W[i])}" height="${r(H[i])}" rx="${n.shape === "round" ? r(H[i] / 2) : 4}"/>`; lines[i].forEach((s, k) => { o += text(cx[i], cy[i] + 4.5 + (k - (lines[i].length - 1) / 2) * 17, s); }); });
-  return svg(TW + (back && !lr ? 20 : 0), TH, String(d.caption ?? "Sơ đồ"), `<defs><marker id="fa" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L8 4L0 8Z" fill="var(--muted)"/></marker></defs>${o}`, lr ? Math.min(TW, 560) : 0);
+  return svg(TW + (back && !lr ? 20 : 0), TH, String(d.caption ?? "Sơ đồ"), `<defs><marker id="fa" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L8 4L0 8Z" fill="var(--muted)"/></marker></defs>${o}`);
 }
 
 // ───────── Trình tự ADN / ARN / protein ─────────

@@ -7,6 +7,7 @@ import { requireModule } from "~/lib/site.server";
 import { faqs, images, plainText, readingMinutes, toc, wordCount } from "~/lib/markdown";
 import { doiUrl, KINDS, renderPaper, type PaperInfo } from "~/lib/paper";
 import { listSeries } from "~/lib/science.server";
+import { FigureFit } from "~/components/site/FigureFit";
 import { Molecules } from "~/components/site/Molecules";
 import katexCss from "katex/dist/katex.min.css?url";
 import { mediaUrl } from "~/lib/media.server";
@@ -139,6 +140,7 @@ export default function Post() {
             {post.cover && <img src={post.cover} alt={post.title} width={1200} height={630} className="mt-6 aspect-[1200/630] w-full rounded-xl border border-line object-cover sm:mt-8" decoding="async" fetchPriority="high" />}
             {post.translated_by === "ai" && <p className="mt-4 text-sm text-muted">{t(lang, "blog.machine")}</p>}
             <div className="prose-cms prose-report mt-6 sm:mt-8" dangerouslySetInnerHTML={{ __html: post.html }} />
+            <FigureFit dep={post.html} lang={lang} />
             {hasMolecule && <Molecules dep={post.html} />}
             {sci && <PaperFacts info={sci.info} lang={lang} />}
             {post.author_note && (
