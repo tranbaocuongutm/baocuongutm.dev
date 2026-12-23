@@ -98,22 +98,24 @@ function Buttons({ b, lang }: P) {
 }
 
 function Cards({ b, lang }: P) {
-  const items = (b.data.items as { title: L10n; text: L10n; url?: string }[]) ?? [];
+  const items = (b.data.items as { title: L10n; text: L10n; alt?: L10n; url?: string; url_en?: string }[]) ?? [];
   const srcs = (b.$?.srcs as (string | null)[]) ?? [];
-  const cols = { "2": "sm:grid-cols-2", "3": "sm:grid-cols-2 lg:grid-cols-3", "4": "sm:grid-cols-2 lg:grid-cols-4" }[String(b.data.columns)] ?? "sm:grid-cols-3";
+  const one = items.length === 1; // một thẻ → trải ngang, không để lẻ một góc lưới
+  const cols = one ? "" : { "2": "sm:grid-cols-2", "3": "sm:grid-cols-2 lg:grid-cols-3", "4": "sm:grid-cols-2 lg:grid-cols-4" }[String(b.data.columns)] ?? "sm:grid-cols-3";
   return (
     <div className={`grid gap-3.5 sm:gap-5 ${cols}`}>
       {items.map((it, i) => {
+        const to = (lang === "en" && it.url_en) || it.url;
         const card = (
-          <div className={`card h-full overflow-hidden ${it.url ? "card-hover" : ""}`}>
-            {srcs[i] && <img src={srcs[i]!} alt="" className="aspect-[16/10] w-full object-cover" loading="lazy" />}
-            <div className="p-5 sm:p-6">
-              <h3 className="text-lg font-semibold tracking-tight">{pick(it.title, lang)}{it.url && <ArrowRight size={18} className="ml-1 inline text-accent" aria-hidden />}</h3>
+          <div className={`card h-full overflow-hidden ${to ? "card-hover" : ""} ${one && srcs[i] ? "sm:grid sm:grid-cols-2 sm:items-center" : ""}`}>
+            {srcs[i] && <img src={srcs[i]!} alt={pick(it.alt, lang)} className={`w-full object-cover ${one ? "aspect-[1200/630]" : "aspect-[16/10]"}`} loading="lazy" decoding="async" />}
+            <div className={`p-5 sm:p-6 ${one ? "lg:p-10" : ""}`}>
+              <h3 className={`font-semibold tracking-tight ${one ? "text-xl sm:text-2xl" : "text-lg"}`}>{pick(it.title, lang)}{to && <ArrowRight size={18} className="ml-1 inline text-accent" aria-hidden />}</h3>
               {pick(it.text, lang) && <p className="mt-2 text-muted text-pretty">{pick(it.text, lang)}</p>}
             </div>
           </div>
         );
-        return it.url ? <Href key={i} to={it.url} lang={lang} className="block">{card}</Href> : <div key={i}>{card}</div>;
+        return to ? <Href key={i} to={to} lang={lang} className="block">{card}</Href> : <div key={i}>{card}</div>;
       })}
     </div>
   );
