@@ -1,7 +1,9 @@
 import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
 import { api } from "~/lib/api-client";
-import type { AiTask, SeoSuggestion } from "~/lib/ai.server";
+import type { AiTask as OneShot, SeoSuggestion } from "~/lib/ai.server";
+
+type AiTask = OneShot | "draft";
 import { Icon } from "~/components/admin/icons";
 
 export function useAi() {

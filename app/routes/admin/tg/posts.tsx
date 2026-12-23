@@ -125,7 +125,7 @@ export default function PostsScreen() {
 
       {boot.ai && aiOpen && (
         <Card className="mb-3">
-          <Field label="Bạn muốn viết về gì?" hint="Gõ ý chính, AI sẽ viết cả bài và lưu thành bản nháp.">
+          <Field label="Bạn muốn viết về gì?" hint="Gõ ý chính, AI viết bài từ 2.500 từ rồi lưu thành bản nháp. Thường mất khoảng một phút.">
             <textarea className="input min-h-[88px] w-full" rows={3} maxLength={3000} disabled={writing} value={idea} onChange={(e) => setIdea(e.target.value)} placeholder="Ví dụ: 5 sai lầm khi mở quán cà phê nhỏ" />
           </Field>
           <Btn kind="primary" full icon={Sparkles} loading={writing} disabled={!canWrite} onClick={() => void write()}>{writing ? "AI đang viết…" : "AI viết bài"}</Btn>

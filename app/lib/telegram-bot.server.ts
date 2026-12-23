@@ -15,6 +15,7 @@ import { slugify, uniqueSlug } from "./slug";
 import { fmtDateTime, fmtDay } from "./time";
 import { nextRepeat, parseWhen, type Repeat } from "./vn-when";
 import { randomToken } from "./auth.server";
+import { writeLongPost } from "./long-post.server";
 import { campaignForDay, campaignLabel, writeSeoPost } from "./seo-writer.server";
 import { DEFAULT_REPLY, mutateTg, saveTg, tgApi, tgMenuButton, tgConfig, tgDownload, tgEsc as esc, type TgAdmin, type TgConfig, type TgPending } from "./telegram.server";
 
@@ -550,17 +551,10 @@ async function queueView(c: Ctx): Promise<[string, Kb]> {
 /** onText: nhận toàn văn đang viết (để hiển thị dạng luồng); trả true để dừng */
 export async function createPostFromIdea(c: Ctx, me: Pick<TgAdmin, "userId">, idea: string, coverId?: string, onText?: (text: string) => Promise<boolean | void>) {
   const cover = coverId ? await one<{ id: string; alt: string | null }>(db(c), "SELECT id, alt FROM media WHERE id = ?", coverId) : null;
-  let text = "";
-  const input = { lang: "vi", topic: idea.slice(0, 3000), image: cover?.alt ?? "" };
-  try {
-    if (onText) {
-      for await (const d of streamAi(c, "post_idea", input)) { text += d; if (await onText(text)) return null; }
-    } else text = (await runAi(c, "post_idea", input)).text;
-  } catch (e) { console.error("tg post_idea", e); }
-  const lines = text.replace(/^```[a-z]*\n?|```$/g, "").trim().split("\n");
-  const title = (lines.shift() ?? "").replace(/^#+\s*|\*\*/g, "").replace(/^(tiêu đề|title)\s*:\s*/i, "").trim().slice(0, 120);
-  const body = lines.join("\n").trim();
-  if (!title || body.length < 200) return null;
+  const made = await writeLongPost(c, { topic: idea.slice(0, 3000), rules: cover?.alt ? `Bài có ảnh bìa: ${cover.alt}` : undefined }, { onText })
+    .catch((e) => { console.error("tg long post", e); return null; });
+  if (!made) return null;
+  const { title, body } = made;
   let excerpt = "";
   try { excerpt = (await runAi(c, "excerpt", { lang: "vi", text: body.slice(0, 4000) })).text.slice(0, 300); } catch { /* bỏ qua */ }
   const d = db(c);
@@ -574,6 +568,9 @@ export async function createPostFromIdea(c: Ctx, me: Pick<TgAdmin, "userId">, id
   return { id, title, body };
 }
 
+/** Quá ngần này giây mà chưa xong thì coi như lượt viết đã bị ngắt */
+const WRITE_LOST = 240;
+
 async function newPost(c: Ctx, chat: number, me: TgAdmin, idea: string, coverId?: string) {
   if (!(await moduleOn(c, "ai"))) return send(c, chat, "Mô-đun AI đang tắt — bật trong Cài đặt → Mô-đun để bot viết bài.");
   // Viết dạng luồng: người dùng thấy bài hiện dần trong bản nháp, bấm Dừng để huỷ
@@ -581,6 +578,8 @@ async function newPost(c: Ctx, chat: number, me: TgAdmin, idea: string, coverId?
   const env = envOf(c);
   let lastDraft = 0, lastStop = Date.now(), stopped = false;
   await tgApi(env, "sendMessageDraft", { chat_id: chat, draft_id, text: "" }).catch(() => undefined);
+  // Telegram có thể ngắt kết nối trước khi viết xong: ghi lại để cron viết bù (xem writing trong TgConfig)
+  await mutateTg(env, (cur) => ({ writing: [...(cur.writing ?? []), { id: draft_id, chat, idea: idea.slice(0, 3000), cover: coverId, at: now() }].slice(-5) })).catch(() => undefined);
   const made = await createPostFromIdea(c, me, idea, coverId, async (full) => {
     const t = Date.now();
     if (t - lastDraft > 900) {
@@ -589,9 +588,9 @@ async function newPost(c: Ctx, chat: number, me: TgAdmin, idea: string, coverId?
     }
     if (t - lastStop > 1500) { lastStop = t; stopped = !!(await one(db(c), "SELECT 1 FROM tg_stops WHERE draft_id = ?", draft_id)); }
     return stopped;
-  });
+  }).finally(() => mutateTg(env, (cur) => ({ writing: (cur.writing ?? []).filter((w) => w.id !== draft_id) })).catch(() => undefined));
   if (stopped) return send(c, chat, "Đã dừng, không lưu bài.");
-  if (!made) return send(c, chat, "AI chưa viết được bài lần này. Thử lại với ý tưởng cụ thể hơn nhé.");
+  if (!made) return send(c, chat, "AI chưa viết đủ bài lần này. Thử lại với ý tưởng cụ thể hơn nhé.");
   const [html, kb] = await postCard(c, made.id);
   return send(c, chat, `${html}\n\n<blockquote expandable>${esc(made.body.replace(/[#*_`>]/g, "").slice(0, 1500))}…</blockquote>`, kb);
 }
@@ -779,6 +778,19 @@ export async function tgCron(c: Ctx, scheduledTime: number, justPublished: strin
       const next = nextRepeat(r.due_at, r.repeat, t);
       if (next) await run(db(c), "UPDATE tasks SET due_at = ? WHERE id = ?", next, r.id);
       else await run(db(c), "UPDATE tasks SET reminded_at = ? WHERE id = ?", t, r.id);
+    }
+  }
+
+  // Bài viết trong chat bị ngắt giữa chừng → viết lại, mỗi lượt cron một bài; gỡ khỏi danh sách trước nên không lặp vô hạn
+  const lost = (cfg.writing ?? []).find((w) => w.at < t - WRITE_LOST);
+  if (lost) {
+    let mine = false;
+    await mutateTg(env, (cur) => { mine = !!cur.writing?.some((w) => w.id === lost.id); return mine ? { writing: cur.writing!.filter((w) => w.id !== lost.id) } : null; });
+    const who = cfg.admins.find((a) => a.id === lost.chat);
+    if (mine && who) {
+      const made = await createPostFromIdea(c, who, lost.idea, lost.cover);
+      if (made) { const [html, kb] = await postCard(c, made.id); await send(c, lost.chat, `Bài bạn nhờ viết đã xong.\n\n${html}`, kb); }
+      else await send(c, lost.chat, "AI chưa viết được bài bạn nhờ lúc nãy. Gửi lại ý tưởng giúp mình nhé.");
     }
   }
 

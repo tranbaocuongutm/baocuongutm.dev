@@ -138,7 +138,7 @@ export async function call<T>(op: string, data: Record<string, unknown>, onAuth:
 export async function streamPost(idea: string, ext: AbortSignal, onText: (t: string) => void): Promise<{ id: string; title: string }> {
   const ac = new AbortController();
   let timedOut = false;
-  const timer = setTimeout(() => { timedOut = true; ac.abort(); }, 120000);
+  const timer = setTimeout(() => { timedOut = true; ac.abort(); }, 240000);
   const onExt = () => ac.abort();
   ext.addEventListener("abort", onExt);
   try {
@@ -170,7 +170,7 @@ export async function streamPost(idea: string, ext: AbortSignal, onText: (t: str
     return result;
   } catch (e) {
     if (e instanceof ApiError || (ext.aborted && !timedOut)) throw e;
-    throw new ApiError(timedOut ? "AI viết quá lâu (hơn 2 phút). Thử lại với ý tưởng ngắn hơn nhé." : netMessage());
+    throw new ApiError(timedOut ? "AI viết quá lâu (hơn 4 phút). Thử lại với ý tưởng ngắn hơn nhé." : netMessage());
   } finally { clearTimeout(timer); ext.removeEventListener("abort", onExt); }
 }
 

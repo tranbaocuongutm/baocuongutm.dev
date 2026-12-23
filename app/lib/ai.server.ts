@@ -7,17 +7,19 @@ import { ASR_MODELS, DEFAULT_ASR, DEFAULT_MODEL, DEFAULT_VISION, LONG_MODEL, mod
 import { keepLinks } from "./note";
 import { localePath, type Lang } from "./i18n";
 
-export type AiTask = "draft" | "rewrite" | "translate" | "excerpt" | "seo" | "seo_full" | "author_note" | "translate_short" | "tags" | "outline" | "crm_summary" | "crm_reply" | "chat" | "post_idea" | "tg_agent" | "tg_answer";
+export type AiTask = "rewrite" | "translate" | "excerpt" | "seo" | "seo_full" | "author_note" | "translate_short" | "tags" | "outline" | "crm_summary" | "crm_reply" | "chat" | "long" | "tg_agent" | "tg_answer";
 
 const SYSTEM = `Bạn là trợ lý biên tập cho CMS của Trần Bảo Cường (baocuongutm.dev) — lập trình viên web, phần mềm đa nền tảng, game, và chủ quán True Cafe.
 Giọng văn: thân thiện, ngắn gọn, hài hước nhẹ, rõ ràng. Viết Markdown sạch. Không bịa số liệu, không bịa trích dẫn.
 Chỉ trả về nội dung được yêu cầu, không thêm lời dẫn kiểu "Đây là…".
 Không dùng emoji hay biểu tượng cảm xúc. Mặc định luôn viết bằng tiếng Việt, trừ khi yêu cầu nói rõ ngôn ngữ khác (vd. dịch sang English).`;
 
+/** Bài dài: bỏ yêu cầu "ngắn gọn" của lời dặn chung */
+const SYSTEM_LONG = SYSTEM.replace("thân thiện, ngắn gọn, hài hước nhẹ, rõ ràng", "thân thiện, rõ ràng, chi tiết, như người trong nghề chỉ việc");
+
 function prompt(task: AiTask, input: Record<string, string>) {
   const lang = input.lang === "en" ? "English" : "tiếng Việt";
   switch (task) {
-    case "draft": return `Viết một bài blog bằng ${lang} về chủ đề sau, có tiêu đề cấp 2 (##), mở bài cuốn hút, 600–900 chữ.\nChủ đề/ghi chú:\n${input.topic}`;
     case "outline": return `Lập dàn ý chi tiết (Markdown, gạch đầu dòng) bằng ${lang} cho bài viết về:\n${input.topic}`;
     case "rewrite": return `Viết lại đoạn sau bằng ${lang} cho ${input.style || "mạch lạc, cuốn hút hơn"}, giữ nguyên ý và định dạng Markdown:\n\n${input.text}`;
     case "translate": return `Dịch bài Markdown sau sang ${input.to === "en" ? "English" : "tiếng Việt"} tự nhiên, giữ nguyên cấu trúc Markdown, link và code. Dòng đầu là tiêu đề đã dịch, dòng thứ hai để trống, sau đó là nội dung.\n\nTIÊU ĐỀ: ${input.title}\n\n${input.text}`;
@@ -81,14 +83,11 @@ ${input.context}
 ${input.doc ? `\nTài liệu người dùng đã gửi ("${input.docName}"), dùng để trả lời nếu câu hỏi liên quan:\n<<<\n${input.doc}\n>>>\n` : ""}
 Trả lời tin nhắn sau bằng tiếng Việt, thân thiện, thực tế, tối đa 180 chữ (nếu hỏi về tài liệu: tối đa 350 chữ, trích đúng nội dung); được dùng **in đậm** và gạch đầu dòng "- " khi cần; không tiêu đề #, không bịa số liệu ngoài bối cảnh:
 """${input.text}"""`;
-    case "post_idea": return `Viết một bài blog bằng ${lang} cho baocuongutm.dev từ ý tưởng/ghi chú dưới đây.
-Yêu cầu: dòng ĐẦU TIÊN là tiêu đề bài (hấp dẫn, ≤ 70 ký tự, không có dấu #), dòng thứ hai để trống, sau đó là nội dung Markdown 500–800 chữ: mở bài cuốn hút, 3–5 mục có tiêu đề cấp 2 (##), kết bài gợi mở. Giữ giọng thân thiện, thực tế; không bịa số liệu hay trích dẫn.${input.image ? `\nBài có ảnh bìa: ${input.image}` : ""}
-Ý tưởng/ghi chú:
-${input.topic}`;
+    case "long": return input.text;
   }
 }
 
-const NO_THINK = ["seo", "tags", "excerpt", "crm_summary", "author_note", "translate", "translate_short", "post_idea", "tg_agent", "tg_answer"];
+const NO_THINK = ["seo", "tags", "excerpt", "crm_summary", "author_note", "translate", "translate_short", "long", "tg_agent", "tg_answer"];
 
 export type AiOpts = { model?: string; maxTokens?: number };
 
@@ -98,9 +97,9 @@ async function aiParams(context: Readonly<RouterContextProvider>, task: AiTask, 
   return {
     model: (opts.model || modelInfo(cfg.model)?.id || DEFAULT_MODEL) as keyof AiModels,
     params: {
-      messages: [{ role: "system", content: SYSTEM }, { role: "user", content: prompt(task, input) }],
+      messages: [{ role: "system", content: task === "long" ? SYSTEM_LONG : SYSTEM }, { role: "user", content: prompt(task, input) }],
       // Tác vụ ngắn không cần "suy nghĩ" (nhanh gấp nhiều lần); SEO toàn diện được nghĩ và có nhiều token hơn
-      max_tokens: task === "seo_full" ? Math.max(4096, Number(cfg.maxTokens)) : task === "translate" ? Math.max(6144, Number(cfg.maxTokens)) : task === "post_idea" ? Math.max(4096, Number(cfg.maxTokens)) : cfg.maxTokens,
+      max_tokens: task === "seo_full" ? Math.max(4096, Number(cfg.maxTokens)) : task === "translate" ? Math.max(12_000, Number(cfg.maxTokens)) : cfg.maxTokens,
       ...(NO_THINK.includes(task) ? { chat_template_kwargs: { enable_thinking: false } } : {}),
     },
   };

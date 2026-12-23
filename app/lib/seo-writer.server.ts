@@ -1,13 +1,14 @@
 // Bài SEO tự động mỗi ngày (06:00 giờ VN), luân phiên hai chiến dịch: Chủ quán ↔ Cộng đồng game.
 //  1. AI chọn chủ đề mới (tránh trùng bài đã có) + 3 câu tìm kiếm
 //  2. Tìm trên web (Cloudflare Web Search API qua AI Gateway "default"), đọc 3 trang đầu thành Markdown
-//  3. AI viết bài 900–1300 chữ: H2, FAQ, link nội bộ, nguồn tham khảo — không bịa số liệu
+//  3. AI viết bài từ 2500 từ (long-post.server.ts): H2, FAQ, link nội bộ, nguồn tham khảo — không bịa số liệu
 //  4. Lưu NHÁP gắn chiến dịch, gửi Telegram cho chủ site duyệt (Đăng ngay / Hẹn giờ / Lưu trữ)
 // Tìm web tính phí vào tín dụng AI Gateway; hết tín dụng → vẫn viết từ kiến thức sẵn có và báo nạp thêm.
 import type { RouterContextProvider } from "react-router";
 import { cfContext } from "./context";
 import { all, db, now, one, uid } from "./db.server";
 import { modelForContext, runAi } from "./ai.server";
+import { MIN_WORDS, writeLongPost } from "./long-post.server";
 import { slugify, uniqueSlug } from "./slug";
 import { SEGMENTS, type Segment } from "./newsletter.server";
 
@@ -93,27 +94,21 @@ Trả về DUY NHẤT JSON: {"topic":"tiêu đề làm việc","keyword":"từ k
 
   // 3) Viết bài
   const internal = titles.slice(0, 12).map((t) => `- [${t.title}](/blog/${t.slug})`).join("\n");
-  const prompt = `${CAMPAIGN_BRIEF[campaign]}
-
-Viết một bài blog SEO tiếng Việt hoàn chỉnh về: "${plan.topic}" (từ khoá chính: "${plan.keyword}").
-Yêu cầu:
-- Dòng đầu tiên là tiêu đề (≤ 65 ký tự, chứa từ khoá), KHÔNG có dấu # hay chữ "Tiêu đề:".
-- Sau đó là thân bài Markdown 900–1300 chữ: mở bài 2–3 câu nêu vấn đề của người đọc; 4–6 mục ## H2 rõ ràng (có thể ### H3); danh sách, bảng khi hợp; ví dụ thực tế ở Việt Nam; giọng thân thiện, gần gũi, như người trong nghề chia sẻ.
-- Mục "## Câu hỏi thường gặp" gồm 3–4 câu hỏi dạng "### Câu hỏi?" kèm trả lời ngắn.
-- Chèn 1–3 liên kết nội bộ phù hợp tự nhiên trong bài (chỉ dùng các link dưới đây, nếu không hợp thì bỏ):
+  const rules = `${CAMPAIGN_BRIEF[campaign]}
+Yêu cầu riêng của bài SEO này:
+- Tiêu đề và mở bài chứa từ khoá chính "${plan.keyword}". Ví dụ gắn với thực tế ở Việt Nam.
+- Khi hợp ngữ cảnh thì chèn liên kết nội bộ, mỗi phần tối đa 1 link và chỉ dùng các link này:
 ${internal || "(chưa có)"}
-- Chỉ dùng số liệu/sự kiện có trong tài liệu nghiên cứu; trích dẫn dạng [1], [2] ngay sau câu dùng nguồn. Không bịa số liệu. Không chép nguyên văn quá 1 câu từ nguồn.
-- Kết bài có lời kêu gọi nhẹ nhàng: ${campaign === "owner" ? "để lại lời nhắn nếu cần tư vấn mở quán/phần mềm quán, hoặc đăng ký bản tin Chủ quán" : "tham gia nhóm Facebook cộng đồng game của tác giả (https://www.facebook.com/share/g/1CJ3SdeoRZ/) hoặc đăng ký bản tin Cộng đồng game"}.
-- Cuối cùng mục "## Nguồn tham khảo" liệt kê các nguồn đã dùng dạng "[n] [Tên](URL)".
-
-TÀI LIỆU NGHIÊN CỨU${pages.length ? "" : " (chỉ có đoạn mô tả — dùng thận trọng)"}:
-${research || "(không có — chỉ dùng kiến thức phổ biến, chắc chắn đúng, không nêu số liệu cụ thể, bỏ mục Nguồn tham khảo)"}`;
-  const model = await modelForContext(c, prompt.length + 8000);
-  const out = (await runAi(c, "chat", { text: prompt }, { model, maxTokens: 6000 })).text.replace(/^```[a-z]*\n?|```$/g, "").replace(/<think>[\s\S]*?<\/think>/g, "").trim();
-  const lines = out.split("\n");
-  const title = (lines.shift() ?? "").replace(/^#+\s*|\*\*/g, "").replace(/^(tiêu đề|title)\s*:\s*/i, "").trim().slice(0, 120);
-  const body = lines.join("\n").trim();
-  if (!title || body.length < 1500) return { ok: false, error: "AI viết bài quá ngắn hoặc lỗi định dạng", campaign };
+- Không chép nguyên văn quá 1 câu từ nguồn.
+- Riêng kết bài có lời mời nhẹ nhàng: ${campaign === "owner" ? "để lại lời nhắn nếu cần tư vấn mở quán/phần mềm quán, hoặc đăng ký bản tin Chủ quán" : "tham gia nhóm Facebook cộng đồng game của tác giả (https://www.facebook.com/share/g/1CJ3SdeoRZ/) hoặc đăng ký bản tin Cộng đồng game"}.`;
+  const model = await modelForContext(c, research.length + rules.length + 12_000);
+  const made = await writeLongPost(c, { topic: `${plan.topic} (từ khoá chính: ${plan.keyword})`, rules, research: research || undefined }, { model });
+  if (!made) return { ok: false, error: `AI chưa viết đủ ${MIN_WORDS} từ`, campaign };
+  const { title } = made;
+  // Danh sách nguồn do mã ghép từ trang đã đọc, không để AI tự viết đường dẫn; bỏ số trích dẫn không có nguồn
+  const text = made.body.replace(/ ?\[(\d{1,2})\](?!\()/g, (m, n: string) => (used[Number(n) - 1] ? m : ""));
+  const cited = used.map((s, i) => ({ s, n: i + 1 })).filter((x) => text.includes(`[${x.n}]`));
+  const body = text + (cited.length ? `\n\n## Nguồn tham khảo\n\n${cited.map((x) => `- [${x.n}] [${x.s.title.replace(/[[\]]/g, "")}](${x.s.url})`).join("\n")}` : "");
 
   // 4) SEO meta + lưu nháp
   let seo = null as { title?: string; description?: string } | null;

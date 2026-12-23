@@ -65,6 +65,7 @@ const COMMANDS = {
   /** Kiểm chuẩn + đối chiếu từng nguồn: DOI có thật và đúng tên, đường dẫn còn mở được */
   async kiem() {
     const { meta, trs } = readPaper(args[0]), L = await lib(); let errors = 0; const refs = new Map();
+    for (const t of trs) { const n = L.paperWords(t.body); if (n < L.PAPER_MIN_WORDS) { errors++; console.log(`LỖI  ${t.lang}: bài có ${n} từ, cần từ ${L.PAPER_MIN_WORDS} (không tính hình, công thức, tài liệu tham khảo)`); } }
     for (const t of trs) for (const i of L.checkPaper(t, meta.paper ?? {}, t.lang)) { console.log(`${t.lang} ${i.level === "error" ? "LỖI " : "nên sửa"} ${i.text}`); if (i.level === "error") errors++; }
     for (const t of trs) for (const x of L.renderPaper(t.body, t.lang).refs) refs.set(x.doi ?? x.url, x);
     if (!flag("khong-mang")) await Promise.all([...refs.values()].map(async (x) => {

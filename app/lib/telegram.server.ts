@@ -24,6 +24,8 @@ export type TgConfig = {
   strangerReply: boolean;
   /** Yêu cầu viết bài SEO ngay (từ nút bấm) — cron lấy ra xử lý vì việc này kéo dài vài phút */
   seoQueue?: ("owner" | "gamer")[];
+  /** Bài đang được viết trong chat; xong/dừng thì gỡ. Còn sót quá lâu = lượt viết bị ngắt giữa chừng → cron viết lại một lần */
+  writing?: { id: number; chat: number; idea: string; cover?: string; at: number }[];
   /** Link một lần để chủ site tự đặt mật khẩu web (tạo qua /matkhau, hết hạn 15 phút) */
   setup?: { nonce: string; exp: number; chat: number };
   /** Link một lần đặt/đặt lại mật khẩu web, gửi qua Telegram (xem pw-link.server.ts) */

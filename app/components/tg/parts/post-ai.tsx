@@ -26,7 +26,7 @@ export function PostAi({ lang, cur, postId, tags, setTags, set, setLang, goConte
   const run = async (t: Tool) => {
     setBusy(t.task);
     try {
-      const r = await ai.mutateAsync({ params: { task: t.task }, json: { lang, ...t.input() }, ms: 90000 });
+      const r = await ai.mutateAsync({ params: { task: t.task }, json: { lang, ...t.input() }, ms: t.task === "draft" ? 240000 : 120000 });
       haptic("ok");
       setOut({ task: t.task, text: r.data.text ?? "", data: r.data.data });
     } catch { /* thông báo lỗi đã hiện */ } finally { setBusy(null); }

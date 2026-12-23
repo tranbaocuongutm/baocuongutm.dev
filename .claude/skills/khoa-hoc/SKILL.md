@@ -32,6 +32,12 @@ Kết quả của một lượt: một thư mục bài đã qua kiểm chuẩn v
 9. **Kiểm.** `node scripts/khoa-hoc.mjs kiem <thư mục>`. Sửa hết LỖI. Dòng "nên sửa" thì sửa hoặc nói lý do với người dùng.
 10. **Gửi nháp.** `node scripts/khoa-hoc.mjs gui <thư mục>`. Lệnh in đường dẫn sửa bài. Người dùng duyệt xong và bảo đăng thì chạy lại với `--dang`.
 
+## Độ dài
+
+Mỗi bài **từ 2500 từ** trở lên, không tính hình, công thức riêng dòng và tài liệu tham khảo. `kiem` báo LỖI khi chưa đủ, `gui` không gửi. Bài mẫu trong `mau/` chỉ để xem cấu trúc, ngắn hơn chuẩn này.
+
+Chưa đủ thì đọc thêm nguồn và thêm phần có ích: giải thích nguyên lý, từng bước tính, so sánh phương án, phân tích sai số, trường hợp áp dụng, lỗi hay gặp. Không lặp ý, không thêm số không có nguồn. Đề tài quá hẹp thì mở rộng câu hỏi rồi báo người dùng.
+
 ## Bố cục
 
 Đoạn mở trả lời luôn câu hỏi, kèm con số chính. Sau đó:

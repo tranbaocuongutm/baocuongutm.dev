@@ -154,6 +154,10 @@ export type Kind = keyof typeof KINDS;
 export type PaperInfo = { kind?: Kind; ai?: string; data_url?: string; code_url?: string; funding?: string; conflicts?: string };
 
 /** Kiểm chuẩn trước khi đăng một bài trong đặc san. error = chặn đăng, warn = nên sửa. */
+/** Số từ người đọc thật sự đọc: bỏ khối hình/refs/mã và công thức riêng dòng */
+export const PAPER_MIN_WORDS = 2500;
+export const paperWords = (body: string) => body.replace(/```[\s\S]*?```/g, " ").replace(/\$\$[\s\S]*?\$\$/g, " ").split(/\s+/).filter(Boolean).length;
+
 export function checkPaper(t: { title: string; excerpt?: string | null; body: string }, info: PaperInfo, lang: Lang): Issue[] {
   const p = renderPaper(t.body, lang), out = [...p.issues], add = (level: Issue["level"], text: string) => out.push({ level, text });
   const heads = [...t.body.matchAll(/^##\s+(.+)$/gm)].map((m) => m[1].toLowerCase()), has = (re: RegExp) => heads.some((h) => re.test(h));
@@ -161,6 +165,8 @@ export function checkPaper(t: { title: string; excerpt?: string | null; body: st
   if (!info.kind) add("error", "Chưa chọn loại bài (kind)");
   if (!info.ai) add("error", 'Chưa khai báo việc dùng AI (ai), ví dụ: "AI tìm tài liệu và viết nháp, tác giả kiểm lại"');
   if ((t.excerpt ?? "").trim().length < 120) add("error", "Tóm tắt (excerpt) cần ít nhất 120 ký tự");
+  const n = paperWords(t.body);
+  if (n < PAPER_MIN_WORDS) add("warn", `Bài mới có ${n} từ (không tính hình, công thức, tài liệu tham khảo), nên có từ ${PAPER_MIN_WORDS}`);
   const min = { research: 8, review: 15, note: 3, tutorial: 3 }[kind];
   if (p.refs.length < min) add(kind === "note" || kind === "tutorial" ? "error" : "warn", `Mới trích dẫn ${p.refs.length} tài liệu, loại bài này nên có từ ${min}`);
   if (!p.refs.length) add("error", "Chưa trích dẫn tài liệu nào");
