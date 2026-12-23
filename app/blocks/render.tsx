@@ -28,24 +28,29 @@ function Profile({ b, lang }: P) {
   if (!root) return null;
   const { site } = root;
   const bio = L(b.data.bio, lang) || pick(site.bio, lang);
+  // Điện thoại: căn giữa. Từ sm: nằm ngang cho thấp, để nội dung kế tiếp hiện ngay màn hình đầu
   return (
-    <header className="relative isolate overflow-hidden rounded-[28px] border border-line bg-paper px-5 py-8 text-center sm:px-6 sm:py-20">
-      <div className="relative mx-auto mb-4 size-18 sm:mb-6 sm:size-24 animate-rise">
+    <header className="rounded-[28px] border border-line bg-paper px-5 py-6 text-center sm:flex sm:items-center sm:gap-7 sm:p-8 sm:text-left">
+      <div className="relative mx-auto mb-3 size-18 shrink-0 animate-rise sm:mx-0 sm:mb-0 sm:size-24">
         <img src={BRAND.avatar} alt={site.name} width={96} height={96} className="size-full rounded-full" />
         <span className="absolute -right-1 -bottom-1 grid size-6 place-items-center rounded-full bg-paper ring-4 ring-paper"><span className="size-3 rounded-full bg-success" /></span>
       </div>
-      <h1 className="text-[28px] font-semibold tracking-tight text-balance sm:text-5xl animate-rise">{site.name}</h1>
-      <div className="mt-1 text-sm text-muted">@{site.handle}</div>
-      <p className="mx-auto mt-3 max-w-xl text-[15px] text-pretty text-muted sm:mt-5 sm:text-lg">
-        {bio.split("**").map((s, i) => (i % 2 ? <b key={i} className="font-semibold text-ink">{s}</b> : s))}
-      </p>
-      {b.data.showChips !== false && (
-        <div className="mt-4 flex flex-wrap justify-center gap-1.5 sm:mt-6 sm:gap-2">
-          {(site.chips[lang] ?? site.chips.vi ?? []).map((c) => <span key={c} className="rounded-full border border-line bg-bg/60 px-2.5 py-0.5 text-[13px] font-medium sm:px-3 sm:py-1 sm:text-sm">{c}</span>)}
+      <div className="min-w-0 flex-1">
+        <div className="sm:flex sm:flex-wrap sm:items-baseline sm:gap-x-3">
+          <h1 className="text-[28px] font-semibold tracking-tight text-balance sm:text-4xl animate-rise">{site.name}</h1>
+          <div className="mt-0.5 text-sm text-muted">@{site.handle}</div>
         </div>
-      )}
+        <p className="mx-auto mt-2.5 max-w-xl text-[15px] text-pretty text-muted sm:mx-0 sm:mt-2 sm:max-w-2xl sm:text-base">
+          {bio.split("**").map((s, i) => (i % 2 ? <b key={i} className="font-semibold text-ink">{s}</b> : s))}
+        </p>
+        {b.data.showChips !== false && (
+          <div className="mt-3.5 flex flex-wrap justify-center gap-1.5 sm:justify-start">
+            {(site.chips[lang] ?? site.chips.vi ?? []).map((c) => <span key={c} className="rounded-full border border-line bg-bg/60 px-2.5 py-0.5 text-[13px] font-medium">{c}</span>)}
+          </div>
+        )}
+      </div>
       {b.data.showSocials !== false && (
-        <nav className="mt-5 flex justify-center gap-2 sm:mt-7" aria-label="Social">
+        <nav className="mt-4 flex shrink-0 justify-center gap-2 sm:mt-0" aria-label="Social">
           {site.socials.map((s) => (
             <a key={s.url} href={s.url} target="_blank" rel="noopener" aria-label={s.kind} title={s.kind}
               className="grid size-11 place-items-center rounded-2xl border border-line bg-paper text-ink/80 transition hover:-translate-y-0.5 hover:text-accent hover:shadow-md">
