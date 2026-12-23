@@ -48,7 +48,7 @@ export const isSlug = (s: unknown, max = 100): s is string => typeof s === "stri
 
 /** Đường dẫn hệ thống: trang con không được dùng để khỏi đè route */
 export const RESERVED = new Set([
-  "admin", "api", "media", "en", "vi", "blog", "posters", "tag", "category", "search", "feed", "rss", "rss-xml",
+  "admin", "api", "media", "en", "vi", "blog", "chuyen-nganh", "posters", "tag", "category", "search", "feed", "rss", "rss-xml",
   "sitemap", "sitemap-xml", "robots", "robots-txt", "llms", "llms-txt", "llms-full-txt", "indexnow-txt", "favicon", "assets",
   "login", "logout", "static", "cdn", "well-known",
 ]);

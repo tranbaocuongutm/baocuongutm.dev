@@ -143,7 +143,14 @@ export const BLOCKS: BlockDef[] = [
     fields: [
       { key: "title", label: "Tiêu đề khối", type: "l10n" },
       { key: "count", label: "Số bài", type: "number", default: 4, min: 1, max: 12 },
-      { key: "layout", label: "Bố cục", type: "select", default: "grid", options: [{ value: "grid", label: "Lưới 2 cột" }, { value: "list", label: "Danh sách" }] },
+      { key: "layout", label: "Bố cục", type: "select", default: "grid", options: [{ value: "grid", label: "Lưới 2 cột" }, { value: "list", label: "Danh sách" }, { value: "report", label: "Báo cáo (tên, tác giả, tóm tắt)" }] },
+    ],
+  },
+  {
+    type: "field_index", name: "Chuyên ngành", icon: "tree", extension: "blog", description: "Ô tìm báo cáo và bảng chuyên ngành theo lĩnh vực.",
+    fields: [
+      { key: "title", label: "Tiêu đề khối", type: "l10n" },
+      { key: "search", label: "Hiện ô tìm", type: "toggle", default: true },
     ],
   },
   {

@@ -22,11 +22,11 @@ export const pick = (v: L10n | string | null | undefined, lang: Lang) =>
 
 const dict = {
   vi: {
-    "nav.home": "Trang chủ", "nav.blog": "Blog", "nav.contact": "Liên hệ",
+    "nav.home": "Trang chủ", "nav.fields": "Chuyên ngành", "nav.blog": "Báo cáo", "nav.contact": "Liên hệ",
     "home.doing": "Đang làm", "home.try": "chơi thử", "home.swipe": "Kéo ngang để xem tiếp",
-    "home.latest": "Bài viết mới", "home.allPosts": "Xem tất cả bài viết",
-    "blog.title": "Blog", "blog.empty": "Chưa có bài viết nào.", "blog.read": "Đọc tiếp",
-    "blog.minutes": "phút đọc", "blog.back": "Tất cả bài viết", "blog.otherLang": "Đọc bản tiếng Anh", "blog.toc": "Trong bài này", "blog.related": "Đọc tiếp", "blog.author": "Tác giả", "blog.updated": "Cập nhật", "blog.machine": "Bản dịch có AI hỗ trợ từ bài gốc.", "blog.note": "Lời bình của tác giả", "blog.noteAi": "Soạn bởi trợ lý AI theo góc nhìn của tác giả", "blog.authorBio": "Làm game, đồ hoạ và phần mềm; vận hành quán True Cafe. Viết từ những gì tự làm và tự đo.",
+    "home.latest": "Bài viết mới", "home.allPosts": "Xem tất cả báo cáo",
+    "blog.title": "Thư viện báo cáo", "blog.empty": "Chưa có báo cáo nào.", "blog.read": "Đọc tiếp",
+    "blog.minutes": "phút đọc", "blog.back": "Tất cả bài viết", "blog.otherLang": "Đọc bản tiếng Anh", "blog.toc": "Mục lục", "blog.related": "Báo cáo liên quan", "blog.author": "Tác giả", "blog.updated": "Cập nhật", "blog.machine": "Bản dịch có AI hỗ trợ từ bài gốc.", "blog.note": "Lời bình của tác giả", "blog.noteAi": "Soạn bởi trợ lý AI theo góc nhìn của tác giả", "blog.authorBio": "Làm game, đồ hoạ và phần mềm; vận hành quán True Cafe. Viết từ những gì tự làm và tự đo.",
     "contact.title": "Gửi lời nhắn cho mình", "contact.name": "Tên của bạn", "contact.email": "Email",
     "contact.phone": "Số điện thoại (không bắt buộc)", "contact.message": "Bạn cần gì? Kể ngắn gọn là được.",
     "contact.send": "Gửi lời nhắn", "contact.sent": "Đã nhận! Mình sẽ phản hồi sớm.",
@@ -36,11 +36,11 @@ const dict = {
     "poster.prev": "Poster trước", "poster.next": "Poster sau",
   },
   en: {
-    "nav.home": "Home", "nav.blog": "Blog", "nav.contact": "Contact",
+    "nav.home": "Home", "nav.fields": "Fields", "nav.blog": "Reports", "nav.contact": "Contact",
     "home.doing": "Now building", "home.try": "play it", "home.swipe": "Swipe to see more",
-    "home.latest": "Latest posts", "home.allPosts": "See all posts",
-    "blog.title": "Blog", "blog.empty": "No posts yet.", "blog.read": "Read more",
-    "blog.minutes": "min read", "blog.back": "All posts", "blog.otherLang": "Đọc bản tiếng Việt", "blog.toc": "In this post", "blog.related": "Read next", "blog.author": "Author", "blog.updated": "Updated", "blog.machine": "Translated from the Vietnamese original with AI assistance.", "blog.note": "Author's note", "blog.noteAi": "Drafted by an AI assistant in the author's voice", "blog.authorBio": "Builds games, graphics and software; runs True Cafe. Writes from hands-on work.",
+    "home.latest": "Latest posts", "home.allPosts": "See all reports",
+    "blog.title": "Report library", "blog.empty": "No reports yet.", "blog.read": "Read more",
+    "blog.minutes": "min read", "blog.back": "All posts", "blog.otherLang": "Đọc bản tiếng Việt", "blog.toc": "Contents", "blog.related": "Related reports", "blog.author": "Author", "blog.updated": "Updated", "blog.machine": "Translated from the Vietnamese original with AI assistance.", "blog.note": "Author's note", "blog.noteAi": "Drafted by an AI assistant in the author's voice", "blog.authorBio": "Builds games, graphics and software; runs True Cafe. Writes from hands-on work.",
     "contact.title": "Drop me a message", "contact.name": "Your name", "contact.email": "Email",
     "contact.phone": "Phone (optional)", "contact.message": "What do you need? A few lines is fine.",
     "contact.send": "Send message", "contact.sent": "Got it! I'll get back to you soon.",

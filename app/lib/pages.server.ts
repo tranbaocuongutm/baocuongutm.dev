@@ -6,6 +6,7 @@ import { pick, type Lang, type L10n } from "./i18n";
 import { BLOCK_MAP, type Block } from "~/blocks/defs";
 import { getCollection } from "./posters.server";
 import { listPublished } from "./posts.server";
+import { fieldCounts, listReports } from "./reports.server";
 import { mediaUrl } from "./media.server";
 import { enabledExtensions } from "./site.server";
 
@@ -111,7 +112,10 @@ export async function resolveBlocks(context: Readonly<RouterContextProvider>, bl
         const c = await getCollection(context, { slug: String(d.collection) });
         return { ...b, $: c ? { collection: c.collection, posters: c.posters } : undefined };
       }
+      case "field_index":
+        return { ...b, $: { counts: fieldCounts(await listReports(context, lang)) } };
       case "latest_posts": {
+        if (d.layout === "report") return { ...b, $: { reports: (await listReports(context, lang)).slice(0, Number(d.count) || 4) } };
         const posts = await listPublished(context, lang, Number(d.count) || 4);
         return { ...b, $: { posts: posts.map((p) => ({ id: p.post_id, slug: p.slug, title: p.title, excerpt: p.excerpt, published_at: p.published_at, cover: mediaUrl(p.cover_key) })) } };
       }

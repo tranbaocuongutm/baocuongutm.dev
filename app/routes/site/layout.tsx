@@ -54,7 +54,7 @@ export default function SiteLayout() {
   const links = [
     { to: localePath(lang), label: t(lang, "nav.home"), end: true },
     ...nav.map((n) => ({ to: localePath(lang, n.path), label: n.title, end: false })),
-    ...(blogOn ? [{ to: localePath(lang, "/blog"), label: t(lang, "nav.blog"), end: false }] : []),
+    ...(blogOn ? [{ to: localePath(lang, "/chuyen-nganh"), label: t(lang, "nav.fields"), end: false }, { to: localePath(lang, "/blog"), label: t(lang, "nav.blog"), end: false }] : []),
   ];
   const linkCls = ({ isActive }: { isActive: boolean }) =>
     `rounded-full px-3.5 py-1.5 text-sm font-medium transition-colors ${isActive ? "bg-ink text-bg" : "text-ink/75 hover:bg-fill hover:text-ink"}`;

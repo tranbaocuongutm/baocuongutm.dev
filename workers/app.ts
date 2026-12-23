@@ -112,7 +112,7 @@ export default {
 } satisfies ExportedHandler<Env>;
 
 const PRIVATE_PATH = /^\/+(admin|api|media|email|assets|__)/;
-const PUBLIC_SECTION = /^\/(en\/)?(blog|posters|p|chinh-sach)(\/|$)/i;
+const PUBLIC_SECTION = /^\/(en\/)?(blog|posters|p|chinh-sach|chuyen-nganh)(\/|$)/i;
 
 function canonicalPath(path: string) {
   if (PRIVATE_PATH.test(path)) return path;

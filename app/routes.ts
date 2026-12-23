@@ -6,6 +6,8 @@ export default [
     route(":lang?", "routes/site/home.tsx"),
     route(":lang?/blog", "routes/site/blog.tsx"),
     route(":lang?/blog/:slug", "routes/site/post.tsx"),
+    route(":lang?/chuyen-nganh", "routes/site/fields.tsx"),
+    route(":lang?/chuyen-nganh/:slug", "routes/site/field.tsx"),
     route(":lang?/posters/:slug", "routes/site/posters.tsx"),
     route(":lang?/p/:slug", "routes/site/page.tsx"),
     route(":lang?/chinh-sach/:slug", "routes/site/policy.tsx"),

@@ -10,6 +10,8 @@ import { ContactForm } from "~/components/site/ContactForm";
 import type { ResolvedBlock } from "~/lib/pages.server";
 import type { loader as rootLoader } from "~/root";
 import { ArrowRight, ChevronRight, Plus } from "lucide-react";
+import { FieldIndex, ReportRow, SearchBox, type FieldCount } from "~/components/site/Report";
+import type { Report } from "~/lib/reports.server";
 import { BRAND } from "~/lib/brand";
 
 type P = { b: ResolvedBlock; lang: Lang };
@@ -179,7 +181,33 @@ function PosterBlock({ b, lang }: P) {
   );
 }
 
+function FieldIndexBlock({ b, lang }: P) {
+  const title = L(b.data.title, lang);
+  return (
+    <>
+      {title && <h2 className="font-serif text-2xl font-semibold tracking-tight sm:text-3xl">{title}</h2>}
+      {b.data.search !== false && <div className="mt-4 mb-7 max-w-2xl sm:mb-9"><SearchBox lang={lang} /></div>}
+      <FieldIndex counts={(b.$?.counts as FieldCount[]) ?? []} lang={lang} />
+    </>
+  );
+}
+
+function LatestReports({ b, lang }: P) {
+  const reports = b.$!.reports as Report[];
+  if (!reports.length) return null;
+  return (
+    <>
+      <div className="mb-4 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+        <h2 className="font-serif text-2xl font-semibold tracking-tight sm:text-3xl">{L(b.data.title, lang)}</h2>
+        <Link className="py-1 text-sm font-medium text-accent hover:underline" to={localePath(lang, "/blog")}>{t(lang, "home.allPosts")}</Link>
+      </div>
+      {reports.map((r) => <ReportRow key={r.id} r={r} lang={lang} as="h3" />)}
+    </>
+  );
+}
+
 function LatestPosts({ b, lang }: P) {
+  if (b.$?.reports) return <LatestReports b={b} lang={lang} />;
   const posts = (b.$?.posts as { id: string; slug: string; title: string; excerpt: string | null; published_at: number; cover: string | null }[]) ?? [];
   if (!posts.length) return null;
   const title = L(b.data.title, lang);
@@ -265,7 +293,7 @@ const RENDER: Record<string, (p: P) => ReactNode> = {
   illustration: IllustrationBlock,
   profile: Profile, heading: Heading, text: ({ b }) => <div className="prose-cms" dangerouslySetInnerHTML={{ __html: String(b.$?.html ?? "") }} />,
   image: Img, buttons: Buttons, cards: Cards, faq: Faq, child_pages: ChildPages, spacer: Spacer,
-  poster_rail: PosterBlock, latest_posts: LatestPosts, contact_form: ({ b, lang }) => <ContactForm lang={lang} title={L(b.data.title, lang)} />,
+  poster_rail: PosterBlock, latest_posts: LatestPosts, field_index: FieldIndexBlock, contact_form: ({ b, lang }) => <ContactForm lang={lang} title={L(b.data.title, lang)} />,
   embed: Embed, gallery: Gallery,
 };
 
