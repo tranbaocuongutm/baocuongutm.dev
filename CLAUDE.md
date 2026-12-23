@@ -4,7 +4,7 @@ React Router 8 (SSR) + Cloudflare Workers (worker `baocuongutm`), D1 `baocuongut
 
 ## Lệnh
 - `npm run dev` — chạy local (D1/R2 giả lập trong `.wrangler/`)
-- `npx react-router typegen && npx tsc --noEmit` — kiểm kiểu (bắt buộc trước khi commit)
+- `npx react-router typegen && npx tsc -b` — kiểm kiểu (bắt buộc trước khi commit; `tsc --noEmit` không kiểm tệp nào vì tsconfig gốc chỉ có references)
 - `npm run build` — build
 - Migration mới: thêm `migrations/00NN_ten.sql`, chạy `npm run db:migrate:local`
 

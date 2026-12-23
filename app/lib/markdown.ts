@@ -1,6 +1,6 @@
 import { anchorSlug } from "./slug";
 import { mediaSrc } from "./media-url";
-import { Marked } from "marked";
+import { Marked, type RendererObject } from "marked";
 
 // Markdown → HTML an toàn: không cho HTML thô, chặn javascript: trong link/ảnh.
 // Tiêu đề có id (neo #) để làm mục lục và để Google/AI trích dẫn đúng đoạn.
@@ -8,25 +8,24 @@ const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&
 const safeUrl = (u: string) => (/^(https?:|mailto:|\/|#)/i.test(u.trim()) ? u : "#");
 export const anchor = anchorSlug;
 
-const md = new Marked({
-  gfm: true,
-  renderer: {
-    html: ({ text }) => esc(text),
-    heading({ tokens, depth, text }) {
-      const inner = this.parser.parseInline(tokens);
-      if (depth === 1) depth = 2; // H1 duy nhất là tiêu đề bài
-      const id = anchor(text);
-      return `<h${depth} id="${id}"><a href="#${id}" class="hash" aria-hidden="true" tabindex="-1">#</a>${inner}</h${depth}>\n`;
-    },
-    link({ href, title, tokens }) {
-      const inner = this.parser.parseInline(tokens);
-      const ext = /^https?:/i.test(href) && !/^https?:\/\/(www\.)?baocuongutm\.dev/i.test(href) ? ' target="_blank" rel="noopener"' : "";
-      return `<a href="${esc(safeUrl(href))}"${title ? ` title="${esc(title)}"` : ""}${ext}>${inner}</a>`;
-    },
-    image: ({ href, title, text }) =>
-      `<figure><img src="${esc(safeUrl(mediaSrc(href)))}" alt="${esc(text)}" loading="lazy" decoding="async">${title ? `<figcaption>${esc(title)}</figcaption>` : ""}</figure>`,
+export const baseRenderer: RendererObject = {
+  html: ({ text }) => esc(text),
+  heading({ tokens, depth, text }) {
+    const inner = this.parser.parseInline(tokens);
+    if (depth === 1) depth = 2; // H1 duy nhất là tiêu đề bài
+    const id = anchor(text);
+    return `<h${depth} id="${id}"><a href="#${id}" class="hash" aria-hidden="true" tabindex="-1">#</a>${inner}</h${depth}>\n`;
   },
-});
+  link({ href, title, tokens }) {
+    const inner = this.parser.parseInline(tokens);
+    const ext = /^https?:/i.test(href) && !/^https?:\/\/(www\.)?baocuongutm\.dev/i.test(href) ? ' target="_blank" rel="noopener"' : "";
+    return `<a href="${esc(safeUrl(href))}"${title ? ` title="${esc(title)}"` : ""}${ext}>${inner}</a>`;
+  },
+  image: ({ href, title, text }) =>
+    `<figure><img src="${esc(safeUrl(mediaSrc(href)))}" alt="${esc(text)}" loading="lazy" decoding="async">${title ? `<figcaption>${esc(title)}</figcaption>` : ""}</figure>`,
+};
+
+const md = new Marked({ gfm: true, renderer: baseRenderer });
 
 export const renderMarkdown = (src: string) => md.parse(src ?? "", { async: false }) as string;
 export const wordCount = (src: string) => (src ?? "").split(/\s+/).filter(Boolean).length;

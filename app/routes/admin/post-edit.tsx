@@ -4,14 +4,16 @@ import { fillAuthorNotes } from "~/lib/ai.server";
 import { DateTimeInput } from "~/components/ui";
 import { slugify as slugText } from "~/lib/slug";
 import { Form, Link, redirect, useLoaderData, useNavigation, data, useBeforeUnload } from "react-router";
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { z } from "zod";
 import type { Route } from "./+types/post-edit";
 import { requirePerm, requireUser } from "~/lib/auth.server";
 import { all, audit, db, json, now, one, run, slugify, uid } from "~/lib/db.server";
 import { can } from "~/lib/perms";
 import { LANGS, LANG_NAMES, localePath, type Lang } from "~/lib/i18n";
-import { renderMarkdown } from "~/lib/markdown";
+import { checkAll, listSeries } from "~/lib/science.server";
+import type { PaperInfo } from "~/lib/paper";
+import { PaperPreview } from "~/components/admin/PaperPreview";
 import { mediaUrl } from "~/lib/media.server";
 import { PageHead, Status, fmtDate, useActionToast } from "~/components/admin/ui";
 import { AiPanel, useAi } from "~/components/admin/AiPanel";
@@ -31,10 +33,11 @@ export async function loader({ params, request, context }: Route.LoaderArgs) {
   const d = db(context);
   const categories = await all<{ id: string; name: string }>(d, "SELECT id, name FROM categories ORDER BY slug");
   const cats = categories.map((c) => ({ id: c.id, name: json<Record<string, string>>(c.name, {}).vi ?? c.id }));
+  const series = (await listSeries(context, { drafts: true })).map((s) => ({ value: s.id, label: `Số ${s.issue}: ${s.title.vi ?? s.title.en}` }));
   if (params.id === "new") {
     if (!can(u.role, "posts.write") && !can(u.role, "posts.write_own")) throw new Response("Forbidden", { status: 403 });
     const type = new URL(request.url).searchParams.get("type") === "page" ? "page" : "post";
-    return { post: null, type, trs: {} as Record<string, Tr>, tags: "", cats, cover: null as { id: string; url: string | null } | null, revisions: [] as { id: number; lang: string; title: string; at: number; user: string | null }[], canPublish: can(u.role, "posts.publish") };
+    return { post: null, series, paper: {} as PaperInfo, issues: [] as { level: string; text: string; lang: Lang }[], type, trs: {} as Record<string, Tr>, tags: "", cats, cover: null as { id: string; url: string | null } | null, revisions: [] as { id: number; lang: string; title: string; at: number; user: string | null }[], canPublish: can(u.role, "posts.publish") };
   }
   const post = await one<PostRow>(d, "SELECT * FROM posts WHERE id = ?", params.id);
   if (!post) throw new Response("Not found", { status: 404 });
@@ -43,7 +46,9 @@ export async function loader({ params, request, context }: Route.LoaderArgs) {
   const coverRow = post.cover_media ? await one<{ id: string; key: string }>(d, "SELECT id, key FROM media WHERE id = ?", post.cover_media) : null;
   const revisions = await all<{ id: number; lang: string; title: string; at: number; user: string | null }>(d,
     "SELECT r.id, r.lang, r.title, r.at, u.name user FROM post_revisions r LEFT JOIN users u ON u.id = r.user_id WHERE post_id = ? ORDER BY r.at DESC LIMIT 15", post.id);
-  return { post, type: post.type, trs, tags, cats, cover: coverRow ? { id: coverRow.id, url: mediaUrl(coverRow.key) } : null, revisions, canPublish: can(u.role, "posts.publish") };
+  const paper = json<PaperInfo>(post.paper ?? null, {});
+  const issues = post.series_id ? checkAll(Object.values(trs).map((t) => ({ lang: t.lang as Lang, title: t.title, excerpt: t.excerpt, body: t.body })), paper) : [];
+  return { post, series, paper, issues, type: post.type, trs, tags, cats, cover: coverRow ? { id: coverRow.id, url: mediaUrl(coverRow.key) } : null, revisions, canPublish: can(u.role, "posts.publish") };
 }
 
 const TrSchema = z.object({
@@ -101,11 +106,22 @@ export async function action({ params, request, context }: Route.ActionArgs) {
     if (clash) return data({ error: `Slug "${tr.slug}" (${lang}) đã được dùng.` }, { status: 400 });
   }
 
+  // Đặc san: chỉ đổi khi biểu mẫu có gửi trường này (app Telegram không gửi → giữ nguyên)
+  const hasSci = f.has("series_id");
+  const seriesId = hasSci ? String(f.get("series_id")) || null : existing?.series_id ?? null;
+  const seriesNo = hasSci ? Number(f.get("series_no")) || null : existing?.series_no ?? null;
+  const info: PaperInfo = hasSci ? Object.fromEntries(["kind", "ai", "data_url", "code_url", "funding", "conflicts"].map((k) => [k, String(f.get(`paper.${k}`) ?? "").trim()]).filter(([, v]) => v)) : json(existing?.paper ?? null, {});
+  if (seriesId && (status === "published" || status === "scheduled")) {
+    const bad = checkAll(trs.map(({ lang, tr }) => ({ lang, ...tr })), info).filter((i) => i.level === "error");
+    if (bad.length) return data({ error: `Chưa đạt chuẩn đặc san (${bad.length} lỗi): ${bad.slice(0, 3).map((b) => b.text).join("; ")}. Lưu nháp để xem đủ danh sách.` }, { status: 400 });
+  }
+
   const old = Object.fromEntries((await all<PostTr>(d, "SELECT * FROM post_translations WHERE post_id = ?", id)).map((t) => [t.lang, t]));
   const stmts: D1PreparedStatement[] = [];
   stmts.push(existing
     ? d.prepare("UPDATE posts SET status=?, cover_media=?, category_id=?, campaign=?, published_at=?, updated_at=? WHERE id=?").bind(status, cover, category, campaign, publishedAt, now(), id)
     : d.prepare("INSERT INTO posts (id, type, status, author_id, cover_media, category_id, campaign, published_at) VALUES (?,?,?,?,?,?,?,?)").bind(id, type, status, u.id, cover, category, campaign, publishedAt));
+  if (hasSci) stmts.push(d.prepare("UPDATE posts SET series_id=?, series_no=?, paper=? WHERE id=?").bind(seriesId, seriesNo, Object.keys(info).length ? JSON.stringify(info) : null, id));
   const keep = trs.map((t) => t.lang);
   stmts.push(d.prepare(`DELETE FROM post_translations WHERE post_id = ? AND lang NOT IN (${keep.map(() => "?").join(",")})`).bind(id, ...keep));
   for (const { lang, tr } of trs) {
@@ -142,7 +158,7 @@ export const meta = () => [{ title: "Soạn bài — CMS" }];
 
 
 export default function PostEdit() {
-  const { post, type, trs: initial, tags, cats, cover: initialCover, revisions, canPublish } = useLoaderData<typeof loader>();
+  const { post, series, paper, issues, type, trs: initial, tags, cats, cover: initialCover, revisions, canPublish } = useLoaderData<typeof loader>();
   useActionToast();
   const nav = useNavigation();
   const dispatch = useAppDispatch();
@@ -153,10 +169,10 @@ export default function PostEdit() {
   const [trs, setTrs] = useState<Record<string, Tr>>(() => Object.fromEntries(LANGS.map((l) => [l, { ...EMPTY, ...(initial[l] ?? {}) }])));
   const [cover, setCover] = useState(initialCover);
   const [picking, setPicking] = useState(false);
+  const [seriesId, setSeriesId] = useState(post?.series_id ?? "");
   const cur = trs[activeLang];
   const [tagText, setTagText] = useState(tags);
   const set = (lang: Lang, patch: Partial<Tr>) => { setTrs((s) => ({ ...s, [lang]: { ...s[lang], ...patch } })); dispatch(actions.setDirty(true)); };
-  const html = useMemo(() => (preview ? renderMarkdown(cur.body) : ""), [preview, cur.body]);
   useBeforeUnload((e) => { if (dirty) e.preventDefault(); });
 
   const live = post && post.status === "published" && cur.slug ? localePath(activeLang, `/${type === "page" ? "p" : "blog"}/${cur.slug}`) : null;
@@ -184,7 +200,7 @@ export default function PostEdit() {
                 <span>Nội dung bài</span>
                 <textarea className="input text-[16px] !min-h-[55dvh]" name={`${l}.body`} value={trs[l].body} onChange={(e) => set(l, { body: e.target.value })} />
               </div>
-              {preview && l === activeLang && <div className="card p-4 sm:p-6 prose-cms" dangerouslySetInnerHTML={{ __html: html }} />}
+              {preview && l === activeLang && <PaperPreview body={cur.body} lang={l} className="card p-4 sm:p-6" />}
             </div>
           ))}
 
@@ -207,6 +223,26 @@ export default function PostEdit() {
                 <div className="field">Chiến dịch
                   <Select label="Chiến dịch" name="campaign" defaultValue={post?.campaign ?? ""} options={[{ value: "", label: "— Chưa gắn —" }, { value: "owner", label: "Chủ quán" }, { value: "gamer", label: "Cộng đồng game" }]} />
                 </div>
+              </>
+            )}
+            {type === "post" && (
+              <>
+                <div className="field">Đặc san khoa học
+                  <Select label="Đặc san khoa học" name="series_id" value={seriesId} onChange={setSeriesId} options={[{ value: "", label: "— Không thuộc đặc san —" }, ...series]} />
+                </div>
+                {seriesId ? (
+                  <>
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      <div className="field">Loại bài<Select label="Loại bài" name="paper.kind" defaultValue={paper.kind ?? "note"} options={[{ value: "note", label: "Ghi chú kỹ thuật" }, { value: "research", label: "Nghiên cứu" }, { value: "review", label: "Tổng quan tài liệu" }, { value: "tutorial", label: "Hướng dẫn thực nghiệm" }]} /></div>
+                      <label className="field">Bài số<input className="input" type="number" min={1} max={999} name="series_no" defaultValue={post?.series_no ?? ""} /></label>
+                    </div>
+                    <label className="field">Khai báo dùng AI<input className="input" name="paper.ai" placeholder="Ví dụ: Không dùng AI, hoặc AI viết nháp, tác giả kiểm lại" defaultValue={paper.ai ?? ""} /></label>
+                    <label className="field">Link số liệu <span className="font-normal text-muted">(không bắt buộc)</span><input className="input" type="url" name="paper.data_url" defaultValue={paper.data_url ?? ""} /></label>
+                    <label className="field">Link mã nguồn <span className="font-normal text-muted">(không bắt buộc)</span><input className="input" type="url" name="paper.code_url" defaultValue={paper.code_url ?? ""} /></label>
+                    <input type="hidden" name="paper.funding" value={paper.funding ?? ""} /><input type="hidden" name="paper.conflicts" value={paper.conflicts ?? ""} />
+                    {issues.length > 0 && <div className="rounded-xl bg-fill p-3 text-sm"><b>Kiểm chuẩn bài khoa học (theo bản đã lưu)</b><ul className="mt-1.5 grid list-disc gap-1 pl-5">{issues.map((x, i) => <li key={i} className={x.level === "error" ? "text-danger" : "text-muted"}>{x.lang.toUpperCase()}: {x.text}</li>)}</ul></div>}
+                  </>
+                ) : ["kind", "ai", "data_url", "code_url", "funding", "conflicts"].map((k) => <input key={k} type="hidden" name={`paper.${k}`} value={paper[k as keyof PaperInfo] ?? ""} />)}
               </>
             )}
             <div className="field">Trạng thái bài

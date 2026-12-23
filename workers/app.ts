@@ -94,12 +94,12 @@ export default {
     if (await moduleOn(context, "ai")) await fillSeoGaps(context).catch((e) => console.error("seo-fill", e));
     if (await moduleOn(context, "ai")) {
       const due = (await env.DB.prepare(`SELECT DISTINCT p.id FROM posts p JOIN post_translations t ON t.post_id = p.id
-        WHERE p.type = 'post' AND p.status = 'published' AND ${NOTE_DUE.replace(/author_note/g, "t.author_note")} AND length(t.body) > 200
+        WHERE p.type = 'post' AND p.status = 'published' AND p.series_id IS NULL AND ${NOTE_DUE.replace(/author_note/g, "t.author_note")} AND length(t.body) > 200
         ORDER BY p.published_at DESC LIMIT 2`).all<{ id: string }>()).results;
       if (tg.auto.notes) for (const r of due) await fillAuthorNotes(context, r.id, fmtDay(t));
       // Bản tiếng Anh: bài đã đăng chưa có bản en → AI dịch (2 bài/lượt, song song)
       const missing = (await env.DB.prepare(`SELECT p.id FROM posts p JOIN post_translations v ON v.post_id = p.id AND v.lang = 'vi'
-        WHERE p.type = 'post' AND p.status = 'published' AND NOT EXISTS (SELECT 1 FROM post_translations e WHERE e.post_id = p.id AND e.lang = 'en')
+        WHERE p.type = 'post' AND p.status = 'published' AND p.series_id IS NULL AND NOT EXISTS (SELECT 1 FROM post_translations e WHERE e.post_id = p.id AND e.lang = 'en')
         ORDER BY p.published_at DESC LIMIT 2`).all<{ id: string }>()).results;
       if (tg.auto.translate) await Promise.all(missing.map((r) => translatePost(context, r.id).catch((e) => console.error("translate", r.id, e))));
     }
@@ -112,7 +112,7 @@ export default {
 } satisfies ExportedHandler<Env>;
 
 const PRIVATE_PATH = /^\/+(admin|api|media|email|assets|__)/;
-const PUBLIC_SECTION = /^\/(en\/)?(blog|posters|p|chinh-sach|chuyen-nganh)(\/|$)/i;
+const PUBLIC_SECTION = /^\/(en\/)?(blog|posters|p|chinh-sach|chuyen-nganh|khoa-hoc)(\/|$)/i;
 
 function canonicalPath(path: string) {
   if (PRIVATE_PATH.test(path)) return path;

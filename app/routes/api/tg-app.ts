@@ -1,4 +1,5 @@
 // API cho Mini App quản trị trong Telegram: mỗi yêu cầu mang initData đã ký, chỉ người quản trị của bot được dùng.
+import { notReady } from "~/lib/science.server";
 import type { Route } from "./+types/tg-app";
 import { cfContext } from "~/lib/context";
 import { all, db, now, one, run } from "~/lib/db.server";
@@ -71,12 +72,14 @@ export async function action({ request, context }: Route.ActionArgs) {
     }
     case "publish":
       if (!owner) return J({ error: "Chỉ chủ site được đăng bài." }, 403);
+      { const why = await notReady(context, [body.id]); if (why) return J({ error: why }, 400); }
       await publishPost(context, body.id);
       return J({ ok: true });
     case "schedule": {
       if (!owner) return J({ error: "Chỉ chủ site được hẹn giờ đăng." }, 403);
       const w = parseWhen(body.when ?? "");
       if (!w || w.at <= t + 60) return J({ error: "Chưa hiểu thời điểm — thử “mai 8h”, “20h”, “15/12 9:00”." }, 400);
+      { const why = await notReady(context, [body.id]); if (why) return J({ error: why }, 400); }
       await run(d, "UPDATE posts SET status='scheduled', published_at=?, updated_at=? WHERE id=?", w.at, t, body.id);
       return J({ ok: true, at: w.at });
     }
@@ -187,7 +190,7 @@ export async function action({ request, context }: Route.ActionArgs) {
     }
     case "seoNow": {
       if (!owner) return J({ error: "Chỉ chủ site được dùng." }, 403);
-      const camp = body.campaign === "gamer" ? "gamer" : "owner";
+      const camp: "owner" | "gamer" = body.campaign === "gamer" ? "gamer" : "owner";
       await mutateTg(env, (cur) => ({ seoQueue: [...(cur.seoQueue ?? []), camp].slice(-4) }));
       return J({ ok: true });
     }

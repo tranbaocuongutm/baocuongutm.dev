@@ -1,0 +1,17 @@
+{
+  "slug": "esp32-thiet-bi-chay-pin",
+  "title": {
+    "vi": "ESP32 và thiết bị chạy pin",
+    "en": "ESP32 and battery-powered devices"
+  },
+  "summary": {
+    "vi": "Từ chọn chế độ ngủ, thiết kế nguồn đến bo mạch in cho một nút đo không dây chạy pin nhiều tháng.",
+    "en": "From sleep modes and power design to the printed board of a wireless sensor node that runs for months on a battery."
+  },
+  "questions": {
+    "vi": "Dòng trung bình thật sự của một nút đo ESP32 là bao nhiêu?\nMạch nguồn nào ít hao nhất khi thiết bị ngủ?\nBố trí bo mạch thế nào để sóng Wi-Fi không yếu đi?",
+    "en": "What is the real average current of an ESP32 sensor node?\nWhich power circuit wastes least while the device sleeps?\nHow should the board be laid out to keep Wi-Fi strong?"
+  },
+  "discipline": "dien-tu-vi-dieu-khien",
+  "status": "draft"
+}

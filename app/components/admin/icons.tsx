@@ -5,7 +5,7 @@ import {
   Settings, History, LayoutDashboard, User, Heading, Pilcrow, RectangleHorizontal, LayoutGrid, CircleHelp,
   ListTree, MoveVertical, Mail, SquarePlay, Plus, Minus, ArrowUp, ArrowDown, ArrowLeft, ArrowRight, Copy, Trash2,
   Undo2, Redo2, Eye, Link, Check, Star, ExternalLink, LogOut, Menu, ChevronRight, ChevronLeft, ChevronDown,
-  Sparkles, X, TriangleAlert, Search, Inbox, Send, Moon, Sun, SunMoon, CircleCheck, Bot,
+  Sparkles, X, TriangleAlert, Search, Inbox, Send, Moon, Sun, SunMoon, CircleCheck, Bot, FlaskConical,
   type LucideIcon,
 } from "lucide-react";
 
@@ -14,6 +14,7 @@ export const ICONS: Record<string, LucideIcon> = {
   home: House, pages: FileText, posts: Newspaper, poster: GalleryVerticalEnd, media: Image, images: Images,
   crm: Users, theme: Palette, ext: Puzzle, library: LibraryBig, users: UserCog, settings: Settings,
   audit: History, dashboard: LayoutDashboard, user: User, mail: Mail, inbox: Inbox,
+  science: FlaskConical,
   // khối trang
   heading: Heading, text: Pilcrow, image: Image, button: RectangleHorizontal, grid: LayoutGrid, help: CircleHelp,
   tree: ListTree, spacer: MoveVertical, play: SquarePlay, sparkle: Sparkles,

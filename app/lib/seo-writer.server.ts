@@ -116,7 +116,7 @@ ${research || "(không có — chỉ dùng kiến thức phổ biến, chắc ch
   if (!title || body.length < 1500) return { ok: false, error: "AI viết bài quá ngắn hoặc lỗi định dạng", campaign };
 
   // 4) SEO meta + lưu nháp
-  let seo: { title?: string; description?: string } | null = null;
+  let seo = null as { title?: string; description?: string } | null;
   try { seo = (await runAi(c, "seo", { lang: "vi", title, text: body.slice(0, 5000) })).data as typeof seo; } catch { /* bỏ qua */ }
   let excerpt = "";
   try { excerpt = (await runAi(c, "excerpt", { lang: "vi", text: body.slice(0, 4000) })).text.slice(0, 300); } catch { /* bỏ qua */ }

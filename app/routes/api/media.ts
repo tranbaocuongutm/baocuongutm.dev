@@ -18,11 +18,11 @@ export async function loader({ request, context }: Route.LoaderArgs) {
   return Response.json({ items: rows.map((r) => ({ ...r, url: mediaUrl(r.key) })) });
 }
 
-/** Khoá chưa dùng: thêm -2, -3… nếu trùng */
+/** Khoá chưa dùng: thêm -2, -3… nếu trùng. Không dùng LIKE: D1 giới hạn mẫu 50 byte, tên ảnh dài sẽ lỗi. */
 async function freeKey(context: Route.ActionArgs["context"], key: string) {
   const dot = key.lastIndexOf(".");
   const [stem, ext] = dot > key.lastIndexOf("/") ? [key.slice(0, dot), key.slice(dot)] : [key, ""];
-  const taken = new Set((await all<{ key: string }>(db(context), "SELECT key FROM media WHERE key = ? OR key LIKE ?", key, `${stem}-%${ext}`)).map((r) => r.key));
+  const taken = new Set((await all<{ key: string }>(db(context), "SELECT key FROM media WHERE key = ?1 OR substr(key, 1, length(?2)) = ?2", key, `${stem}-`)).map((r) => r.key));
   if (!taken.has(key)) return key;
   for (let n = 2; ; n++) if (!taken.has(`${stem}-${n}${ext}`)) return `${stem}-${n}${ext}`;
 }
@@ -58,7 +58,7 @@ export async function action({ request, context }: Route.ActionArgs) {
     }
     // Đổi tên tệp theo mô tả mới — chỉ khi chưa bài/trang nào chèn trực tiếp đường dẫn (không gãy link)
     let key = row.key;
-    const used = await one(db(context), "SELECT 1 FROM post_translations WHERE body LIKE ?1 UNION ALL SELECT 1 FROM pages WHERE draft LIKE ?1 UNION ALL SELECT 1 FROM page_versions WHERE content LIKE ?1 LIMIT 1", `%${row.key}%`).catch(() => ({ x: 1 }));
+    const used = await one(db(context), "SELECT 1 FROM post_translations WHERE instr(body, ?1) UNION ALL SELECT 1 FROM pages WHERE instr(draft, ?1) UNION ALL SELECT 1 FROM page_versions WHERE instr(content, ?1) LIMIT 1", row.key).catch(() => ({ x: 1 }));
     if (!used && (name || text) && row.mime.startsWith("image/")) key = await freeKey(context, mediaKey(row.key, name ?? text));
     const out = row.mime.startsWith("image/") ? stampImage(bytes, row.mime, imageMeta(author, text ?? titleFromFile(row.filename), text)) : bytes;
     await env(context).MEDIA.put(key, out, { httpMetadata: HTTP_META(row.mime) });

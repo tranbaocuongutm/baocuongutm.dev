@@ -4,7 +4,7 @@ import { mediaAbs } from "~/lib/media-url";
 import type { Route } from "./+types/rss";
 import { all, db } from "~/lib/db.server";
 import { isLang } from "~/lib/i18n";
-import { renderMarkdown } from "~/lib/markdown";
+import { renderPaper } from "~/lib/paper";
 
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
 const cdata = (s: string) => `<![CDATA[${s.replace(/]]>/g, "]]]]><![CDATA[>")}]]>`;
@@ -19,7 +19,7 @@ export async function loader({ request, context }: Route.LoaderArgs) {
      LEFT JOIN media m ON m.id = p.cover_media LEFT JOIN categories c ON c.id = p.category_id
      WHERE t.lang = ? AND p.type = 'post' AND p.status = 'published' AND p.published_at <= unixepoch() ORDER BY p.published_at DESC LIMIT 30`, lang);
   const items = posts.map((p) => {
-    const html = renderMarkdown(p.body).replace(/(src|href)="\//g, `$1="${site}/`);
+    const html = renderPaper(p.body, lang, { feed: true }).html.replace(/(src|href)="\//g, `$1="${site}/`);
     const cat = p.category ? (JSON.parse(p.category)[lang] ?? "") : "";
     return `<item><title>${esc(p.title)}</title><link>${base}/blog/${p.slug}</link><guid isPermaLink="true">${base}/blog/${p.slug}</guid><pubDate>${rfc822VN(p.published_at)}</pubDate><dc:creator>Trần Bảo Cường</dc:creator>${cat ? `<category>${esc(cat)}</category>` : ""}${p.excerpt ? `<description>${esc(p.excerpt)}</description>` : ""}${p.cover ? `<enclosure url="${mediaAbs(p.cover)}" type="image/${p.cover.endsWith(".png") ? "png" : p.cover.endsWith(".webp") ? "webp" : "jpeg"}" length="0"/>` : ""}<content:encoded>${cdata(html)}</content:encoded></item>`;
   }).join("");

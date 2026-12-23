@@ -10,6 +10,7 @@ import { Toasts } from "~/components/admin/ui";
 import { Icon } from "~/components/admin/icons";
 import { actions, useAppDispatch, useAppSelector } from "~/store";
 import { BRAND } from "~/lib/brand";
+import { PendingMutations } from "~/components/PendingMutations";
 
 export const middleware: Route.MiddlewareFunction[] = [authMiddleware];
 
@@ -25,6 +26,7 @@ const NAV: { sec?: string; to: string; k: AKey | string; icon: string; perm: Per
   { to: "/admin", k: "dashboard", icon: "dashboard", perm: "dashboard" },
   { sec: "Nội dung", to: "/admin/pages", k: "Trang", icon: "pages", perm: "pages.write" },
   { to: "/admin/posts", k: "posts", icon: "posts", perm: "posts.read", ext: "blog" },
+  { to: "/admin/series", k: "Đặc san khoa học", icon: "science", perm: "posts.publish", ext: "blog" },
   { to: "/admin/posters", k: "posters", icon: "poster", perm: "posters.write", ext: "posters" },
   { to: "/admin/library", k: "Thư viện khối", icon: "library", perm: "pages.write" },
   { to: "/admin/media", k: "media", icon: "media", perm: "media.write" },
@@ -61,6 +63,7 @@ export default function AdminLayout() {
   const label = (k: string) => (k.includes(" ") || /[A-ZĐ]/.test(k[0]) ? k : at(lang, k as AKey));
   return (
     <QueryClientProvider client={qc}>
+    <PendingMutations />
     <div className="admin min-h-dvh lg:grid lg:grid-cols-[248px_1fr]">
       <aside className={`glass fixed lg:sticky top-0 z-40 h-dvh w-[248px] border-r border-line px-3 py-3 sm:py-4 flex flex-col transition-transform ${open ? "translate-x-0" : "-translate-x-full lg:translate-x-0"}`}>
         <Link to="/admin" className="flex items-center gap-2 px-2 mb-3">

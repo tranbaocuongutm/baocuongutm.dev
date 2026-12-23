@@ -7,6 +7,7 @@ import { allPages, buildPaths, homePageId } from "~/lib/pages.server";
 import { images } from "~/lib/markdown";
 import { SPECIALTIES } from "~/lib/fields";
 import { fieldCounts, listReports } from "~/lib/reports.server";
+import { listSeries } from "~/lib/science.server";
 import { POLICIES, POLICY_LIST } from "~/content/policies";
 
 const SITE = "https://baocuongutm.dev";
@@ -34,6 +35,9 @@ export async function loader({ context }: Route.LoaderArgs) {
     const has = await Promise.all(LANGS.map(async (l) => [l, new Set(fieldCounts(await listReports(context, l)).map((f) => f.slug))] as const));
     SPECIALTIES.forEach((s) => group(Object.fromEntries(has.filter(([, set]) => set.has(s.slug)).map(([l]) => [l, localePath(l, `/chuyen-nganh/${s.slug}`)]))));
   }
+  group(Object.fromEntries(LANGS.map((l) => [l, localePath(l, "/khoa-hoc")])));
+  const inLang = await Promise.all(LANGS.map(async (l) => [l, await listSeries(context, { lang: l })] as const));
+  for (const s of inLang[0][1]) { const ls = inLang.filter(([, list]) => list.find((x) => x.id === s.id)?.n).map(([l]) => l); if (ls.length) group(Object.fromEntries(ls.map((l) => [l, localePath(l, `/khoa-hoc/${s.slug}`)])), s.updated_at); }
   cols.forEach((c) => group(Object.fromEntries(LANGS.map((l) => [l, localePath(l, `/posters/${c.slug}`)]))));
   const byPost = new Map<string, { paths: Partial<Record<Lang, string>>; at: number; imgs: Partial<Record<Lang, { loc: string; title: string }[]>> }>();
   for (const p of posts) {

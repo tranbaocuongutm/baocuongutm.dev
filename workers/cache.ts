@@ -93,16 +93,19 @@ async function renderAndStore(key: Request, render: () => Promise<Response>, ctx
   h.set("ETag", await etagOf(buf));
   h.set("x-cached-at", String(Date.now()));
   h.set("Cache-Control", `public, max-age=${MAX_S}`); // tuổi thọ trong Cache API (không gửi ra trình duyệt)
-  ctx.waitUntil(caches.default.put(key, new Response(buf, { status: 200, headers: h })));
+  ctx.waitUntil(edge().put(key, new Response(buf, { status: 200, headers: h })));
   return { status: 200, statusText: "OK", headers: h, body: buf, stream: null, bypass: false };
 }
+
+/** Kiểu DOM che mất `caches.default` của Workers */
+function edge() { return (caches as unknown as { default: Cache }).default; }
 
 export async function cachedPage(request: Request, url: URL, env: Env, ctx: ExecutionContext, render: () => Promise<Response>): Promise<Response> {
   const v = await contentVersion(env);
   // Khoá = bản build + phiên bản nội dung: deploy code mới hay sửa bài đều làm trang được dựng lại
   const build = (env as { CF_VERSION_METADATA?: { id: string } }).CF_VERSION_METADATA?.id.slice(0, 8) ?? "dev";
   const key = cacheKey(request, url, v, build);
-  const hit = await caches.default.match(key);
+  const hit = await edge().match(key);
   if (hit) {
     const age = (Date.now() - Number(hit.headers.get("x-cached-at") ?? 0)) / 1000;
     if (age > FRESH_S && !inflight.has(key.url)) {

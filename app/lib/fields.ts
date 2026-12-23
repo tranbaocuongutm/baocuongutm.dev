@@ -4,7 +4,7 @@ import type { L10n } from "./i18n";
 import { slugify } from "./slug";
 
 export type Specialty = { slug: string; name: L10n; desc: L10n; match: RegExp };
-export type Area = { id: "game" | "cafe" | "software"; name: L10n; specialties: Specialty[] };
+export type Area = { id: "game" | "cafe" | "software" | "science"; name: L10n; specialties: Specialty[] };
 
 export const AREAS: Area[] = [
   {
@@ -40,7 +40,30 @@ export const AREAS: Area[] = [
         desc: { vi: "Ứng dụng web và phần mềm đa nền tảng.", en: "Web apps and cross-platform software." } },
     ],
   },
+  // Bài khoa học vào chuyên ngành theo đặc san, không đoán theo tên bài
+  {
+    id: "science", name: { vi: "Khoa học và công nghệ", en: "Science and technology" },
+    specialties: [
+      { slug: "dien-tu-vi-dieu-khien", name: { vi: "Điện tử và vi điều khiển", en: "Electronics and microcontrollers" }, match: /^$/,
+        desc: { vi: "Mạch điện, bo mạch in, ESP32 và các hệ nhúng, từ nguyên lý tới đo kiểm.", en: "Circuits, printed boards, ESP32 and embedded systems, from principles to measurement." } },
+      { slug: "co-dien-tu-robot", name: { vi: "Cơ điện tử và tự động hoá", en: "Mechatronics and automation" }, match: /^$/,
+        desc: { vi: "Cảm biến, truyền động, điều khiển và robot.", en: "Sensing, actuation, control and robotics." } },
+      { slug: "toan-ung-dung", name: { vi: "Toán ứng dụng", en: "Applied mathematics" }, match: /^$/,
+        desc: { vi: "Mô hình, thống kê, tối ưu và phương pháp số cho bài toán thật.", en: "Modelling, statistics, optimisation and numerical methods for real problems." } },
+      { slug: "vat-ly-ung-dung", name: { vi: "Vật lý ứng dụng", en: "Applied physics" }, match: /^$/,
+        desc: { vi: "Nhiệt, chất lưu, quang và cơ học trong thiết bị thường gặp.", en: "Heat, fluids, optics and mechanics in everyday devices." } },
+      { slug: "hoa-hoc-ung-dung", name: { vi: "Hoá học ứng dụng", en: "Applied chemistry" }, match: /^$/,
+        desc: { vi: "Phản ứng, phân tích và vật liệu, kèm cách đo lặp lại được.", en: "Reactions, analysis and materials, with repeatable measurements." } },
+      { slug: "sinh-hoc-ung-dung", name: { vi: "Sinh học ứng dụng", en: "Applied biology" }, match: /^$/,
+        desc: { vi: "Vi sinh, di truyền và công nghệ sinh học.", en: "Microbiology, genetics and biotechnology." } },
+      { slug: "khoa-hoc-ca-phe", name: { vi: "Khoa học cà phê", en: "Coffee science" }, match: /^$/,
+        desc: { vi: "Rang, chiết xuất, nước pha và thiết bị cà phê, đo bằng số liệu.", en: "Roasting, extraction, water and equipment, backed by data." } },
+      { slug: "khoa-hoc-may-tinh", name: { vi: "Khoa học máy tính", en: "Computer science" }, match: /^$/,
+        desc: { vi: "Thuật toán, hệ thống, đồ hoạ và học máy.", en: "Algorithms, systems, graphics and machine learning." } },
+    ],
+  },
 ];
+export const DISCIPLINES = AREAS.find((a) => a.id === "science")!.specialties;
 
 export const SPECIALTIES = AREAS.flatMap((a) => a.specialties.map((s) => ({ ...s, area: a })));
 export const specialtyBySlug = (slug: string) => SPECIALTIES.find((s) => s.slug === slug);
@@ -50,7 +73,8 @@ const AREA_OF: Record<string, Area["id"]> = {
 };
 
 /** slug = đường dẫn bản tiếng Việt (nếu có) để hai ngôn ngữ luôn cùng chuyên ngành */
-export function classify(p: { slug: string; tags: string[]; category?: string | null; campaign?: string | null }): string {
+export function classify(p: { slug: string; tags: string[]; category?: string | null; campaign?: string | null; discipline?: string | null }): string {
+  if (p.discipline && DISCIPLINES.some((d) => d.slug === p.discipline)) return p.discipline;
   const id = AREA_OF[p.category ?? ""] ?? AREA_OF[p.campaign ?? ""] ?? (/ca-phe|quan-|cafe/.test(p.slug) ? "cafe" : /game|godot|pixel/.test(p.slug) ? "game" : "software");
   const list = AREAS.find((a) => a.id === id)!.specialties;
   const tags = p.tags.map((t) => slugify(t)).join(" ");

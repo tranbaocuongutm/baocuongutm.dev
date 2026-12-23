@@ -40,7 +40,7 @@ export async function action({ request, context }: Route.ActionArgs) {
   const keys = [`ip:${ip}`, `email:${email}`];
   if (await tooManyAttempts(context, keys)) return data({ error: "Sai quá nhiều lần. Thử lại sau 15 phút." }, { status: 429 });
 
-  const user = await one<{ id: string; password_hash: string; status: string }>(db(context), "SELECT id, password_hash, status FROM users WHERE email = ?", email);
+  const user = await one<{ id: string; email: string; name: string | null; password_hash: string; status: string }>(db(context), "SELECT id, email, name, password_hash, status FROM users WHERE email = ?", email);
   // vẫn băm khi không có user để thời gian phản hồi như nhau
   const ok = await verifyPassword(password, user?.password_hash ?? "pbkdf2$sha256$100000$AAAAAAAAAAAAAAAAAAAAAA$AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA");
   if (!user || !ok || user.status !== "active") {

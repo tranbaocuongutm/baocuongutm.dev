@@ -4,7 +4,8 @@ import { useBlocker, useNavigate, useParams, useSearchParams } from "react-route
 import { useQueryClient } from "@tanstack/react-query";
 import { Archive, CircleAlert, CircleCheck, Globe, ImageIcon, Rocket, Sparkles, Trash2, Undo2, X } from "lucide-react";
 import { LANGS, LANG_NAMES, localePath, type Lang } from "~/lib/i18n";
-import { renderMarkdown, wordCount } from "~/lib/markdown";
+import { wordCount } from "~/lib/markdown";
+import { PaperPreview } from "~/components/admin/PaperPreview";
 import { slugify } from "~/lib/slug";
 import { fmtDateTime, fmtDay, nowTs, parseVN } from "~/lib/time";
 import { seoChecks, seoScore } from "~/lib/seo-check";
@@ -182,7 +183,6 @@ function Editor({ id, data }: { id: string; data: EditData }) {
   ];
   const saveText = status === "published" ? "Lưu và đăng" : status === "scheduled" ? "Lưu và hẹn giờ" : isNew ? (isPost ? "Tạo bài" : "Tạo trang") : "Lưu";
 
-  const html = useMemo(() => (preview ? renderMarkdown(cur.body) : ""), [preview, cur.body]);
   const words = wordCount(cur.body);
   const checks = useMemo(() => (isPost ? seoChecks(cur, !!cover) : []), [isPost, cur, cover]);
   const score = seoScore(checks);
@@ -225,7 +225,7 @@ function Editor({ id, data }: { id: string; data: EditData }) {
             </div>}>
             {preview ? (
               cur.body.trim()
-                ? <Card><div className="prose-cms min-w-0 break-words [&_img]:h-auto [&_img]:max-w-full [&_pre]:overflow-x-auto [&_table]:block [&_table]:overflow-x-auto" dangerouslySetInnerHTML={{ __html: html }} /></Card>
+                ? <Card><PaperPreview body={cur.body} lang={lang} className="min-w-0 break-words [&_img]:h-auto [&_img]:max-w-full [&_pre]:overflow-x-auto [&_table]:block [&_table]:overflow-x-auto" /></Card>
                 : <Card><p className="py-6 text-center text-[14px] text-muted">Chưa có nội dung để xem.</p></Card>
             ) : (
               <textarea className="input min-h-[55dvh] w-full !text-[16px]" value={cur.body} maxLength={200000} aria-label="Nội dung bài"

@@ -22,7 +22,7 @@ export const pick = (v: L10n | string | null | undefined, lang: Lang) =>
 
 const dict = {
   vi: {
-    "nav.home": "Trang chủ", "nav.fields": "Chuyên ngành", "nav.blog": "Báo cáo", "nav.contact": "Liên hệ",
+    "nav.home": "Trang chủ", "nav.fields": "Chuyên ngành", "nav.science": "Khoa học", "nav.blog": "Báo cáo", "nav.contact": "Liên hệ",
     "home.doing": "Đang làm", "home.try": "chơi thử", "home.swipe": "Kéo ngang để xem tiếp",
     "home.latest": "Bài viết mới", "home.allPosts": "Xem tất cả báo cáo",
     "blog.title": "Thư viện báo cáo", "blog.empty": "Chưa có báo cáo nào.", "blog.read": "Đọc tiếp",
@@ -36,7 +36,7 @@ const dict = {
     "poster.prev": "Poster trước", "poster.next": "Poster sau",
   },
   en: {
-    "nav.home": "Home", "nav.fields": "Fields", "nav.blog": "Reports", "nav.contact": "Contact",
+    "nav.home": "Home", "nav.fields": "Fields", "nav.science": "Science", "nav.blog": "Reports", "nav.contact": "Contact",
     "home.doing": "Now building", "home.try": "play it", "home.swipe": "Swipe to see more",
     "home.latest": "Latest posts", "home.allPosts": "See all reports",
     "blog.title": "Report library", "blog.empty": "No reports yet.", "blog.read": "Read more",

@@ -1,5 +1,6 @@
 // Bot Telegram làm bảng điều khiển: đăng bài, hẹn giờ, việc cần làm, nhắc lịch, xem khách/thư, bật tắt việc tự động.
 // Chỉ người quản trị (chat đã kết nối) mới dùng được; người lạ được mời gửi lời nhắn qua form.
+import { notReady } from "~/lib/science.server";
 import { sendPwLink } from "~/lib/pw-link.server";
 import type { RouterContextProvider } from "react-router";
 import { cfContext } from "./context";
@@ -227,6 +228,8 @@ async function onCallback(c: Ctx, q: NonNullable<Update["callback_query"]>) {
     if (a === "v") return show(await postCard(c, b));
     if (a === "pub") {
       if (!owner) return answer("Chỉ chủ site được đăng bài.");
+      const why = await notReady(c, [b]);
+      if (why) { await answer("Bài chưa đạt chuẩn"); return send(c, chat, esc(why)); }
       await publishPost(c, b);
       await answer("Đã đăng!");
       return edit(c, chat, mid, ...(await postCard(c, b)));
@@ -278,7 +281,7 @@ async function onCallback(c: Ctx, q: NonNullable<Update["callback_query"]>) {
   if (kind === "c") {
     if (me.role !== "owner") return answer("Chỉ chủ site được đổi.");
     if (a === "seonow" && (b === "owner" || b === "gamer")) {
-      await mutateTg(env, (cur) => ({ seoQueue: [...(cur.seoQueue ?? []), b].slice(-4) }));
+      await mutateTg(env, (cur) => ({ seoQueue: [...(cur.seoQueue ?? []), b as "owner" | "gamer"].slice(-4) }));
       return answer(`Đã nhận: bài ${campaignLabel(b)}. Vài phút nữa bot gửi bản nháp để bạn duyệt.`);
     }
     const key = a as keyof TgConfig["auto"];
@@ -606,6 +609,8 @@ async function schedulePost(c: Ctx, chat: number, id: string, text: string) {
     await setPending(c, chat, { kind: "schedule", id, at: now() });
     return send(c, chat, "Mình chưa hiểu thời điểm này. Thử: <code>20h</code>, <code>mai 8h30</code>, <code>15/12 9:00</code> (hoặc /cancel).");
   }
+  const why = await notReady(c, [id]);
+  if (why) return send(c, chat, esc(why));
   await run(db(c), "UPDATE posts SET status='scheduled', published_at=?, updated_at=? WHERE id=?", w.at, now(), id);
   return send(c, chat, `Đã hẹn đăng lúc <b>${fmtDateTime(w.at)}</b>. Bot sẽ báo khi bài lên sóng.`, (await postCard(c, id))[1]);
 }
@@ -696,7 +701,7 @@ async function statsView(c: Ctx): Promise<[string, Kb]> {
     one<{ n: number; w: number }>(d, "SELECT COUNT(*) n, SUM(created_at > ?) w FROM crm_contacts", week),
     one<{ n: number }>(d, "SELECT COUNT(*) n FROM email_messages WHERE direction = 'in' AND is_read = 0 AND status != 'spam'"),
     one<{ n: number; late: number }>(d, "SELECT COUNT(*) n, SUM(due_at IS NOT NULL AND due_at < ?) late FROM tasks WHERE done = 0", t),
-    one<{ n: number }>(d, `SELECT COUNT(*) n FROM posts p WHERE p.type='post' AND p.status='published' AND NOT EXISTS (SELECT 1 FROM post_translations e WHERE e.post_id = p.id AND e.lang = 'en')`),
+    one<{ n: number }>(d, `SELECT COUNT(*) n FROM posts p WHERE p.type='post' AND p.status='published' AND p.series_id IS NULL AND NOT EXISTS (SELECT 1 FROM post_translations e WHERE e.post_id = p.id AND e.lang = 'en')`),
   ]);
   const by = Object.fromEntries(posts.map((r) => [r.status, r.n]));
   const html = `<b>Tổng quan baocuongutm.dev</b>

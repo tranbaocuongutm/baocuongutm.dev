@@ -12,6 +12,7 @@ import { BRAND } from "~/lib/brand";
 /** Đổi URL hiện tại sang ngôn ngữ khác (blog có slug riêng → về trang blog) */
 function switchPath(pathname: string, from: Lang, to: Lang) {
   let rest = from === DEFAULT_LANG ? pathname : pathname.replace(new RegExp(`^/${from}`), "") || "/";
+  if (/^\/khoa-hoc\/.+/.test(rest)) return localePath(to, rest);
   if (/^\/blog\/.+/.test(rest) || /^\/p\/.+/.test(rest)) rest = "/blog";
   // trang dựng bằng khối dùng chung đường dẫn cho mọi ngôn ngữ
   return localePath(to, rest);
@@ -54,7 +55,7 @@ export default function SiteLayout() {
   const links = [
     { to: localePath(lang), label: t(lang, "nav.home"), end: true },
     ...nav.map((n) => ({ to: localePath(lang, n.path), label: n.title, end: false })),
-    ...(blogOn ? [{ to: localePath(lang, "/chuyen-nganh"), label: t(lang, "nav.fields"), end: false }, { to: localePath(lang, "/blog"), label: t(lang, "nav.blog"), end: false }] : []),
+    ...(blogOn ? [{ to: localePath(lang, "/khoa-hoc"), label: t(lang, "nav.science"), end: false }, { to: localePath(lang, "/chuyen-nganh"), label: t(lang, "nav.fields"), end: false }, { to: localePath(lang, "/blog"), label: t(lang, "nav.blog"), end: false }] : []),
   ];
   const linkCls = ({ isActive }: { isActive: boolean }) =>
     `rounded-full px-3.5 py-1.5 text-sm font-medium transition-colors ${isActive ? "bg-ink text-bg" : "text-ink/75 hover:bg-fill hover:text-ink"}`;

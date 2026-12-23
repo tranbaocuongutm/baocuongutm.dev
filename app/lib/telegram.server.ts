@@ -174,7 +174,7 @@ export async function tgVerifyInit(env: object, initData: string, maxAge = 86400
   p.delete("hash");
   const dcs = [...p].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)).map(([k, v]) => `${k}=${v}`).join("\n");
   const enc = new TextEncoder();
-  const hmac = async (key: ArrayBuffer | Uint8Array, data: string) =>
+  const hmac = async (key: BufferSource, data: string) =>
     crypto.subtle.sign("HMAC", await crypto.subtle.importKey("raw", key, { name: "HMAC", hash: "SHA-256" }, false, ["sign"]), enc.encode(data));
   const secret = await hmac(enc.encode("WebAppData"), t);
   const sig = new Uint8Array(await hmac(secret, dcs));

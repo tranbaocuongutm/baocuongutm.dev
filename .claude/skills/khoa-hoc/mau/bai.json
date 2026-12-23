@@ -1,0 +1,26 @@
+{
+  "series": "esp32-thiet-bi-chay-pin",
+  "series_no": 1,
+  "discipline": "dien-tu-vi-dieu-khien",
+  "tags": [
+    "esp32",
+    "vi điều khiển",
+    "pin",
+    "i2c"
+  ],
+  "paper": {
+    "kind": "note",
+    "ai": "AI (Claude) tìm tài liệu, tính toán và viết nháp từ datasheet của hãng."
+  },
+  "cover_alt": "Sơ đồ mạch ESP32 nối cảm biến BME280 trên nền xanh đậm",
+  "bia": {
+    "hinh": 1
+  },
+  "vi": {
+    "title": "ESP32 ngủ sâu: pin 2000 mAh trụ được bao lâu?",
+    "slug": "esp32-ngu-sau-thoi-luong-pin",
+    "excerpt": "Tính dòng trung bình của nút đo nhiệt độ dùng ESP32 và BME280 từ số liệu của hãng. Đo mỗi 10 phút thì pin 2000 mAh trụ khoảng 222 ngày, và Wi-Fi mới là phần tốn điện nhất.",
+    "seo_title": "ESP32 ngủ sâu: pin 2000 mAh trụ bao lâu?",
+    "seo_desc": "Cách tính thời lượng pin cho ESP32 ngủ sâu: công thức, mạch BME280, điện trở I2C và biểu đồ. Đo mỗi 10 phút trụ khoảng 222 ngày."
+  }
+}

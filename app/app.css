@@ -259,3 +259,68 @@ a.poster:hover .cta { transform: translateX(-50%) translateY(-.6cqw); }
 :root.tg .btn { min-height: 44px; }
 :root.tg .btn-primary { color: var(--accent-ink); }
 @keyframes tg-in { from { opacity: 0; } }
+
+/* ── Nút đang chờ (app/components/Pending.tsx gắn data-loading): vòng quay thay chữ, giữ nguyên bề rộng, chặn bấm lặp ── */
+[data-loading] { position: relative; pointer-events: none; cursor: progress; }
+[data-loading] > * { opacity: .25; }
+[data-loading]::after {
+  content: ""; position: absolute; inset: 0; margin: auto; width: 1.15em; height: 1.15em; border-radius: 50%;
+  border: 2px solid currentColor; border-top-color: transparent; animation: btn-spin .7s linear infinite; opacity: 1;
+}
+.btn[data-loading], button.inline-flex[data-loading] { color: transparent !important; }
+.btn[data-loading]::after, button.inline-flex[data-loading]::after { border-color: var(--ink); border-top-color: transparent; }
+.btn-primary[data-loading]::after, .btn-dark[data-loading]::after { border-color: #fff; border-top-color: transparent; }
+@keyframes btn-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { [data-loading]::after { animation: btn-spin 2.4s linear infinite !important; } }
+
+/* ── Bài khoa học: công thức, hình vẽ kỹ thuật, chú thích, tài liệu tham khảo ── */
+:root { --c1: #2f6fdb; --c2: #d4552b; --c3: #16876a; --c4: #9a5fc4; --c5: #b07a10; --c6: #5b6472; }
+:root[data-mode=dark] { --c1: #7aa9ff; --c2: #ff8f66; --c3: #4fcfa6; --c4: #c79bec; --c5: #e6b450; --c6: #a5afbd; }
+@media (prefers-color-scheme: dark) { :root:not([data-mode=light]) { --c1: #7aa9ff; --c2: #ff8f66; --c3: #4fcfa6; --c4: #c79bec; --c5: #e6b450; --c6: #a5afbd; } }
+.fig-scroll { overflow-x: auto; max-width: 100%; }
+.prose-cms .eq { display: flex; align-items: center; gap: .75rem; scroll-margin-top: 6rem; }
+.prose-cms .eq > .fig-scroll { flex: 1; min-width: 0; }
+.prose-cms .eq .katex-display { margin: .35em 0; }
+.prose-cms .eq-n { flex-shrink: 0; font-variant-numeric: tabular-nums; }
+.prose-cms .katex { font-size: 1.1em; }
+.prose-cms figure.sci { margin-block: 2rem; scroll-margin-top: 6rem; }
+.prose-cms figure.sci svg { display: block; width: 100%; height: auto; margin-inline: auto; color: var(--ink); }
+.prose-cms figure.sci figcaption, .prose-cms .tbl-cap { text-align: left; font-size: 14px; line-height: 1.5; color: var(--muted); }
+.prose-cms figure.sci figcaption b, .prose-cms .tbl-cap b { color: var(--ink); }
+.prose-cms .tbl-cap { margin-bottom: -.75rem; scroll-margin-top: 6rem; }
+.prose-cms .fig-src { display: block; }
+.sci svg text { font: 13px var(--font), Inter, sans-serif; fill: var(--ink); }
+.sci svg .tick, .sci svg .elab { font-size: 12px; fill: var(--muted); }
+.sci svg .ref { font-weight: 600; }
+.sci svg .pin { font-size: 11px; }
+.sci svg .grid { stroke: var(--line); fill: none; }
+.sci svg .axis { stroke: var(--muted); fill: none; }
+.sci svg .err { stroke: var(--ink); fill: none; stroke-width: 1.4; }
+.sci svg .ic { fill: var(--paper); stroke: var(--ink); stroke-width: 1.5; }
+.sci svg .edge { stroke: var(--muted); fill: none; stroke-width: 1.5; }
+.sci svg .elab { paint-order: stroke; stroke: var(--bg); stroke-width: 4px; }
+.sci svg .sch { stroke: var(--ink); stroke-width: 1.6; fill: none; stroke-linejoin: round; stroke-linecap: round; }
+.sci svg .sch text { stroke: none; font-size: 12px; }
+.sci svg .sch .solid { fill: var(--ink); stroke: none; }
+.sci svg .sch .hollow { fill: var(--bg); }
+.sci svg .wir .pad { fill: var(--c5); stroke: var(--ink); stroke-width: 1; }
+.sci svg .wave { stroke: var(--c1); stroke-width: 2; fill: none; stroke-linejoin: round; }
+.sci svg .bus { fill: color-mix(in srgb, var(--c1) 12%, transparent); stroke: var(--c1); stroke-width: 1.5; }
+.sci svg .unk { fill: var(--fill); stroke: var(--muted); stroke-width: 1.5; stroke-dasharray: 3 3; }
+.sci svg .board { fill: #14513f; stroke: #0c3327; stroke-width: 1.5; }
+.sci svg .tr { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.sci svg .tr.cu-t { stroke: #e0913f; } .sci svg .tr.cu-b { stroke: #5aa3e8; }
+.sci svg .zone { opacity: .35; } .sci svg .zone.cu-t { fill: #e0913f; } .sci svg .zone.cu-b { fill: #5aa3e8; }
+.sci svg .pd { fill: #d9c27a; } .sci svg .hole { fill: var(--bg); } .sci svg .hole.edge { stroke: #d9c27a; stroke-width: 1.5; }
+.sci svg .silk { fill: none; stroke: #f2f4ef; stroke-width: 1.1; } .sci svg .silk-t { fill: #f2f4ef; font-size: 10px; }
+.prose-cms .fig-data { font-size: 14px; } .prose-cms .fig-data summary { cursor: pointer; padding-block: .5rem; color: var(--muted); }
+.prose-cms .fig-data td, .prose-cms .fig-data th { font-variant-numeric: tabular-nums; }
+.prose-cms .seq { font: 13px/1.9 var(--font-mono); white-space: nowrap; } .prose-cms .seq .n { display: inline-block; width: 4.5ch; margin-right: 1.5ch; text-align: right; color: var(--muted); }
+.prose-cms .seq mark, .prose-cms .seq-info mark { color: inherit; background: color-mix(in srgb, var(--m) 28%, transparent); }
+.prose-cms .seq-info { margin-top: .5rem; font-size: 14px; color: var(--muted); }
+.prose-cms .mol { text-align: center; } .prose-cms .mol svg { max-width: 360px; max-height: 260px; }
+.prose-cms .bad, .prose-cms .fig-bad { color: var(--danger); } .prose-cms .fig-bad { border: 1px solid currentColor; border-radius: 8px; padding: .75rem 1rem; font-size: 14px; }
+.prose-cms a.cite, .prose-cms sup.note a { text-decoration: none; font-variant-numeric: tabular-nums; }
+.prose-cms a.cite, .prose-cms sup.note, .prose-cms .refs li, .prose-cms .notes li { scroll-margin-top: 6rem; }
+.prose-cms .refs ol, .prose-cms .notes ol { margin-top: 1rem; font-size: 15px; line-height: 1.6; overflow-wrap: anywhere; }
+.prose-cms .refs li:target, .prose-cms .notes li:target { background: color-mix(in srgb, var(--accent) 12%, transparent); }

@@ -4,7 +4,11 @@ import type { Route } from "./+types/post";
 import { localePath, pick, resolveLang, t, type Lang } from "~/lib/i18n";
 import { getPublishedBySlug } from "~/lib/posts.server";
 import { requireModule } from "~/lib/site.server";
-import { faqs, images, plainText, readingMinutes, renderMarkdown, toc, wordCount } from "~/lib/markdown";
+import { faqs, images, plainText, readingMinutes, toc, wordCount } from "~/lib/markdown";
+import { doiUrl, KINDS, renderPaper, type PaperInfo } from "~/lib/paper";
+import { listSeries } from "~/lib/science.server";
+import { Molecules } from "~/components/site/Molecules";
+import katexCss from "katex/dist/katex.min.css?url";
 import { mediaUrl } from "~/lib/media.server";
 import { mediaSrcAbs } from "~/lib/media-url";
 import { json } from "~/lib/db.server";
@@ -30,11 +34,19 @@ export async function loader({ params, context }: Route.LoaderArgs) {
   const area = (slug: string) => specialtyBySlug(slug)?.area.id;
   const near = (r: Report) => (r.field === field?.slug ? 2 : area(r.field) === field?.area.id ? 1 : 0);
   const related = all.filter((r) => r.id !== post.post_id).sort((a, b) => near(b) - near(a)).slice(0, 3);
+  // Bài thuộc đặc san đã đăng: thông tin công bố + bài trước/sau
+  const s = post.series_id ? (await listSeries(context, { lang })).find((x) => x.id === post.series_id) : undefined;
+  const mates = s ? all.filter((r) => r.series_id === s.id).sort((a, b) => (a.series_no ?? 999) - (b.series_no ?? 999) || a.published_at - b.published_at) : [], at = mates.findIndex((r) => r.id === post.post_id);
+  const info = json<PaperInfo>(post.paper, {}), brief = (r?: Report) => (r ? { slug: r.slug, title: r.title } : null);
+  const sci = s ? { slug: s.slug, title: pick(s.title, lang), issue: s.issue, no: post.series_no ?? at + 1, kind: info.kind ? KINDS[info.kind][lang] : null, info, prev: brief(mates[at - 1]), next: brief(mates[at + 1]) } : null;
+  const paper = renderPaper(post.body, lang);
   return {
+    sci, hasMath: paper.hasMath, hasMolecule: paper.hasMolecule,
+    citations: paper.refs.map((x) => ({ "@type": "CreativeWork", name: x.title, author: x.authors, datePublished: x.year ? String(x.year) : undefined, url: x.doi ? doiUrl(x.doi) : x.url })),
     lang, tags, related, field: field ? { slug: field.slug, name: pick(field.name, lang) } : null,
     post: {
-      ...post, html: renderMarkdown(post.body), minutes: readingMinutes(post.body), words: wordCount(post.body),
-      cover: mediaUrl(post.cover_key), category, toc: toc(post.body), faqs: faqs(post.body),
+      ...post, html: paper.html, minutes: readingMinutes(post.body), words: wordCount(post.body),
+      cover: mediaUrl(post.cover_key), category, toc: [...toc(post.body), ...(paper.refs.length ? [{ id: "tai-lieu-tham-khao", text: lang === "vi" ? "Tài liệu tham khảo" : "References" }] : [])], faqs: faqs(post.body),
       images: images(post.body).map((i) => mediaSrcAbs(i.src)), summary: plainText(post.body).slice(0, 300),
     },
     alternates: Object.fromEntries(alternates.map((a) => [a.lang, localePath(a.lang as Lang, `/blog/${a.slug}`)])) as Partial<Record<Lang, string>>,
@@ -49,13 +61,18 @@ export const meta: Route.MetaFunction = ({ loaderData: d, matches }) => {
   const url = SITE + localePath(lang, `/blog/${post.slug}`);
   const desc = post.seo_desc || post.excerpt || post.summary.slice(0, 158);
   const imgs = [post.cover, ...post.images].filter(Boolean).map((i) => abs(i!));
-  return seo({
+  const tag = (name: string, content?: string | null) => (content ? [{ name, content }] : []);
+  return [
+    ...(d.hasMath ? [{ tagName: "link", rel: "stylesheet", href: katexCss }] : []),
+    // Thẻ để công cụ quản lý tài liệu (Zotero, Mendeley…) nhận đúng bài
+    ...(d.sci ? [...tag("citation_title", post.title), ...tag("citation_author", name), ...tag("citation_publication_date", isoVN(post.published_at).slice(0, 10).replaceAll("-", "/")), ...tag("citation_journal_title", d.sci.title), ...tag("citation_issue", String(d.sci.issue)), ...tag("citation_language", lang), ...tag("citation_public_url", url), ...tag("citation_keywords", d.tags.map((g) => g.name).join("; "))] : []),
+    ...seo({
     title: post.seo_title || post.title, description: desc, lang, path: `/blog/${post.slug}`,
     image: post.cover ?? undefined, imageAlt: post.title, type: "article", alternates: d.alternates,
     article: { published: post.published_at, modified: post.updated_at, author: name, section: post.category, tags: d.tags.map((g) => g.name) },
     jsonLd: [
       {
-        "@type": "BlogPosting", "@id": `${url}#article`, mainEntityOfPage: url, url,
+        "@type": d.sci ? "TechArticle" : "BlogPosting", citation: d.citations.length ? d.citations : undefined, "@id": `${url}#article`, mainEntityOfPage: url, url,
         headline: post.title.slice(0, 110), alternativeHeadline: post.seo_title || undefined, description: desc,
         image: imgs.length ? imgs : undefined, inLanguage: lang,
         datePublished: isoVN(post.published_at), dateModified: isoVN(post.updated_at),
@@ -70,17 +87,17 @@ export const meta: Route.MetaFunction = ({ loaderData: d, matches }) => {
       personLd(name, (root?.site.socials ?? []).map((s) => s.url)),
       websiteLd(lang),
     ],
-  });
+  })];
 };
 
 export default function Post() {
-  const { lang, post, alternates, tags, related, field } = useLoaderData<typeof loader>();
+  const { lang, post, alternates, tags, related, field, sci, hasMolecule } = useLoaderData<typeof loader>();
   const vi = lang === "vi";
   const other = (Object.keys(alternates) as Lang[]).find((l) => l !== lang);
   const updated = post.updated_at - post.published_at > 86400;
   const author = post.author ?? "Trần Bảo Cường";
   const contents = (
-    <ol className="grid list-decimal gap-1.5 pl-5 text-sm marker:text-muted">
+    <ol className="grid list-decimal gap-1.5 pl-7 text-sm marker:text-muted">
       {post.toc.map((h) => <li key={h.id}><a href={`#${h.id}`} className="text-ink/80 hover:text-accent hover:underline">{h.text}</a></li>)}
     </ol>
   );
@@ -89,11 +106,13 @@ export default function Post() {
       <article className="grid lg:grid-cols-[minmax(0,1fr)_260px] lg:gap-x-14">
         <header className="min-w-0 border-b border-line pb-6 sm:pb-8 lg:col-span-2">
           <nav aria-label="Breadcrumb" className="flex flex-wrap gap-x-2 text-sm text-muted">
-            <Link to={localePath(lang, "/chuyen-nganh")} className="py-1 hover:text-ink hover:underline">{t(lang, "nav.fields")}</Link>
-            {field && <><span aria-hidden className="py-1">/</span><Link to={localePath(lang, `/chuyen-nganh/${field.slug}`)} className="py-1 font-medium text-accent hover:underline">{field.name}</Link></>}
+            {sci ? <><Link to={localePath(lang, "/khoa-hoc")} className="py-1 hover:text-ink hover:underline">{t(lang, "nav.science")}</Link><span aria-hidden className="py-1">/</span><Link to={localePath(lang, `/khoa-hoc/${sci.slug}`)} className="py-1 font-medium text-accent hover:underline">{sci.title}</Link></>
+              : <Link to={localePath(lang, "/chuyen-nganh")} className="py-1 hover:text-ink hover:underline">{t(lang, "nav.fields")}</Link>}
+            {!sci && field && <><span aria-hidden className="py-1">/</span><Link to={localePath(lang, `/chuyen-nganh/${field.slug}`)} className="py-1 font-medium text-accent hover:underline">{field.name}</Link></>}
           </nav>
           <h1 className="mt-2 max-w-[24ch] font-serif text-[28px] font-semibold leading-[1.2] tracking-tight text-pretty sm:max-w-[30ch] sm:text-[42px]">{post.title}</h1>
           <p className="mt-4 font-medium">{author}</p>
+          {sci && <p className="mt-1 text-sm text-muted">{sci.kind && `${sci.kind}. `}{vi ? `Đặc san số ${sci.issue}, bài ${sci.no}` : `Issue ${sci.issue}, paper ${sci.no}`}</p>}
           <p className="mt-1 text-sm text-muted">
             {vi ? "Đăng" : "Published"} <time className="tabular-nums" dateTime={isoVN(post.published_at)}>{fmtDay(post.published_at)}</time>
             {updated && <>, {vi ? "cập nhật" : "updated"} <time className="tabular-nums" dateTime={isoVN(post.updated_at)}>{fmtDay(post.updated_at)}</time></>}
@@ -120,6 +139,8 @@ export default function Post() {
             {post.cover && <img src={post.cover} alt={post.title} width={1200} height={630} className="mt-6 aspect-[1200/630] w-full rounded-xl border border-line object-cover sm:mt-8" decoding="async" fetchPriority="high" />}
             {post.translated_by === "ai" && <p className="mt-4 text-sm text-muted">{t(lang, "blog.machine")}</p>}
             <div className="prose-cms prose-report mt-6 sm:mt-8" dangerouslySetInnerHTML={{ __html: post.html }} />
+            {hasMolecule && <Molecules dep={post.html} />}
+            {sci && <PaperFacts info={sci.info} lang={lang} />}
             {post.author_note && (
               <section className="mt-6 rounded-2xl border border-accent/20 bg-accent/5 p-4 sm:mt-10 sm:p-6" aria-labelledby="loi-binh">
                 <div className="mb-3 flex items-center gap-3">
@@ -146,6 +167,11 @@ export default function Post() {
         )}
       </article>
       <div className="max-w-[720px]">
+        {sci && (sci.prev || sci.next) && (
+          <nav aria-label={vi ? "Bài trong đặc san" : "Papers in this issue"} className="mt-10 grid gap-x-8 sm:grid-cols-2">
+            {([[sci.prev, vi ? "Bài trước" : "Previous paper"], [sci.next, vi ? "Bài tiếp theo" : "Next paper"]] as const).map(([p, label]) => p && <Link key={label} to={localePath(lang, `/blog/${p.slug}`)} className="group border-t border-line py-4"><span className="block text-sm text-muted">{label}</span><span className="font-serif text-lg font-semibold leading-snug group-hover:text-accent group-hover:underline">{p.title}</span></Link>)}
+          </nav>
+        )}
         {related.length > 0 && (
           <section className="mt-10 sm:mt-14">
             <h2 className="mb-4 font-serif text-2xl font-semibold tracking-tight">{t(lang, "blog.related")}</h2>
@@ -155,5 +181,18 @@ export default function Post() {
         <Subscribe source={"post:" + post.slug} lang={vi ? "vi" : "en"} defaultSegments={post.campaign === "owner" || post.campaign === "gamer" ? [post.campaign] : undefined} />
       </div>
     </div>
+  );
+}
+
+/** Thông tin công bố: dùng AI, số liệu, mã nguồn, tài trợ, xung đột lợi ích */
+function PaperFacts({ info, lang }: { info: PaperInfo; lang: Lang }) {
+  const vi = lang === "vi", link = (u?: string) => (u && /^https?:\/\//.test(u) ? <a href={u} target="_blank" rel="noopener" className="font-medium text-accent underline-offset-4 hover:underline [overflow-wrap:anywhere]">{u}</a> : null);
+  const rows = ([[vi ? "Sử dụng AI" : "AI use", info.ai], [vi ? "Số liệu" : "Data", link(info.data_url)], [vi ? "Mã nguồn" : "Code", link(info.code_url)], [vi ? "Tài trợ" : "Funding", info.funding], [vi ? "Xung đột lợi ích" : "Competing interests", info.conflicts]] as const).filter(([, v]) => v);
+  if (!rows.length) return null;
+  return (
+    <section className="mt-10 border-t border-line pt-6" aria-labelledby="cong-bo">
+      <h2 id="cong-bo" className="font-serif text-xl font-semibold">{vi ? "Thông tin công bố" : "Declarations"}</h2>
+      <dl className="mt-3 grid gap-x-6 gap-y-1 text-[15px] sm:grid-cols-[150px_minmax(0,1fr)] sm:gap-y-2.5">{rows.map(([k, v]) => <div key={k} className="contents"><dt className="font-semibold">{k}</dt><dd className="mb-2 text-ink/85 sm:mb-0">{v}</dd></div>)}</dl>
+    </section>
   );
 }

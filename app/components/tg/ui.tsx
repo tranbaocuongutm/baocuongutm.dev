@@ -171,7 +171,7 @@ export function MainAction({ text, onClick, enabled = true, loading = false, vis
 }
 
 // ───────── Trạng thái tải / lỗi / rỗng ─────────
-export function Sk({ h = 16, w = "100%", r = 8, className }: { h?: number; w?: number | string; r?: number; className?: string }) {
+export function Sk({ h = 16, w = "100%", r = 8, className }: { h?: number | string; w?: number | string; r?: number; className?: string }) {
   return <div className={cx("shrink-0 animate-pulse bg-fill", className)} style={{ height: h, width: w, borderRadius: r }} />;
 }
 /** Khung chờ dạng danh sách — đúng chiều cao Row để không nhảy khi dữ liệu về */

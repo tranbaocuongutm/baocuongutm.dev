@@ -1,4 +1,5 @@
 // Lớp nền app quản trị Telegram (không giao diện): Telegram WebApp, gọi máy chủ, kiểu dữ liệu.
+import { keepPressed } from "~/components/Pending";
 import { useEffect, useRef, useState } from "react";
 import type { Role } from "~/lib/perms";
 
@@ -27,7 +28,7 @@ export const haptic = (k: "ok" | "err" | "tap") => {
 };
 export const confirmTg = (msg: string) => new Promise<boolean>((res) => {
   const t = tg();
-  if (t?.showConfirm && t.isVersionAtLeast?.("6.2")) t.showConfirm(msg, res); else res(window.confirm(msg));
+  if (t?.showConfirm && t.isVersionAtLeast?.("6.2")) t.showConfirm(msg, (ok) => { keepPressed(); res(ok); }); else res(window.confirm(msg));
 });
 
 // ───────── Kiểu dữ liệu ─────────
@@ -78,7 +79,7 @@ export type AdmOpts = {
   /** Gửi thân JSON (cho API nhận JSON như "ai") → gọi action */
   json?: unknown;
   /** Phương thức đặc biệt cho API REST (vd. ảnh: PATCH sửa mô tả, DELETE xoá) */
-  method?: "PATCH" | "DELETE";
+  method?: "POST" | "PATCH" | "DELETE";
   ms?: number;
 };
 export type AdmResult<T> = { data: T; redirect?: string; text?: string; status: number };

@@ -12,12 +12,15 @@ import { isRoot, parentOf, TABS, tabOf } from "~/components/tg/nav";
 
 export const meta = () => [{ title: "Quản trị · baocuongutm.dev" }, { name: "robots", content: "noindex" }, { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" }];
 
+import { PendingMutations } from "~/components/PendingMutations";
+
 type Phase = "wait" | "ok" | "locked" | "outside";
 
 export default function TgLayout() {
   const [qc] = useState(makeQueryClient);
   return (
     <QueryClientProvider client={qc}>
+      <PendingMutations />
       <Shell />
       <Toaster />
     </QueryClientProvider>

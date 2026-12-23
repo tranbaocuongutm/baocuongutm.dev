@@ -125,7 +125,7 @@ export async function runAi(context: Readonly<RouterContextProvider>, task: AiTa
 export async function* streamAi(context: Readonly<RouterContextProvider>, task: AiTask, input: Record<string, string>, opts?: AiOpts): AsyncGenerator<string> {
   const { model, params } = await aiParams(context, task, input, opts);
   const stream = (await env(context).AI.run(model, { ...params, stream: true } as never)) as unknown as ReadableStream<Uint8Array>;
-  const reader = stream.pipeThrough(new TextDecoderStream()).getReader();
+  const reader = stream.pipeThrough(new TextDecoderStream() as unknown as ReadableWritablePair<string, Uint8Array>).getReader();
   let buf = "";
   try {
     for (;;) {
@@ -221,8 +221,12 @@ export function cleanNote(text: string) {
 /** Lời bình cần (viết lại): chưa có, hoặc do AI viết theo kiểu cũ (trước khi có in đậm + link, mốc 09/12/2026) — mỗi bài chỉ viết lại một lần */
 export const NOTE_DUE = "(author_note IS NULL OR trim(author_note) = '' OR (author_note_by = 'ai' AND author_note_at < 1796809800))";
 
+/** Bài đặc san khoa học: không để AI tự thêm lời bình hay tự dịch rồi đăng khi chưa qua bộ kiểm chuẩn */
+const inSeries = async (d: D1Database, id: string) => !!(await d.prepare("SELECT 1 FROM posts WHERE id = ? AND series_id IS NOT NULL").bind(id).first());
+
 export async function fillAuthorNotes(context: Readonly<RouterContextProvider>, postId: string, today: string) {
   const d = env(context).DB;
+  if (await inSeries(d, postId)) return;
   const rows = (await d.prepare(`SELECT lang, title, body FROM post_translations WHERE post_id = ? AND ${NOTE_DUE} AND length(body) > 200`).bind(postId).all<{ lang: string; title: string; body: string }>()).results;
   for (const r of rows) {
     try {
@@ -243,6 +247,7 @@ export async function fillAuthorNotes(context: Readonly<RouterContextProvider>, 
 /** Dịch một bài đã đăng sang ngôn ngữ còn thiếu (mặc định vi → en): tiêu đề, slug, nội dung, tóm tắt, SEO, lời bình */
 export async function translatePost(context: Readonly<RouterContextProvider>, postId: string, from = "vi", to = "en") {
   const d = env(context).DB;
+  if (await inSeries(d, postId)) return false;
   const src = await d.prepare("SELECT * FROM post_translations WHERE post_id = ? AND lang = ?").bind(postId, from)
     .first<{ title: string; body: string; author_note: string | null; author_note_by: string | null; author_note_at: number | null }>();
   if (!src || src.body.length < 200) return false;
@@ -302,7 +307,7 @@ export async function transcribe(context: Readonly<RouterContextProvider>, bytes
 export async function docToMarkdown(context: Readonly<RouterContextProvider>, name: string, bytes: Uint8Array, mime: string) {
   if (/^text\/|json|csv|xml|markdown/.test(mime) || /\.(txt|md|csv|json|log)$/i.test(name)) return new TextDecoder().decode(bytes);
   const ai = env(context).AI as unknown as { toMarkdown(files: { name: string; blob: Blob }[]): Promise<{ data?: string; error?: string }[]> };
-  const [r] = await ai.toMarkdown([{ name, blob: new Blob([bytes], { type: mime }) }]);
+  const [r] = await ai.toMarkdown([{ name, blob: new Blob([bytes as Uint8Array<ArrayBuffer>], { type: mime }) }]);
   return r?.data ?? "";
 }
 

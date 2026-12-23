@@ -1,5 +1,5 @@
 import { MEDIA_CDN } from "~/lib/media-url";
-import { isRouteErrorResponse, Links, Meta, Outlet, Scripts, ScrollRestoration, useLoaderData, useRouteLoaderData } from "react-router";
+import { isRouteErrorResponse, Links, Meta, Outlet, Scripts, ScrollRestoration, useLoaderData, useLocation, useRouteLoaderData } from "react-router";
 import { Provider } from "react-redux";
 import { useState } from "react";
 import type { Route } from "./+types/root";
@@ -9,6 +9,7 @@ import { RoughProvider } from "./components/rough/rough";
 import { isLang, DEFAULT_LANG } from "./lib/i18n";
 import "./app.css";
 import { ArrowLeft } from "lucide-react";
+import { PendingButtons } from "./components/Pending";
 import { seoSettings, VERIFY_META } from "./lib/indexnow.server";
 import { BRAND } from "~/lib/brand";
 
@@ -59,11 +60,13 @@ export function Layout({ children }: { children: React.ReactNode }) {
 
 export default function App() {
   const { theme, mode } = useLoaderData<typeof loader>();
+  const admin = useLocation().pathname.startsWith("/admin"); // khu quản trị có thanh chạy riêng
   const [store] = useState(() => makeStore({ ui: { mode } }));
   return (
     <Provider store={store}>
       <RoughProvider value={theme.tokens.rough}>
         <Outlet />
+        <PendingButtons bar={!admin} />
       </RoughProvider>
     </Provider>
   );
