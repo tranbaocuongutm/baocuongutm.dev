@@ -14,7 +14,8 @@ export type Report = {
 
 export async function listReports(context: Readonly<RouterContextProvider>, lang: Lang): Promise<Report[]> {
   const rows = await all<Omit<Report, "tags" | "field" | "minutes"> & { body: string; tags: string | null; vi_slug: string | null; category_id: string | null; campaign: string | null; discipline: string | null }>(db(context),
-    `SELECT p.id, t.slug, t.title, t.excerpt, p.published_at, t.updated_at, u.name author, p.category_id, p.campaign, p.series_id, p.series_no, s.discipline,
+    `SELECT p.id, t.slug, t.title, t.excerpt, p.published_at, t.updated_at, u.name author, p.category_id, p.campaign, p.series_id, p.series_no,
+       COALESCE(s.discipline, CASE WHEN p.series_id IS NULL AND json_valid(p.paper) THEN json_extract(p.paper, '$.discipline') END) discipline,
        t.body,
        (SELECT v.slug FROM post_translations v WHERE v.post_id = p.id AND v.lang = 'vi') vi_slug,
        (SELECT group_concat(g.name, '|') FROM post_tags x JOIN tags g ON g.id = x.tag_id WHERE x.post_id = p.id) tags

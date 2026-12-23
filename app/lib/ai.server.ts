@@ -5,6 +5,7 @@ import { moduleSettings } from "./site.server";
 import { anchorSlug, slugify, uniqueSlug } from "./slug";
 import { ASR_MODELS, DEFAULT_ASR, DEFAULT_MODEL, DEFAULT_VISION, LONG_MODEL, modelInfo, VISION_MODELS } from "./ai-models";
 import { keepLinks } from "./note";
+import { prose } from "./markdown";
 import { localePath, type Lang } from "./i18n";
 
 export type AiTask = "rewrite" | "translate" | "excerpt" | "seo" | "seo_full" | "author_note" | "translate_short" | "tags" | "outline" | "crm_summary" | "crm_reply" | "chat" | "long" | "tg_agent" | "tg_answer";
@@ -22,7 +23,7 @@ function prompt(task: AiTask, input: Record<string, string>) {
   switch (task) {
     case "outline": return `Lập dàn ý chi tiết (Markdown, gạch đầu dòng) bằng ${lang} cho bài viết về:\n${input.topic}`;
     case "rewrite": return `Viết lại đoạn sau bằng ${lang} cho ${input.style || "mạch lạc, cuốn hút hơn"}, giữ nguyên ý và định dạng Markdown:\n\n${input.text}`;
-    case "translate": return `Dịch bài Markdown sau sang ${input.to === "en" ? "English" : "tiếng Việt"} tự nhiên, giữ nguyên cấu trúc Markdown, link và code. Dòng đầu là tiêu đề đã dịch, dòng thứ hai để trống, sau đó là nội dung.\n\nTIÊU ĐỀ: ${input.title}\n\n${input.text}`;
+    case "translate": return `Dịch bài Markdown sau sang ${input.to === "en" ? "English" : "tiếng Việt"} tự nhiên, giữ nguyên cấu trúc Markdown, link, code, các mã dạng [@fig:…] và dòng HINHVE1X. Dòng đầu là tiêu đề đã dịch, dòng thứ hai để trống, sau đó là nội dung.\n\nTIÊU ĐỀ: ${input.title}\n\n${input.text}`;
     case "translate_short": return `Translate the following ${input.from === "en" ? "English" : "Vietnamese"} text into natural ${input.to === "en" ? "English" : "Vietnamese"}. Keep the tone, the first person voice and the paragraph breaks. Return only the translation.\n\n${input.text}`;
     case "excerpt": return `Viết đoạn tóm tắt 1–2 câu (tối đa 200 ký tự) bằng ${lang} cho bài sau:\n\n${input.text}`;
     case "seo": return `Trả về JSON {"title": "...", "description": "..."} cho SEO bằng ${lang}: title ≤ 60 ký tự, description ≤ 155 ký tự. Chỉ JSON.\n\nBài viết:\n${input.text}`;
@@ -236,7 +237,7 @@ export async function fillAuthorNotes(context: Readonly<RouterContextProvider>, 
         .map((o) => ({ text: o.title, url: localePath(r.lang as Lang, `/blog/${o.slug}`) }));
       const all = [...heads, ...others];
       const links = all.map((l) => `  ${l.url} — ${l.text}`).join("\n");
-      const out = await runAi(context, "author_note", { lang: r.lang, title: r.title, text: r.body.slice(0, 20_000), today, links });
+      const out = await runAi(context, "author_note", { lang: r.lang, title: r.title, text: prose(r.body).slice(0, 20_000), today, links });
       const note = keepLinks(cleanNote(out.text).replace(/\]\(\s+/g, "](").replace(/\s+\)/g, ")"), new Set(all.map((l) => l.url)));
       if (note.length > 80) await d.prepare(`UPDATE post_translations SET author_note = ?, author_note_by = 'ai', author_note_at = unixepoch() WHERE post_id = ? AND lang = ? AND ${NOTE_DUE}`).bind(note, postId, r.lang).run();
     } catch { /* lần sau sẽ thử lại */ }
@@ -252,17 +253,20 @@ export async function translatePost(context: Readonly<RouterContextProvider>, po
   if (!src || src.body.length < 200) return false;
   if (await d.prepare("SELECT 1 FROM post_translations WHERE post_id = ? AND lang = ?").bind(postId, to).first()) return false;
 
-  const out = (await runAi(context, "translate", { to, title: src.title, text: src.body })).text
+  // Nạp khi cần: auto-figures cũng dùng runAi của tệp này
+  const { liftFigures } = await import("./auto-figures.server"), lift = liftFigures(src.body);
+  const out = (await runAi(context, "translate", { to, title: src.title, text: lift.text })).text
     .replace(/^```(?:markdown)?\s*|\s*```$/g, "").trim();
   const [first, ...rest] = out.split("\n");
   const title = first.replace(/^#+\s*/, "").replace(/^(title|tiêu đề)\s*:\s*/i, "").replace(/^["“]|["”]$/g, "").trim().slice(0, 200);
-  const body = rest.join("\n").trim();
+  const plain = rest.join("\n").trim();
   // bản dịch bị cắt cụt/hỏng → bỏ, lượt cron sau thử lại
-  if (!title || body.length < src.body.length * 0.6 || (src.body.match(/^#{2,3} /gm)?.length ?? 0) > (body.match(/^#{2,3} /gm)?.length ?? 0) + 1) return false;
+  if (!title || plain.length < lift.text.length * 0.6 || (src.body.match(/^#{2,3} /gm)?.length ?? 0) > (plain.match(/^#{2,3} /gm)?.length ?? 0) + 1) return false;
+  const body = await lift.back(context, plain, to);
 
   const [seo, excerpt, note] = await Promise.all([
-    runAi(context, "seo", { lang: to, text: body.slice(0, 8000) }).catch(() => null),
-    runAi(context, "excerpt", { lang: to, text: body.slice(0, 8000) }).catch(() => null),
+    runAi(context, "seo", { lang: to, text: plain.slice(0, 8000) }).catch(() => null),
+    runAi(context, "excerpt", { lang: to, text: plain.slice(0, 8000) }).catch(() => null),
     src.author_note ? runAi(context, "translate_short", { from, to, text: src.author_note }).catch(() => null) : Promise.resolve(null),
   ]);
   const sd = (seo?.data ?? {}) as { title?: string; description?: string };

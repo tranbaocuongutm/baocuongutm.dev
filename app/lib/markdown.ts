@@ -28,9 +28,13 @@ export const baseRenderer: RendererObject = {
 const md = new Marked({ gfm: true, renderer: baseRenderer });
 
 export const renderMarkdown = (src: string) => md.parse(src ?? "", { async: false }) as string;
+/** Khối hình vẽ JSON (xem figures.ts): người đọc thấy hình chứ không đọc chữ trong đó */
+export const FIG_FENCE = /^```(?:chart|circuit|wiring|pcb|timing|flow|sequence|molecule)[^\n]*\n[\s\S]*?\n```[ \t]*(?:\n|$)/gm;
+/** Thân bài bỏ khối hình và lời nhắc [@fig:…] — để đếm từ, tóm tắt, đưa cho AI đọc */
+export const prose = (src: string) => (src ?? "").replace(FIG_FENCE, "").replace(/ ?\(?\[@(?:fig|tbl|eq):[\w-]+\]\)?/g, "");
 export const wordCount = (src: string) => (src ?? "").split(/\s+/).filter(Boolean).length;
-export const readingMinutes = (src: string) => Math.max(1, Math.round(wordCount(src) / 220));
-export const plainText = (src: string) => (src ?? "").replace(/!\[[^\]]*\]\([^)]*\)/g, "").replace(/\[([^\]]*)\]\([^)]*\)/g, "$1").replace(/[#*_`>|]/g, "").replace(/\s+/g, " ").trim();
+export const readingMinutes = (src: string) => Math.max(1, Math.round(wordCount(prose(src)) / 220));
+export const plainText = (src: string) => prose(src).replace(/!\[[^\]]*\]\([^)]*\)/g, "").replace(/\[([^\]]*)\]\([^)]*\)/g, "$1").replace(/[#*_`>|]/g, "").replace(/\s+/g, " ").trim();
 
 /** Mục lục từ các tiêu đề ## */
 export const toc = (src: string) =>

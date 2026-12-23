@@ -4,7 +4,7 @@ import type { Route } from "./+types/post";
 import { localePath, pick, resolveLang, t, type Lang } from "~/lib/i18n";
 import { getPublishedBySlug } from "~/lib/posts.server";
 import { requireModule } from "~/lib/site.server";
-import { faqs, images, plainText, readingMinutes, toc, wordCount } from "~/lib/markdown";
+import { faqs, images, plainText, readingMinutes, toc, wordCount, prose } from "~/lib/markdown";
 import { doiUrl, KINDS, renderPaper, type PaperInfo } from "~/lib/paper";
 import { listSeries } from "~/lib/science.server";
 import { FigureFit } from "~/components/site/FigureFit";
@@ -40,13 +40,13 @@ export async function loader({ params, context }: Route.LoaderArgs) {
   const mates = s ? all.filter((r) => r.series_id === s.id).sort((a, b) => (a.series_no ?? 999) - (b.series_no ?? 999) || a.published_at - b.published_at) : [], at = mates.findIndex((r) => r.id === post.post_id);
   const info = json<PaperInfo>(post.paper, {}), brief = (r?: Report) => (r ? { slug: r.slug, title: r.title } : null);
   const sci = s ? { slug: s.slug, title: pick(s.title, lang), issue: s.issue, no: post.series_no ?? at + 1, kind: info.kind ? KINDS[info.kind][lang] : null, info, prev: brief(mates[at - 1]), next: brief(mates[at + 1]) } : null;
-  const paper = renderPaper(post.body, lang);
+  const paper = renderPaper(post.body, lang), text = prose(post.body);
   return {
-    sci, hasMath: paper.hasMath, hasMolecule: paper.hasMolecule,
+    sci, facts: sci || info.discipline ? info : null, science: !!s || field?.area.id === "science", hasMath: paper.hasMath, hasMolecule: paper.hasMolecule,
     citations: paper.refs.map((x) => ({ "@type": "CreativeWork", name: x.title, author: x.authors, datePublished: x.year ? String(x.year) : undefined, url: x.doi ? doiUrl(x.doi) : x.url })),
     lang, tags, related, field: field ? { slug: field.slug, name: pick(field.name, lang) } : null,
     post: {
-      ...post, html: paper.html, minutes: readingMinutes(post.body), words: wordCount(post.body),
+      ...post, html: paper.html, minutes: readingMinutes(post.body), words: wordCount(text),
       cover: mediaUrl(post.cover_key), category, toc: [...toc(post.body), ...(paper.refs.length ? [{ id: "tai-lieu-tham-khao", text: lang === "vi" ? "Tài liệu tham khảo" : "References" }] : [])], faqs: faqs(post.body),
       images: images(post.body).map((i) => mediaSrcAbs(i.src)), summary: plainText(post.body).slice(0, 300),
     },
@@ -92,7 +92,7 @@ export const meta: Route.MetaFunction = ({ loaderData: d, matches }) => {
 };
 
 export default function Post() {
-  const { lang, post, alternates, tags, related, field, sci, hasMolecule } = useLoaderData<typeof loader>();
+  const { lang, post, alternates, tags, related, field, sci, facts, science, hasMolecule } = useLoaderData<typeof loader>();
   const vi = lang === "vi";
   const other = (Object.keys(alternates) as Lang[]).find((l) => l !== lang);
   const updated = post.updated_at - post.published_at > 86400;
@@ -108,7 +108,7 @@ export default function Post() {
         <header className="min-w-0 border-b border-line pb-6 sm:pb-8 lg:col-span-2">
           <nav aria-label="Breadcrumb" className="flex flex-wrap gap-x-2 text-sm text-muted">
             {sci ? <><Link to={localePath(lang, "/khoa-hoc")} className="py-1 hover:text-ink hover:underline">{t(lang, "nav.science")}</Link><span aria-hidden className="py-1">/</span><Link to={localePath(lang, `/khoa-hoc/${sci.slug}`)} className="py-1 font-medium text-accent hover:underline">{sci.title}</Link></>
-              : <Link to={localePath(lang, "/chuyen-nganh")} className="py-1 hover:text-ink hover:underline">{t(lang, "nav.fields")}</Link>}
+              : <Link to={localePath(lang, science ? "/khoa-hoc" : "/chuyen-nganh")} className="py-1 hover:text-ink hover:underline">{t(lang, science ? "nav.science" : "nav.fields")}</Link>}
             {!sci && field && <><span aria-hidden className="py-1">/</span><Link to={localePath(lang, `/chuyen-nganh/${field.slug}`)} className="py-1 font-medium text-accent hover:underline">{field.name}</Link></>}
           </nav>
           <h1 className="mt-2 max-w-[24ch] font-serif text-[28px] font-semibold leading-[1.2] tracking-tight text-pretty sm:max-w-[30ch] sm:text-[42px]">{post.title}</h1>
@@ -142,7 +142,7 @@ export default function Post() {
             <div className="prose-cms prose-report mt-6 sm:mt-8" dangerouslySetInnerHTML={{ __html: post.html }} />
             <FigureFit dep={post.html} lang={lang} />
             {hasMolecule && <Molecules dep={post.html} />}
-            {sci && <PaperFacts info={sci.info} lang={lang} />}
+            {facts && <PaperFacts info={facts} lang={lang} />}
             {post.author_note && (
               <section className="mt-6 rounded-2xl border border-accent/20 bg-accent/5 p-4 sm:mt-10 sm:p-6" aria-labelledby="loi-binh">
                 <div className="mb-3 flex items-center gap-3">

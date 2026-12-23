@@ -1,3 +1,4 @@
+import { DISCIPLINES } from "~/lib/fields";
 import { fmtDay, parseVN } from "~/lib/time";
 import { cfContext } from "~/lib/context";
 import { fillAuthorNotes } from "~/lib/ai.server";
@@ -110,7 +111,7 @@ export async function action({ params, request, context }: Route.ActionArgs) {
   const hasSci = f.has("series_id");
   const seriesId = hasSci ? String(f.get("series_id")) || null : existing?.series_id ?? null;
   const seriesNo = hasSci ? Number(f.get("series_no")) || null : existing?.series_no ?? null;
-  const info: PaperInfo = hasSci ? Object.fromEntries(["kind", "ai", "data_url", "code_url", "funding", "conflicts"].map((k) => [k, String(f.get(`paper.${k}`) ?? "").trim()]).filter(([, v]) => v)) : json(existing?.paper ?? null, {});
+  const info: PaperInfo = hasSci ? Object.fromEntries(["discipline", "kind", "ai", "data_url", "code_url", "funding", "conflicts"].map((k) => [k, String(f.get(`paper.${k}`) ?? "").trim()]).filter(([, v]) => v)) : json(existing?.paper ?? null, {});
   if (seriesId && (status === "published" || status === "scheduled")) {
     const bad = checkAll(trs.map(({ lang, tr }) => ({ lang, ...tr })), info).filter((i) => i.level === "error");
     if (bad.length) return data({ error: `Chưa đạt chuẩn đặc san (${bad.length} lỗi): ${bad.slice(0, 3).map((b) => b.text).join("; ")}. Lưu nháp để xem đủ danh sách.` }, { status: 400 });
@@ -242,7 +243,14 @@ export default function PostEdit() {
                     <input type="hidden" name="paper.funding" value={paper.funding ?? ""} /><input type="hidden" name="paper.conflicts" value={paper.conflicts ?? ""} />
                     {issues.length > 0 && <div className="rounded-xl bg-fill p-3 text-sm"><b>Kiểm chuẩn bài khoa học (theo bản đã lưu)</b><ul className="mt-1.5 grid list-disc gap-1 pl-5">{issues.map((x, i) => <li key={i} className={x.level === "error" ? "text-danger" : "text-muted"}>{x.lang.toUpperCase()}: {x.text}</li>)}</ul></div>}
                   </>
-                ) : ["kind", "ai", "data_url", "code_url", "funding", "conflicts"].map((k) => <input key={k} type="hidden" name={`paper.${k}`} value={paper[k as keyof PaperInfo] ?? ""} />)}
+                ) : (
+                  <>
+                    <div className="field">Chuyên ngành khoa học
+                      <Select label="Chuyên ngành khoa học" name="paper.discipline" defaultValue={paper.discipline ?? ""} options={[{ value: "", label: "— Không phải bài khoa học —" }, ...DISCIPLINES.map((x) => ({ value: x.slug, label: x.name.vi ?? x.slug }))]} />
+                    </div>
+                    {["kind", "ai", "data_url", "code_url", "funding", "conflicts"].map((k) => <input key={k} type="hidden" name={`paper.${k}`} value={paper[k as keyof PaperInfo] ?? ""} />)}
+                  </>
+                )}
               </>
             )}
             <div className="field">Trạng thái bài

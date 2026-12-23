@@ -40,7 +40,7 @@ export const AREAS: Area[] = [
         desc: { vi: "Ứng dụng web và phần mềm đa nền tảng.", en: "Web apps and cross-platform software." } },
     ],
   },
-  // Bài khoa học vào chuyên ngành theo đặc san, không đoán theo tên bài
+  // Bài khoa học vào chuyên ngành theo đặc san hoặc theo chuyên ngành gắn ở bài (paper.discipline), không đoán theo tên bài
   {
     id: "science", name: { vi: "Khoa học và công nghệ", en: "Science and technology" },
     specialties: [
@@ -57,7 +57,7 @@ export const AREAS: Area[] = [
       { slug: "sinh-hoc-ung-dung", name: { vi: "Sinh học ứng dụng", en: "Applied biology" }, match: /^$/,
         desc: { vi: "Vi sinh, di truyền và công nghệ sinh học.", en: "Microbiology, genetics and biotechnology." } },
       { slug: "khoa-hoc-ca-phe", name: { vi: "Khoa học cà phê", en: "Coffee science" }, match: /^$/,
-        desc: { vi: "Rang, chiết xuất, nước pha và thiết bị cà phê, đo bằng số liệu.", en: "Roasting, extraction, water and equipment, backed by data." } },
+        desc: { vi: "Sơ chế, lên men, rang, chiết xuất, nước pha và thiết bị cà phê.", en: "Processing, fermentation, roasting, extraction, water and equipment." } },
       { slug: "khoa-hoc-may-tinh", name: { vi: "Khoa học máy tính", en: "Computer science" }, match: /^$/,
         desc: { vi: "Thuật toán, hệ thống, đồ hoạ và học máy.", en: "Algorithms, systems, graphics and machine learning." } },
     ],

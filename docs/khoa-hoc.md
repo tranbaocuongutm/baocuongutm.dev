@@ -1,5 +1,7 @@
 # Cú pháp bài khoa học
 
+Bài do bot Telegram viết tự có hình (`app/lib/auto-figures.server.ts`) và tự xếp chuyên ngành (`paper.discipline`); bài đó hiện ở mục "Bài giải thích" của `/khoa-hoc`, không qua bộ kiểm chuẩn của đặc san.
+
 Bài viết bằng Markdown. Phần dưới liệt kê những gì bài khoa học có thêm. Bài mẫu đủ mọi phần: `.claude/skills/khoa-hoc/mau/`.
 
 ## Công thức

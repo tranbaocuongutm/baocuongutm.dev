@@ -39,6 +39,7 @@ export async function saveSeries(context: Ctx, v: z.infer<typeof SeriesInput>, i
 }
 
 export const PaperSchema = z.object({
+  discipline: z.string().refine((s) => DISCIPLINES.some((d) => d.slug === s), "discipline không có trong danh sách chuyên ngành").optional(),
   kind: z.enum(["research", "review", "note", "tutorial"]).optional(), ai: z.string().trim().max(500).optional(),
   data_url: z.string().trim().max(500).optional(), code_url: z.string().trim().max(500).optional(), funding: z.string().trim().max(500).optional(), conflicts: z.string().trim().max(500).optional(),
 });

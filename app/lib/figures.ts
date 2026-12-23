@@ -25,6 +25,8 @@ function ticks(lo: number, hi: number, log?: boolean): number[] {
 }
 const fmt = (v: number, lang: string) => (v !== 0 && (Math.abs(v) >= 1e6 || Math.abs(v) < 1e-3) ? v.toExponential(0).replace("e+", "e") : v.toLocaleString(lang === "vi" ? "vi-VN" : "en-US", { maximumFractionDigits: 4 }));
 
+/** Số trên trục log: từ 10⁴ viết dạng luỹ thừa cho gọn, khỏi đè lên tên trục */
+const pow10 = (v: number, lang: string) => { const e = Math.round(Math.log10(v)); return Math.abs(e) >= 4 && Math.abs(v / 10 ** e - 1) < 1e-9 ? `10${[...String(e)].map((c) => "⁰¹²³⁴⁵⁶⁷⁸⁹"[Number(c)] ?? "⁻").join("")}` : fmt(v, lang); };
 export function chart(d: Record<string, unknown>, lang = "vi") {
   const kind = String(d.type ?? "line"), X = (d.x ?? {}) as Axis, Y = (d.y ?? {}) as Axis;
   if (!["line", "scatter", "bar"].includes(kind)) fail('chart: "type" chỉ nhận line, scatter, bar');
@@ -49,8 +51,8 @@ export function chart(d: Record<string, unknown>, lang = "vi") {
   const pw = W - L - R, ph = H - T - B;
   const sx = (v: number) => (kind === "bar" ? L + ((v + 0.5) / cats.length) * pw : L + sc(v, x0, x1, X.log) * pw), sy = (v: number) => T + (1 - sc(v, y0, y1, Y.log)) * ph;
   let o = "";
-  for (const v of yt) if (v >= y0 - 1e-12 && v <= y1 + 1e-12) o += `<path class="grid" d="M${L} ${r(sy(v))}H${W - R}"/>${text(L - 8, sy(v) + 4, fmt(v, lang), "end", ' class="tick"')}`;
-  for (const v of xt) if (v >= x0 - 1e-12 && v <= x1 + 1e-12) o += `<path class="axis" d="M${r(sx(v))} ${H - B}v5"/>${text(sx(v), H - B + 19, fmt(v, lang), "middle", ' class="tick"')}`;
+  for (const v of yt) if (v >= y0 - 1e-12 && v <= y1 + 1e-12) o += `<path class="grid" d="M${L} ${r(sy(v))}H${W - R}"/>${text(L - 8, sy(v) + 4, (Y.log ? pow10(v, lang) : fmt(v, lang)), "end", ' class="tick"')}`;
+  for (const v of xt) if (v >= x0 - 1e-12 && v <= x1 + 1e-12) o += `<path class="axis" d="M${r(sx(v))} ${H - B}v5"/>${text(sx(v), H - B + 19, (X.log ? pow10(v, lang) : fmt(v, lang)), "middle", ' class="tick"')}`;
   const base = kind === "bar" && !Y.log ? sy(Math.min(Math.max(0, y0), y1)) : H - B;
   pts.forEach((p, i) => {
     const c = color(i), s = ser[i];

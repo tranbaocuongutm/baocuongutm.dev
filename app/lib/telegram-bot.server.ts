@@ -4,7 +4,7 @@ import { notReady } from "~/lib/science.server";
 import { sendPwLink } from "~/lib/pw-link.server";
 import type { RouterContextProvider } from "react-router";
 import { cfContext } from "./context";
-import { all, db, now, one, run, uid } from "./db.server";
+import { all, db, json, now, one, run, uid } from "./db.server";
 import { askImage, describeImage, docToMarkdown, fillAuthorNotes, modelForContext, runAi, streamAi, transcribe } from "./ai.server";
 import { getSite, moduleOn } from "./site.server";
 import { localePath } from "./i18n";
@@ -15,7 +15,11 @@ import { slugify, uniqueSlug } from "./slug";
 import { fmtDateTime, fmtDay } from "./time";
 import { nextRepeat, parseWhen, type Repeat } from "./vn-when";
 import { randomToken } from "./auth.server";
-import { writeLongPost } from "./long-post.server";
+import { paperOf, writeLongPost } from "./long-post.server";
+import { addFigures, figureCount } from "./auto-figures.server";
+import { DISCIPLINES } from "./fields";
+import { prose, wordCount } from "./markdown";
+import type { PaperInfo } from "./paper";
 import { campaignForDay, campaignLabel, writeSeoPost } from "./seo-writer.server";
 import { DEFAULT_REPLY, mutateTg, saveTg, tgApi, tgMenuButton, tgConfig, tgDownload, tgEsc as esc, type TgAdmin, type TgConfig, type TgPending } from "./telegram.server";
 
@@ -242,6 +246,35 @@ async function onCallback(c: Ctx, q: NonNullable<Update["callback_query"]>) {
       return send(c, chat, "Gửi thời điểm đăng, ví dụ: <code>20h</code>, <code>mai 8h30</code>, <code>15/12 9:00</code>, <code>thứ 6 19h</code> (hoặc /cancel).");
     }
     if (a === "draft") { if (!owner) return answer("Chỉ chủ site được đổi trạng thái bài."); await run(db(c), "UPDATE posts SET status='draft', updated_at=? WHERE id=?", now(), b); await answer("Đã chuyển về nháp"); return edit(c, chat, mid, ...(await postCard(c, b))); }
+    if (a === "fig" || a === "fld" || a === "set") {
+      if (!owner) return answer("Chỉ chủ site được sửa bài.");
+      const [pid, slug] = b.split("~"), p = await postLite(c, pid);
+      if (!p || p.series_id) return answer("Bài này không đổi được ở đây.");
+      if (a === "fld") {
+        await answer();
+        return edit(c, chat, mid, `<b>${esc(p.title)}</b>\nChọn chuyên mục khoa học cho bài:`, [
+          ...DISCIPLINES.map((x) => [{ text: x.name.vi ?? x.slug, callback_data: `p:set:${pid}~${x.slug}` }]),
+          [{ text: "Không phải bài khoa học", callback_data: `p:set:${pid}~none` }], [{ text: "« Quay lại", callback_data: `p:v:${pid}` }]]);
+      }
+      if (a === "set") {
+        const { discipline: _, ...rest } = json<PaperInfo>(p.paper, {}), next: PaperInfo = DISCIPLINES.some((x) => x.slug === slug) ? { ...rest, discipline: slug } : rest;
+        await run(db(c), "UPDATE posts SET paper = ?, updated_at = ? WHERE id = ?", Object.keys(next).length ? JSON.stringify(next) : null, now(), pid);
+        await answer("Đã đổi chuyên mục");
+        return edit(c, chat, mid, ...(await postCard(c, pid)));
+      }
+      if (!(await moduleOn(c, "ai"))) return answer("Mô-đun AI đang tắt.");
+      if (figureCount(p.body)) return answer("Bài đã có hình.");
+      await answer("Đang vẽ, chờ khoảng nửa phút…");
+      const stop = thinking(c, chat);
+      const r = await addFigures(c, { title: p.title, body: p.body }).catch((e) => { console.error("tg figures", e); return null; }).finally(stop);
+      if (!r?.count) return send(c, chat, "Mình chưa vẽ được hình nào hợp với bài này. Bạn thử lại sau nhé.");
+      // Trong lúc vẽ có người sửa bài thì không ghi đè
+      const w = await run(db(c), "UPDATE post_translations SET body = ?, updated_at = ? WHERE post_id = ? AND lang = 'vi' AND body = ?", r.body, now(), pid, p.body);
+      if (!w.meta.changes) return send(c, chat, "Bài vừa được sửa ở nơi khác nên mình chưa ghi hình vào. Bấm Vẽ hình lại nhé.");
+      await run(db(c), "INSERT INTO post_revisions (post_id, lang, title, body, user_id) VALUES (?, 'vi', ?, ?, ?)", pid, p.title, p.body, me.userId ?? null);
+      await send(c, chat, `Đã vẽ ${r.count} hình cho bài.`);
+      return edit(c, chat, mid, ...(await postCard(c, pid)));
+    }
     if (a === "arc") {
       if (!owner) return answer("Chỉ chủ site được lưu trữ bài.");
       await run(db(c), "UPDATE posts SET status='archived', updated_at=? WHERE id=?", now(), b); await answer("Đã lưu trữ"); return edit(c, chat, mid, ...(await postCard(c, b)));
@@ -503,23 +536,24 @@ async function setPending(c: Ctx, chat: number, p: TgPending | null) {
 }
 
 // ───────── Bài viết ─────────
-type PostLite = { id: string; status: string; published_at: number | null; title: string; slug: string; body: string; cover: string | null };
+type PostLite = { id: string; status: string; published_at: number | null; series_id: string | null; paper: string | null; title: string; slug: string; body: string; cover: string | null };
 const postLite = (c: Ctx, id: string) => one<PostLite>(db(c),
-  `SELECT p.id, p.status, p.published_at, t.title, t.slug, t.body, m.key AS cover FROM posts p
+  `SELECT p.id, p.status, p.published_at, p.series_id, p.paper, t.title, t.slug, t.body, m.key AS cover FROM posts p
    JOIN post_translations t ON t.post_id = p.id AND t.lang = 'vi' LEFT JOIN media m ON m.id = p.cover_media WHERE p.id = ?`, id);
 
 export async function postCard(c: Ctx, id: string): Promise<[string, Kb]> {
   const p = await postLite(c, id);
   if (!p) return ["Không tìm thấy bài này.", [[{ text: "« Bài viết", callback_data: "m:posts" }]]];
-  const words = p.body.split(/\s+/).filter(Boolean).length;
+  const words = wordCount(prose(p.body)), figs = figureCount(p.body), field = DISCIPLINES.find((x) => x.slug === json<PaperInfo>(p.paper, {}).discipline);
   const en = await one<{ slug: string }>(db(c), "SELECT slug FROM post_translations WHERE post_id = ? AND lang = 'en'", id);
   const url = `${SITE(c)}/blog/${p.slug}`;
   const when = p.published_at ? (p.status === "scheduled" ? `\nĐăng lúc: <b>${fmtDateTime(p.published_at)}</b>` : p.status === "published" ? `\nĐăng lúc: ${fmtDateTime(p.published_at)}` : "") : "";
-  const html = `<b>${esc(p.title)}</b>\n${VN_STATUS[p.status] ?? p.status} · ${words} chữ${en ? " · có bản tiếng Anh" : ""}${when}${p.status === "published" ? `\n${esc(url)}` : ""}`;
+  const html = `<b>${esc(p.title)}</b>\n${VN_STATUS[p.status] ?? p.status} · ${words} chữ · ${figs ? `${figs} hình` : "chưa có hình"}${en ? " · có bản tiếng Anh" : ""}${field ? `\nChuyên mục: Khoa học / ${esc(field.name.vi ?? "")}` : ""}${when}${p.status === "published" ? `\n${esc(url)}` : ""}`;
   const kb: Kb = [];
   if (p.status !== "published" && p.status !== "archived") kb.push([{ text: "Đăng ngay", callback_data: `p:pub:${id}` }, { text: "Hẹn giờ", callback_data: `p:sch:${id}` }]);
   if (p.status === "scheduled") kb.push([{ text: "↩️ Huỷ hẹn, về nháp", callback_data: `p:draft:${id}` }]);
   kb.push([{ text: "Sửa trong app", web_app: { url: `${SITE(c)}${APP_PATH}/posts/${encodeURIComponent(id)}` } }, ...(p.status === "published" ? [{ text: "Xem bài", url }] : [{ text: "Xem thử", url: `${SITE(c)}/admin/preview/${id}` }])]);
+  if (!p.series_id) kb.push([...(figs ? [] : [{ text: "Vẽ hình", callback_data: `p:fig:${id}` }]), { text: field ? "Đổi chuyên mục" : "Xếp vào Khoa học", callback_data: `p:fld:${id}` }]);
   if (p.status !== "archived") kb.push([{ text: "Lưu trữ", callback_data: `p:arc:${id}` }, { text: "« Bài viết", callback_data: "m:posts" }]);
   else kb.push([{ text: "« Bài viết", callback_data: "m:posts" }]);
   return [html, kb];
@@ -556,13 +590,13 @@ export async function createPostFromIdea(c: Ctx, me: Pick<TgAdmin, "userId">, id
   if (!made) return null;
   const { title, body } = made;
   let excerpt = "";
-  try { excerpt = (await runAi(c, "excerpt", { lang: "vi", text: body.slice(0, 4000) })).text.slice(0, 300); } catch { /* bỏ qua */ }
+  try { excerpt = (await runAi(c, "excerpt", { lang: "vi", text: prose(body).slice(0, 4000) })).text.slice(0, 300); } catch { /* bỏ qua */ }
   const d = db(c);
   const slug = await uniqueSlug(slugify(title, { max: 70, fallback: "bai-viet" }),
     async (x) => !!(await one(d, "SELECT 1 FROM post_translations WHERE lang = 'vi' AND slug = ?", x)), 80);
   const id = uid("p_");
   await d.batch([
-    d.prepare("INSERT INTO posts (id, type, status, author_id, cover_media) VALUES (?, 'post', 'draft', ?, ?)").bind(id, me.userId ?? null, cover?.id ?? null),
+    d.prepare("INSERT INTO posts (id, type, status, author_id, cover_media, paper) VALUES (?, 'post', 'draft', ?, ?, ?)").bind(id, me.userId ?? null, cover?.id ?? null, paperOf(made.discipline)),
     d.prepare("INSERT INTO post_translations (post_id, lang, slug, title, excerpt, body) VALUES (?, 'vi', ?, ?, ?, ?)").bind(id, slug, title, excerpt || null, body),
   ]);
   return { id, title, body };
@@ -592,7 +626,7 @@ async function newPost(c: Ctx, chat: number, me: TgAdmin, idea: string, coverId?
   if (stopped) return send(c, chat, "Đã dừng, không lưu bài.");
   if (!made) return send(c, chat, "AI chưa viết đủ bài lần này. Thử lại với ý tưởng cụ thể hơn nhé.");
   const [html, kb] = await postCard(c, made.id);
-  return send(c, chat, `${html}\n\n<blockquote expandable>${esc(made.body.replace(/[#*_`>]/g, "").slice(0, 1500))}…</blockquote>`, kb);
+  return send(c, chat, `${html}\n\n<blockquote expandable>${esc(prose(made.body).replace(/[#*_`>]/g, "").slice(0, 1500))}…</blockquote>`, kb);
 }
 
 export async function publishPost(c: Ctx, id: string) {

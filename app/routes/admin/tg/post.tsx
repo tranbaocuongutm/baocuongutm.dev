@@ -4,7 +4,7 @@ import { useBlocker, useNavigate, useParams, useSearchParams } from "react-route
 import { useQueryClient } from "@tanstack/react-query";
 import { Archive, CircleAlert, CircleCheck, Globe, ImageIcon, Rocket, Sparkles, Trash2, Undo2, X } from "lucide-react";
 import { LANGS, LANG_NAMES, localePath, type Lang } from "~/lib/i18n";
-import { wordCount } from "~/lib/markdown";
+import { wordCount, prose } from "~/lib/markdown";
 import { PaperPreview } from "~/components/admin/PaperPreview";
 import { slugify } from "~/lib/slug";
 import { fmtDateTime, fmtDay, nowTs, parseVN } from "~/lib/time";
@@ -183,7 +183,7 @@ function Editor({ id, data }: { id: string; data: EditData }) {
   ];
   const saveText = status === "published" ? "Lưu và đăng" : status === "scheduled" ? "Lưu và hẹn giờ" : isNew ? (isPost ? "Tạo bài" : "Tạo trang") : "Lưu";
 
-  const words = wordCount(cur.body);
+  const words = wordCount(prose(cur.body));
   const checks = useMemo(() => (isPost ? seoChecks(cur, !!cover) : []), [isPost, cur, cover]);
   const score = seoScore(checks);
 

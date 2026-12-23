@@ -14,8 +14,8 @@ export async function loader({ params, context }: Route.LoaderArgs) {
   const lang = resolveLang(params.lang);
   await requireModule(context, "blog");
   const [series, all] = await Promise.all([listSeries(context, { lang }), listReports(context, lang)]);
-  const ids = new Set(series.map((s) => s.id)), papers = all.filter((r) => r.series_id && ids.has(r.series_id));
-  return { lang, series, papers: papers.slice(0, 6), counts: Object.fromEntries(fieldCounts(papers).map((c) => [c.slug, c.count])) as Record<string, number> };
+  const ids = new Set(series.map((s) => s.id)), inScience = all.filter((r) => DISCIPLINES.some((d) => d.slug === r.field)), papers = inScience.filter((r) => r.series_id && ids.has(r.series_id)), notes = inScience.filter((r) => !r.series_id);
+  return { lang, series, papers: papers.slice(0, 6), notes: notes.slice(0, 12), counts: Object.fromEntries(fieldCounts(inScience).map((c) => [c.slug, c.count])) as Record<string, number> };
 }
 const NAME = { vi: "Khoa học & Công nghệ Ứng dụng", en: "Applied Science & Technology" };
 const LEAD = { vi: "Các cụm đề tài về điện tử, cơ điện tử, toán, vật lý, hoá học, sinh học và cà phê. Mỗi đặc san đi theo một câu hỏi, kèm công thức, sơ đồ, số liệu và nguồn để bạn tự kiểm lại.", en: "Topic series on electronics, mechatronics, mathematics, physics, chemistry, biology and coffee. Each issue follows one question, with equations, schematics, data and sources you can check." };
@@ -28,7 +28,7 @@ export const meta: Route.MetaFunction = ({ loaderData: d }) => d ? seo({
 }) : [];
 
 export default function Science() {
-  const { lang, series, papers, counts } = useLoaderData<typeof loader>(), vi = lang === "vi";
+  const { lang, series, papers, notes, counts } = useLoaderData<typeof loader>(), vi = lang === "vi";
   const h2 = "font-serif text-2xl font-semibold tracking-tight sm:text-3xl";
   return (
     <div className="mx-auto w-full max-w-[1100px] px-4 py-6 sm:px-6 sm:py-12">
@@ -44,6 +44,11 @@ export default function Science() {
             {!series.length && <p className="border-t border-line py-5 text-muted">{vi ? "Đặc san đầu tiên đang được soạn. Trong lúc chờ, bạn có thể đọc " : "The first issue is in preparation. Meanwhile, browse "}<Link to={localePath(lang, "/blog")} className="font-medium text-accent hover:underline">{vi ? "thư viện báo cáo" : "the report library"}</Link>.</p>}
           </section>
           {papers.length > 0 && <section className="mt-10 sm:mt-14"><h2 className={`${h2} mb-4`}>{vi ? "Bài mới" : "Latest papers"}</h2>{papers.map((r) => <ReportRow key={r.id} r={r} lang={lang} as="h3" />)}</section>}
+          {notes.length > 0 && <section className="mt-10 sm:mt-14">
+            <h2 className={h2}>{vi ? "Bài giải thích" : "Explainers"}</h2>
+            <p className="mt-2 mb-4 max-w-[62ch] text-[15px] text-muted">{vi ? "Kiến thức nền viết cùng AI, có hình minh hoạ. Các bài này đứng riêng, không theo chuẩn trích dẫn của đặc san." : "Background reading written with AI, with figures. These stand alone and do not follow the citation standard used for issues."}</p>
+            {notes.map((r) => <ReportRow key={r.id} r={r} lang={lang} as="h3" />)}
+          </section>}
         </div>
         <aside className="grid content-start gap-8">
           <section>
@@ -53,7 +58,7 @@ export default function Science() {
               : <span className="block py-2.5 text-muted">{pick(d.name, lang)}</span>}</li>)}</ul>
           </section>
           <section className="text-[15px]">
-            <h2 className="border-b-2 border-ink pb-2 font-serif text-lg font-semibold">{vi ? "Chuẩn trình bày" : "Editorial standards"}</h2>
+            <h2 className="border-b-2 border-ink pb-2 font-serif text-lg font-semibold">{vi ? "Chuẩn bài đặc san" : "Standards for issues"}</h2>
             <ul className="mt-3 grid list-disc gap-2 pl-5 text-ink/85 marker:text-muted">
               {(vi ? ["Mọi nhận định lấy từ nơi khác đều dẫn nguồn, có DOI hoặc đường dẫn.", "Biểu đồ ghi rõ số liệu lấy từ đâu và cho xem bảng số.", "Bài nào cũng có mục Hạn chế.", "Phần có AI hỗ trợ được khai báo trong bài.", "Bài do tác giả tự xuất bản, chưa qua bình duyệt."]
                 : ["Every borrowed claim is cited, with a DOI or link.", "Charts state where the data came from and show the numbers.", "Every paper has a Limitations section.", "AI assistance is declared in the paper.", "Papers are self-published and not peer reviewed."]).map((x) => <li key={x}>{x}</li>)}

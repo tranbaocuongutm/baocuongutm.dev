@@ -1,5 +1,5 @@
 // Bảng kiểm SEO / AI-SEO cho bài viết — chấm ngay khi gõ, không gọi máy chủ.
-import { faqs, wordCount, images, plainText } from "./markdown";
+import { faqs, wordCount, images, plainText, prose } from "./markdown";
 
 export type SeoInput = { title: string; slug: string; excerpt?: string | null; body: string; seo_title?: string | null; seo_desc?: string | null };
 export type SeoItem = { ok: boolean; label: string };
@@ -46,7 +46,7 @@ export function seoChecks(raw: SeoInput, hasCover: boolean): SeoItem[] {
   const title = (t.seo_title || t.title).trim(), desc = (t.seo_desc || t.excerpt).trim();
   const tl = [...title].length, dl = [...desc].length;
   const body = stripCode(t.body);
-  const nWords = wordCount(t.body), heads = (body.match(/^#{1,2}\s+\S/gm) ?? []).length, faq = faqs(t.body).length;
+  const nWords = wordCount(prose(t.body)), heads = (body.match(/^#{1,2}\s+\S/gm) ?? []).length, faq = faqs(t.body).length;
 
   // Đoạn đầu: chứa đủ 3 từ chính đầu tiên của tiêu đề (không cần đúng thứ tự, bỏ qua **, link…).
   const introWords = new Set(words(firstParagraph(t.body)));

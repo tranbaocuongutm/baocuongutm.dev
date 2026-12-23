@@ -151,7 +151,7 @@ export const KINDS = {
 } as const;
 export type Kind = keyof typeof KINDS;
 /** Thông tin công bố đi kèm bài (cột posts.paper) */
-export type PaperInfo = { kind?: Kind; ai?: string; data_url?: string; code_url?: string; funding?: string; conflicts?: string };
+export type PaperInfo = { /** chuyên ngành khoa học của bài không thuộc đặc san (slug trong fields.ts) */ discipline?: string; kind?: Kind; ai?: string; data_url?: string; code_url?: string; funding?: string; conflicts?: string };
 
 /** Kiểm chuẩn trước khi đăng một bài trong đặc san. error = chặn đăng, warn = nên sửa. */
 /** Số từ người đọc thật sự đọc: bỏ khối hình/refs/mã và công thức riêng dòng */

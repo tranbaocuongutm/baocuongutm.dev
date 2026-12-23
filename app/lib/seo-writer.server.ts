@@ -8,7 +8,8 @@ import type { RouterContextProvider } from "react-router";
 import { cfContext } from "./context";
 import { all, db, now, one, uid } from "./db.server";
 import { modelForContext, runAi } from "./ai.server";
-import { MIN_WORDS, writeLongPost } from "./long-post.server";
+import { FIG_FENCE, prose } from "./markdown";
+import { MIN_WORDS, paperOf, writeLongPost } from "./long-post.server";
 import { slugify, uniqueSlug } from "./slug";
 import { SEGMENTS, type Segment } from "./newsletter.server";
 
@@ -106,20 +107,22 @@ ${internal || "(chưa có)"}
   if (!made) return { ok: false, error: `AI chưa viết đủ ${MIN_WORDS} từ`, campaign };
   const { title } = made;
   // Danh sách nguồn do mã ghép từ trang đã đọc, không để AI tự viết đường dẫn; bỏ số trích dẫn không có nguồn
-  const text = made.body.replace(/ ?\[(\d{1,2})\](?!\()/g, (m, n: string) => (used[Number(n) - 1] ? m : ""));
-  const cited = used.map((s, i) => ({ s, n: i + 1 })).filter((x) => text.includes(`[${x.n}]`));
+  // Khối hình giữ nguyên: [5] trong đó là số liệu, không phải trích dẫn
+  const figs = made.body.match(FIG_FENCE) ?? [];
+  const text = made.body.split(FIG_FENCE).map((s, i) => s.replace(/ ?\[(\d{1,2})\](?!\()/g, (m, n: string) => (used[Number(n) - 1] ? m : "")) + (figs[i] ?? "")).join("");
+  const cited = used.map((s, i) => ({ s, n: i + 1 })).filter((x) => prose(text).includes(`[${x.n}]`));
   const body = text + (cited.length ? `\n\n## Nguồn tham khảo\n\n${cited.map((x) => `- [${x.n}] [${x.s.title.replace(/[[\]]/g, "")}](${x.s.url})`).join("\n")}` : "");
 
   // 4) SEO meta + lưu nháp
   let seo = null as { title?: string; description?: string } | null;
-  try { seo = (await runAi(c, "seo", { lang: "vi", title, text: body.slice(0, 5000) })).data as typeof seo; } catch { /* bỏ qua */ }
+  try { seo = (await runAi(c, "seo", { lang: "vi", title, text: prose(body).slice(0, 5000) })).data as typeof seo; } catch { /* bỏ qua */ }
   let excerpt = "";
-  try { excerpt = (await runAi(c, "excerpt", { lang: "vi", text: body.slice(0, 4000) })).text.slice(0, 300); } catch { /* bỏ qua */ }
+  try { excerpt = (await runAi(c, "excerpt", { lang: "vi", text: prose(body).slice(0, 4000) })).text.slice(0, 300); } catch { /* bỏ qua */ }
   const slug = await uniqueSlug(slugify(plan.keyword || title, { max: 70, fallback: "bai-viet" }),
     async (x) => !!(await one(d, "SELECT 1 FROM post_translations WHERE lang = 'vi' AND slug = ?", x)), 80);
   const id = uid("p_");
   await d.batch([
-    d.prepare("INSERT INTO posts (id, type, status, author_id, campaign) VALUES (?, 'post', 'draft', ?, ?)").bind(id, authorId, campaign),
+    d.prepare("INSERT INTO posts (id, type, status, author_id, campaign, paper) VALUES (?, 'post', 'draft', ?, ?, ?)").bind(id, authorId, campaign, paperOf(made.discipline)),
     d.prepare("INSERT INTO post_translations (post_id, lang, slug, title, excerpt, body, seo_title, seo_desc) VALUES (?, 'vi', ?, ?, ?, ?, ?, ?)")
       .bind(id, slug, title, excerpt || null, body, seo?.title?.slice(0, 70) ?? null, seo?.description?.slice(0, 170) ?? null),
     d.prepare("INSERT INTO seo_topics (id, campaign, topic, keyword, post_id, sources, error) VALUES (?,?,?,?,?,?,?)")
