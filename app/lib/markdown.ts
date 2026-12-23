@@ -37,7 +37,8 @@ export const plainText = (src: string) => (src ?? "").replace(/!\[[^\]]*\]\([^)]
 export const toc = (src: string) =>
   [...(src ?? "").matchAll(/^##\s+(.+)$/gm)].map((m) => ({ text: m[1].replace(/[*_`]/g, "").trim(), id: anchor(m[1]) }));
 
-const FAQ_HEAD = /^##\s+(câu hỏi thường gặp|hỏi đáp|faq|frequently asked questions)\s*$/im;
+// Chấp nhận cả "Các câu hỏi thường gặp", "Câu hỏi thường gặp (FAQ)", "Hỏi & đáp", dấu : ? ở cuối
+const FAQ_HEAD = /^##\s+(?:các\s+)?(?:câu hỏi thường gặp|hỏi\s*(?:đáp|&\s*đáp|và\s*đáp)|faqs?|frequently asked questions)(?:\s*\((?:faq|faqs)\))?\s*[:?.]?\s*$/im;
 /** Hỏi–đáp: mục "## Câu hỏi thường gặp" với các câu hỏi "### …" → FAQPage */
 export function faqs(src: string) {
   const m = FAQ_HEAD.exec(src ?? "");
