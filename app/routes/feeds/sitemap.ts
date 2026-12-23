@@ -5,6 +5,7 @@ import { all, db } from "~/lib/db.server";
 import { LANGS, localePath, type Lang } from "~/lib/i18n";
 import { allPages, buildPaths, homePageId } from "~/lib/pages.server";
 import { images } from "~/lib/markdown";
+import { POLICIES, POLICY_LIST } from "~/content/policies";
 
 const SITE = "https://baocuongutm.dev";
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;");
@@ -19,6 +20,7 @@ export async function loader({ context }: Route.LoaderArgs) {
     for (const [l, p] of Object.entries(paths)) {
       urls.push(`<url><loc>${esc(SITE + p)}</loc>${lastmod ? `<lastmod>${isoVN(lastmod)}</lastmod>` : ""}${
         Object.entries(paths).map(([al, ap]) => `<xhtml:link rel="alternate" hreflang="${al}" href="${esc(SITE + ap)}"/>`).join("")}${
+        paths.vi ? `<xhtml:link rel="alternate" hreflang="x-default" href="${esc(SITE + paths.vi)}"/>` : ""}${
         (imgs[l as Lang] ?? []).map((im) => `<image:image><image:loc>${esc(im.loc)}</image:loc><image:title>${esc(im.title)}</image:title></image:image>`).join("")}</url>`);
       void l;
     }
@@ -39,6 +41,7 @@ export async function loader({ context }: Route.LoaderArgs) {
   const ppaths = buildPaths(pages, home);
   pages.filter((p) => p.status === "published" && p.id !== home)
     .forEach((p) => group(Object.fromEntries(LANGS.map((l) => [l, localePath(l, ppaths.get(p.id)!)])), p.published_at ?? p.updated_at));
+  POLICY_LIST.forEach((p) => group(Object.fromEntries(LANGS.map((l) => [l, localePath(l, `/chinh-sach/${p.slug}`)])), Date.parse(POLICIES[p.slug].updated) / 1000));
   return new Response(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">${urls.join("")}</urlset>`, {
     headers: { "Content-Type": "application/xml; charset=utf-8", "Cache-Control": "public, max-age=3600" },
   });

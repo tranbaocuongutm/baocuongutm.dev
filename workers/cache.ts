@@ -85,6 +85,11 @@ async function renderAndStore(key: Request, render: () => Promise<Response>, ctx
   }
   const buf = await res.arrayBuffer();
   const h = new Headers(res.headers);
+  // Trang rỗng là lỗi dựng, tuyệt đối không lưu: lưu lại là mọi người (và Googlebot) nhận trang trắng
+  if (buf.byteLength === 0) {
+    h.set("X-Cache", "BYPASS");
+    return { status: res.status, statusText: res.statusText, headers: h, body: null, stream: null, bypass: true };
+  }
   h.set("ETag", await etagOf(buf));
   h.set("x-cached-at", String(Date.now()));
   h.set("Cache-Control", `public, max-age=${MAX_S}`); // tuổi thọ trong Cache API (không gửi ra trình duyệt)

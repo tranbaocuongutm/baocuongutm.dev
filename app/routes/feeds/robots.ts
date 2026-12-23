@@ -5,10 +5,12 @@ const AI = [
   "GPTBot", "OAI-SearchBot", "ChatGPT-User", "ClaudeBot", "Claude-SearchBot", "Claude-User", "anthropic-ai",
   "PerplexityBot", "Perplexity-User", "Amazonbot", "meta-externalagent", "DuckAssistBot", "MistralAI-User", "cohere-ai", "YouBot", "CCBot",
 ];
+// API đọc công khai có giới thiệu trong llms.txt → cho phép đọc (đã gắn noindex); phần còn lại của /api vẫn chặn
+const API = ["Allow: /api/v1$", "Allow: /api/v1/posts"];
 export function loader(_: Route.LoaderArgs) {
   const body = [
-    ...AI.flatMap((ua) => [`User-agent: ${ua}`, "Allow: /", "Disallow: /admin", "Disallow: /api/", ""]),
-    "User-agent: *", "Allow: /", "Disallow: /admin", "Disallow: /api/", "",
+    ...AI.flatMap((ua) => [`User-agent: ${ua}`, "Allow: /", ...API, "Disallow: /admin", "Disallow: /api/", ""]),
+    "User-agent: *", "Allow: /", ...API, "Disallow: /admin", "Disallow: /api/", "",
     "Sitemap: https://baocuongutm.dev/sitemap.xml",
     "# Tóm tắt cho mô hình AI: https://baocuongutm.dev/llms.txt — toàn văn: https://baocuongutm.dev/llms-full.txt", "",
   ].join("\n");

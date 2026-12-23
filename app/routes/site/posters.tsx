@@ -13,7 +13,9 @@ export async function loader({ params, context }: Route.LoaderArgs) {
   if (!c) throw new Response("Not found", { status: 404 });
   return { lang, ...c, raw: undefined };
 }
-export const meta: Route.MetaFunction = ({ loaderData: d }) => d ? seo({ title: pick(d.collection.title, d.lang), lang: d.lang, path: `/posters/${d.collection.slug}` }) : [];
+export const meta: Route.MetaFunction = ({ loaderData: d }) => d ? seo({ title: pick(d.collection.title, d.lang), description: d.lang === "vi"
+  ? `Bộ poster ${pick(d.collection.title, d.lang)}: ${d.posters.length} hình do Trần Bảo Cường thiết kế, vuốt ngang để xem từng tấm ở cỡ lớn.`
+  : `${pick(d.collection.title, d.lang)} poster collection: ${d.posters.length} artworks designed by Trần Bảo Cường. Swipe to view each one full size.`, lang: d.lang, path: `/posters/${d.collection.slug}` }) : [];
 export default function Posters() {
   const { lang, collection, posters } = useLoaderData<typeof loader>();
   return (

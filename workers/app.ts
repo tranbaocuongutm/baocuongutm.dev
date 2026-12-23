@@ -25,7 +25,17 @@ export default {
     // www → apex
     if (url.hostname === "www.baocuongutm.dev") {
       url.hostname = "baocuongutm.dev";
+      url.protocol = "https:";
       return Response.redirect(url.toString(), 301);
+    }
+
+    // Mỗi trang chỉ một địa chỉ: /blog/, //blog, /BLOG, /vi/blog → /blog (tránh Google thấy trang trùng)
+    if (request.method === "GET" || request.method === "HEAD") {
+      const clean = canonicalPath(url.pathname);
+      if (clean !== url.pathname) {
+        url.pathname = clean;
+        return Response.redirect(url.toString(), 301);
+      }
     }
 
     // Ảnh/tệp từ R2, phục vụ thẳng ở edge, không qua React Router
@@ -44,13 +54,17 @@ export default {
       if (!sameOrigin) return new Response("Forbidden (cross-origin)", { status: 403 });
     }
 
+    const cacheable = isCacheable(request, url);
+    // HEAD dùng chung cache với GET nên phải dựng như GET: React Router bỏ thân trang khi HEAD,
+    // lưu lại sẽ thành trang trắng. Thân được cắt ở finalize() khi trả lời HEAD.
+    const renderReq = cacheable && request.method === "HEAD" ? new Request(request, { method: "GET" }) : request;
     const render = () => {
       const context = new RouterContextProvider();
       context.set(cfContext, { env, ctx });
-      return requestHandler(request, context);
+      return requestHandler(renderReq, context);
     };
     // Trang công khai: qua cache edge có phiên bản (xem workers/cache.ts); còn lại dựng trực tiếp
-    const res = isCacheable(request, url) ? await cachedPage(request, url, env, ctx, render) : await render();
+    const res = cacheable ? await cachedPage(request, url, env, ctx, render) : await render();
     return withSecurityHeaders(res, url);
   },
 
@@ -97,6 +111,19 @@ export default {
   },
 } satisfies ExportedHandler<Env>;
 
+const PRIVATE_PATH = /^\/+(admin|api|media|email|assets|__)/;
+const PUBLIC_SECTION = /^\/(en\/)?(blog|posters|p|chinh-sach)(\/|$)/i;
+
+function canonicalPath(path: string) {
+  if (PRIVATE_PATH.test(path)) return path;
+  let p = path.replace(/\/{2,}/g, "/").replace(/^\/vi(?=\/|$)/, "") || "/";
+  if (p.length > 1) p = p.replace(/\/+$/, "") || "/";
+  return PUBLIC_SECTION.test(p) ? p.toLowerCase() : p;
+}
+
+// Tệp cho máy đọc (RSS, llms, sitemap, dữ liệu điều hướng): vẫn đọc được, chỉ không hiện thành kết quả tìm kiếm
+const MACHINE_FILE = /^\/(rss\.xml|sitemap\.xml|llms\.txt|llms-full\.txt|indexnow\.txt|__manifest)$|\.data$/;
+
 function withSecurityHeaders(res: Response, url: URL) {
   const h = new Headers(res.headers);
   h.set("X-Content-Type-Options", "nosniff");
@@ -111,5 +138,7 @@ function withSecurityHeaders(res: Response, url: URL) {
     h.set("Cache-Control", "private, no-store");
     h.set("X-Robots-Tag", "noindex, nofollow");
   }
+  // *.workers.dev là bản sao của trang chính → không cho lập chỉ mục
+  if (MACHINE_FILE.test(url.pathname) || url.hostname.endsWith(".workers.dev")) h.set("X-Robots-Tag", "noindex");
   return new Response(res.body, { status: res.status, statusText: res.statusText, headers: h });
 }

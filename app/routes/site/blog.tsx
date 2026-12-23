@@ -15,8 +15,12 @@ export async function loader({ params, request, context }: Route.LoaderArgs) {
   await requireModule(context, "blog");
   await publishDue(context);
   const { perPage } = await moduleSettings(context, "blog", { perPage: 10 });
-  const page = Math.max(1, Number(new URL(request.url).searchParams.get("page")) || 1);
+  // Trang 1 chỉ có một địa chỉ là /blog; ?page=1, ?page=abc… → chuyển về đó
+  const raw = new URL(request.url).searchParams.get("page");
+  const page = raw && /^[1-9]\d{0,5}$/.test(raw) ? Number(raw) : 1;
+  if (raw !== null && page === 1) throw new Response(null, { status: 301, headers: { Location: localePath(lang, "/blog") } });
   const rows = await listPublished(context, lang, perPage + 1, (page - 1) * perPage);
+  if (page > 1 && rows.length === 0) throw new Response("Not found", { status: 404 });
   return {
     lang, page, hasNext: rows.length > perPage,
     posts: rows.slice(0, perPage).map((p) => ({ ...p, cover: mediaUrl(p.cover_key), category: p.category ? pick(json(p.category, {}), lang) : null })),
@@ -25,10 +29,11 @@ export async function loader({ params, request, context }: Route.LoaderArgs) {
 
 export const meta: Route.MetaFunction = ({ loaderData }) =>
   loaderData ? seo({
-    title: loaderData.lang === "vi" ? "Blog làm game, đồ hoạ & kinh doanh cà phê — Trần Bảo Cường" : "Blog on game dev, graphics & running a coffee shop — Trần Bảo Cường",
-    lang: loaderData.lang, path: "/blog", noindex: loaderData.page > 1,
-    description: loaderData.lang === "vi" ? "Hướng dẫn thực chiến về làm game, đồ hoạ, pixel art và mở – vận hành quán cà phê, viết từ kinh nghiệm tự làm." : "Hands-on guides to game development, graphics, pixel art and opening and running a coffee shop.",
-    jsonLd: [{ "@type": "CollectionPage", "@id": "https://baocuongutm.dev/blog#page", url: `https://baocuongutm.dev${loaderData.lang === "vi" ? "" : "/en"}/blog`, inLanguage: loaderData.lang,
+    title: (loaderData.page > 1 ? `${loaderData.lang === "vi" ? "Trang" : "Page"} ${loaderData.page} · ` : "") + (loaderData.lang === "vi" ? "Blog làm game, đồ hoạ & kinh doanh cà phê — Trần Bảo Cường" : "Blog on game dev, graphics & running a coffee shop — Trần Bảo Cường"),
+    // Trang 2 trở đi tự là bản chính của nó (Google khuyên vậy); số trang vi/en có thể lệch nên không khai hreflang
+    lang: loaderData.lang, path: loaderData.page > 1 ? `/blog?page=${loaderData.page}` : "/blog", alternates: loaderData.page > 1 ? {} : undefined,
+    description: (loaderData.page > 1 ? `${loaderData.lang === "vi" ? "Trang" : "Page"} ${loaderData.page}. ` : "") + (loaderData.lang === "vi" ? "Hướng dẫn thực chiến về làm game, đồ hoạ, pixel art và mở – vận hành quán cà phê, viết từ kinh nghiệm tự làm." : "Hands-on guides to game development, graphics, pixel art and opening and running a coffee shop."),
+    jsonLd: [{ "@type": "CollectionPage", "@id": `https://baocuongutm.dev${localePath(loaderData.lang, "/blog")}${loaderData.page > 1 ? `?page=${loaderData.page}` : ""}#page`, url: `https://baocuongutm.dev${localePath(loaderData.lang, "/blog")}${loaderData.page > 1 ? `?page=${loaderData.page}` : ""}`, inLanguage: loaderData.lang,
       mainEntity: { "@type": "ItemList", itemListElement: loaderData.posts.map((p, i) => ({ "@type": "ListItem", position: i + 1, url: `https://baocuongutm.dev${loaderData.lang === "vi" ? "" : "/en"}/blog/${p.slug}`, name: p.title })) } }],
   }) : [];
 
@@ -63,8 +68,8 @@ export default function Blog() {
         ))}
       </div>
       <nav className="mt-7 sm:mt-12 flex justify-between">
-        {page > 1 ? <Link className="btn btn-outline" to={`?page=${page - 1}`}><ArrowLeft size={16} aria-hidden />{page - 1}</Link> : <span />}
-        {hasNext && <Link className="btn btn-outline" to={`?page=${page + 1}`}>{page + 1}<ArrowRight size={16} aria-hidden /></Link>}
+        {page > 1 ? <Link className="btn btn-outline" to={localePath(lang, "/blog") + (page > 2 ? `?page=${page - 1}` : "")} aria-label={lang === "vi" ? `Trang ${page - 1}` : `Page ${page - 1}`}><ArrowLeft size={16} aria-hidden />{page - 1}</Link> : <span />}
+        {hasNext && <Link className="btn btn-outline" to={`${localePath(lang, "/blog")}?page=${page + 1}`} aria-label={lang === "vi" ? `Trang ${page + 1}` : `Page ${page + 1}`}>{page + 1}<ArrowRight size={16} aria-hidden /></Link>}
       </nav>
     </div>
   );
